@@ -39,19 +39,13 @@ internal static partial class CoreVideo
 
     // A four-character code as its characters, as CoreVideo names formats ('BGRA', '420v').
     public static string FourCC(uint code) =>
-        code == 0
-            ? "none"
-            : string.Create(
-                4,
-                code,
-                static (span, value) =>
+        code == 0 ? "none" : string.Create(4, code, static (span, value) =>
+            {
+                for (int i = 0; i < 4; i++)
                 {
-                    for (int i = 0; i < 4; i++)
-                    {
-                        span[i] = (char)((value >> (24 - (8 * i))) & 0xFF);
-                    }
+                    span[i] = (char)((value >> (24 - (8 * i))) & 0xFF);
                 }
-            );
+            });
 
     [LibraryImport("avutil")]
     private static partial uint av_map_videotoolbox_format_from_pixfmt(AVPixelFormat format);

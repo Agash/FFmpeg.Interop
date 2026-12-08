@@ -77,8 +77,7 @@ try
     int decoded = 0;
     using (MediaReader reader = MediaReader.Open(path))
     {
-        MediaStream video =
-            reader.FindBestStream(MediaType.Video)
+        MediaStream video = reader.FindBestStream(MediaType.Video)
             ?? throw new InvalidOperationException("No video stream.");
         using Decoder decoder = video.CreateDecoder();
         using Packet packet = new();

@@ -78,36 +78,32 @@ public sealed class HardwareTests
             Assert.IsFalse(device.TryGetCudaContext(out _));
         }
 
-        RoundTrip(
-            device,
-            PixelFormat.Vulkan,
-            frame =>
+        RoundTrip(device, PixelFormat.Vulkan, frame =>
+        {
+            Assert.IsTrue(frame.TryGetVulkanFrame(out VulkanFrame vulkan));
+            Assert.IsGreaterThanOrEqualTo(1, vulkan.ImageCount);
+            Assert.AreNotEqual(0, vulkan.GetImage(0));
+            Assert.AreNotEqual(0, vulkan.GetSemaphore(0));
+            _ = vulkan.Layout(0);
+            _ = vulkan.SemaphoreValue(0);
+            _ = vulkan.Tiling;
+            unsafe
             {
-                Assert.IsTrue(frame.TryGetVulkanFrame(out VulkanFrame vulkan));
-                Assert.IsGreaterThanOrEqualTo(1, vulkan.ImageCount);
-                Assert.AreNotEqual(0, vulkan.GetImage(0));
-                Assert.AreNotEqual(0, vulkan.GetSemaphore(0));
-                _ = vulkan.Layout(0);
-                _ = vulkan.SemaphoreValue(0);
-                _ = vulkan.Tiling;
-                unsafe
-                {
-                    Assert.IsTrue(vulkan.NativePointer is not null);
-                }
-
-                bool threw = false;
-                try
-                {
-                    _ = vulkan.GetImage(vulkan.ImageCount);
-                }
-                catch (ArgumentOutOfRangeException)
-                {
-                    threw = true;
-                }
-
-                Assert.IsTrue(threw);
+                Assert.IsTrue(vulkan.NativePointer is not null);
             }
-        );
+
+            bool threw = false;
+            try
+            {
+                _ = vulkan.GetImage(vulkan.ImageCount);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                threw = true;
+            }
+
+            Assert.IsTrue(threw);
+        });
     }
 
     [TestMethod]

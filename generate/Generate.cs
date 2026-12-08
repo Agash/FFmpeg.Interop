@@ -32,9 +32,9 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
-const int ClangMajor = 22;
-const string LibClangVersion = "22.1.8";
-const string LibClangSharpVersion = "22.1.8.2";
+const int ClangMajor = 23;
+const string LibClangVersion = "23.1.5";
+const string LibClangSharpVersion = "23.1.5";
 
 string repoRoot = FindRepoRoot();
 string generateDir = Path.Combine(repoRoot, "generate");
@@ -199,19 +199,16 @@ void DeduplicateForwardDeclarations()
     // continues inside it after its summary line.
     string StripOpaque(string text) =>
         TestClass()
-            .Replace(
-                text,
-                m =>
+            .Replace(text, m =>
+            {
+                if (opaque.Contains(m.Groups["name"].Value))
                 {
-                    if (opaque.Contains(m.Groups["name"].Value))
-                    {
-                        return string.Empty;
-                    }
-
-                    int body = m.Value.IndexOf('\n', StringComparison.Ordinal) + 1;
-                    return m.Value[..body] + StripOpaque(m.Value[body..]);
+                    return string.Empty;
                 }
-            );
+
+                int body = m.Value.IndexOf('\n', StringComparison.Ordinal) + 1;
+                return m.Value[..body] + StripOpaque(m.Value[body..]);
+            });
 
     void DeleteTest(string pass, string type)
     {
@@ -493,8 +490,7 @@ async Task<(int ExitCode, string Log)> RunToolAsync(params string[] toolArgs)
     string existing = Environment.GetEnvironmentVariable(pathVariable) ?? string.Empty;
     start.Environment[pathVariable] = nativeDir + Path.PathSeparator + existing;
 
-    using Process process =
-        Process.Start(start)
+    using Process process = Process.Start(start)
         ?? throw new InvalidOperationException("Could not start the generator.");
     Task<string> stdout = process.StandardOutput.ReadToEndAsync();
     Task<string> stderr = process.StandardError.ReadToEndAsync();
@@ -645,8 +641,8 @@ string FindClangResourceDirectory()
         _ => [$"/usr/lib/llvm-{ClangMajor}/lib/clang/{ClangMajor}", $"/usr/lib/clang/{ClangMajor}"],
     };
     return candidates.FirstOrDefault(static c =>
-            File.Exists(Path.Combine(c, "include", "stddef.h"))
-        )
+        File.Exists(Path.Combine(c, "include", "stddef.h"))
+    )
         ?? throw new InvalidOperationException(
             $"No clang {ClangMajor} resource directory found. Install LLVM {ClangMajor}; libclang {LibClangVersion} handed another major's builtin headers parses less and still exits 0."
         );
@@ -654,8 +650,7 @@ string FindClangResourceDirectory()
 
 string LibClangNativeDirectories()
 {
-    string packages =
-        Environment.GetEnvironmentVariable("NUGET_PACKAGES")
+    string packages = Environment.GetEnvironmentVariable("NUGET_PACKAGES")
         ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
             ".nuget",

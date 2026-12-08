@@ -31,56 +31,49 @@ internal static class TestMedia
     public static Task<string> RawVideoAsync(
         string pixelFormat,
         CancellationToken cancellationToken
-    ) =>
-        GetAsync(
-            $"raw-{pixelFormat}",
-            async () =>
-            {
-                string path = PathOf($"source-{pixelFormat}.raw");
-                _ = await FFmpegCli.FFmpegAsync(
-                    cancellationToken,
-                    [
-                        "-f",
-                        "lavfi",
-                        "-i",
-                        Source,
-                        "-frames:v",
-                        $"{FrameCount}",
-                        "-pix_fmt",
-                        pixelFormat,
-                        "-f",
-                        "rawvideo",
-                        path,
-                    ]
-                );
-                return path;
-            }
-        );
+    ) => GetAsync($"raw-{pixelFormat}", async () =>
+        {
+            string path = PathOf($"source-{pixelFormat}.raw");
+            _ = await FFmpegCli.FFmpegAsync(
+                cancellationToken,
+                [
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    Source,
+                    "-frames:v",
+                    $"{FrameCount}",
+                    "-pix_fmt",
+                    pixelFormat,
+                    "-f",
+                    "rawvideo",
+                    path,
+                ]
+            );
+            return path;
+        });
 
     /// <summary>One second of a 1 kHz sine at 48 kHz, stereo, raw interleaved signed 16-bit.</summary>
     public static Task<string> RawSineAsync(CancellationToken cancellationToken) =>
-        GetAsync(
-            "sine",
-            async () =>
-            {
-                string path = PathOf("sine-s16le-48k-stereo.raw");
-                _ = await FFmpegCli.FFmpegAsync(
-                    cancellationToken,
-                    [
-                        "-f",
-                        "lavfi",
-                        "-i",
-                        $"sine=frequency=1000:sample_rate={SampleRate}:duration=1",
-                        "-ac",
-                        "2",
-                        "-f",
-                        "s16le",
-                        path,
-                    ]
-                );
-                return path;
-            }
-        );
+        GetAsync("sine", async () =>
+        {
+            string path = PathOf("sine-s16le-48k-stereo.raw");
+            _ = await FFmpegCli.FFmpegAsync(
+                cancellationToken,
+                [
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    $"sine=frequency=1000:sample_rate={SampleRate}:duration=1",
+                    "-ac",
+                    "2",
+                    "-f",
+                    "s16le",
+                    path,
+                ]
+            );
+            return path;
+        });
 
     public static string PathOf(string name) => Path.Combine(s_directory.Value.FullName, name);
 

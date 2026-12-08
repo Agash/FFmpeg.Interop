@@ -149,8 +149,8 @@ internal static partial class FFmpegCli
             start.ArgumentList.Add(argument);
         }
 
-        using Process process =
-            Process.Start(start) ?? throw new InvalidOperationException($"Could not start {tool}.");
+        using Process process = Process.Start(start)
+            ?? throw new InvalidOperationException($"Could not start {tool}.");
         using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(
             cancellationToken
         );

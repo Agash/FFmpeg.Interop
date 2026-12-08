@@ -170,62 +170,57 @@ public sealed unsafe class Encoder : CodecContext
     public static Encoder Create(Codec codec, VideoEncoderOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        return Create(
-            codec,
-            MediaType.Video,
-            options,
-            context =>
+        return Create(codec, MediaType.Video, options, context =>
+        {
+            context->width = options.Width;
+            context->height = options.Height;
+            context->pix_fmt = options.PixelFormat;
+            context->time_base = options.TimeBase;
+            if (options.FrameRate is { } rate)
             {
-                context->width = options.Width;
-                context->height = options.Height;
-                context->pix_fmt = options.PixelFormat;
-                context->time_base = options.TimeBase;
-                if (options.FrameRate is { } rate)
-                {
-                    context->framerate = rate;
-                }
-
-                if (options.GopSize is { } gop)
-                {
-                    context->gop_size = gop;
-                }
-
-                if (options.MaxBFrames is { } bFrames)
-                {
-                    context->max_b_frames = bFrames;
-                }
-
-                if (options.ColorRange is { } range)
-                {
-                    context->color_range = (AVColorRange)range;
-                }
-
-                if (options.ColorPrimaries is { } primaries)
-                {
-                    context->color_primaries = (AVColorPrimaries)primaries;
-                }
-
-                if (options.ColorTransfer is { } transfer)
-                {
-                    context->color_trc = (AVColorTransferCharacteristic)transfer;
-                }
-
-                if (options.ColorSpace is { } space)
-                {
-                    context->colorspace = (AVColorSpace)space;
-                }
-
-                if (options.HardwareFrames is { } pool)
-                {
-                    context->hw_frames_ctx = pool.NewReference();
-                }
-
-                if (options.HardwareDevice is { } device)
-                {
-                    context->hw_device_ctx = device.NewReference();
-                }
+                context->framerate = rate;
             }
-        );
+
+            if (options.GopSize is { } gop)
+            {
+                context->gop_size = gop;
+            }
+
+            if (options.MaxBFrames is { } bFrames)
+            {
+                context->max_b_frames = bFrames;
+            }
+
+            if (options.ColorRange is { } range)
+            {
+                context->color_range = (AVColorRange)range;
+            }
+
+            if (options.ColorPrimaries is { } primaries)
+            {
+                context->color_primaries = (AVColorPrimaries)primaries;
+            }
+
+            if (options.ColorTransfer is { } transfer)
+            {
+                context->color_trc = (AVColorTransferCharacteristic)transfer;
+            }
+
+            if (options.ColorSpace is { } space)
+            {
+                context->colorspace = (AVColorSpace)space;
+            }
+
+            if (options.HardwareFrames is { } pool)
+            {
+                context->hw_frames_ctx = pool.NewReference();
+            }
+
+            if (options.HardwareDevice is { } device)
+            {
+                context->hw_device_ctx = device.NewReference();
+            }
+        });
     }
 
     /// <summary>Opens an audio encoder.</summary>
@@ -235,19 +230,14 @@ public sealed unsafe class Encoder : CodecContext
     public static Encoder Create(Codec codec, AudioEncoderOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        return Create(
-            codec,
-            MediaType.Audio,
-            options,
-            context =>
-            {
-                context->sample_rate = options.SampleRate;
-                context->sample_fmt = options.SampleFormat;
-                LibAVUtil.av_channel_layout_uninit(&context->ch_layout);
-                context->ch_layout = options.ChannelLayout.ToNative();
-                context->time_base = options.TimeBase ?? new Rational(1, options.SampleRate);
-            }
-        );
+        return Create(codec, MediaType.Audio, options, context =>
+        {
+            context->sample_rate = options.SampleRate;
+            context->sample_fmt = options.SampleFormat;
+            LibAVUtil.av_channel_layout_uninit(&context->ch_layout);
+            context->ch_layout = options.ChannelLayout.ToNative();
+            context->time_base = options.TimeBase ?? new Rational(1, options.SampleRate);
+        });
     }
 
     /// <summary>Sends a frame to encode.</summary>
