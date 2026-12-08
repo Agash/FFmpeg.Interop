@@ -20,8 +20,7 @@ if (args.Length > 3)
 }
 
 using MediaReader reader = MediaReader.Open(args[0]);
-MediaStream video =
-    reader.FindBestStream(MediaType.Video)
+MediaStream video = reader.FindBestStream(MediaType.Video)
     ?? throw new InvalidOperationException($"{args[0]} has no video.");
 using Decoder decoder = video.CreateDecoder();
 using Packet packet = new();
