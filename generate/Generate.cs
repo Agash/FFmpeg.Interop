@@ -614,11 +614,16 @@ static string ResolveAnonymousRemap(string remap, Dictionary<string, string> inc
     string[] parts = spec[0].Split(':');
     (string root, string header, string field) = (parts[0], parts[1], parts[2]);
     string[] lines = File.ReadAllLines(Path.Combine(includeRoots[root], header));
-    Regex closing = new($@"^\s*\}}\s*\*?\s*{Regex.Escape(field)}\s*;", RegexOptions.CultureInvariant);
+    Regex closing = new(
+        $@"^\s*\}}\s*\*?\s*{Regex.Escape(field)}\s*;",
+        RegexOptions.CultureInvariant
+    );
     int end = Array.FindIndex(lines, line => closing.IsMatch(line));
     if (end < 0)
     {
-        throw new InvalidOperationException($"No anonymous struct types the field '{field}' in {header}.");
+        throw new InvalidOperationException(
+            $"No anonymous struct types the field '{field}' in {header}."
+        );
     }
 
     int depth = 0;
@@ -633,7 +638,9 @@ static string ResolveAnonymousRemap(string remap, Dictionary<string, string> inc
         }
     }
 
-    throw new InvalidOperationException($"The anonymous struct of '{field}' in {header} has no opening brace.");
+    throw new InvalidOperationException(
+        $"The anonymous struct of '{field}' in {header} has no opening brace."
+    );
 }
 
 static string PrepareFFmpegInclude(string sourceRoot, string version)
