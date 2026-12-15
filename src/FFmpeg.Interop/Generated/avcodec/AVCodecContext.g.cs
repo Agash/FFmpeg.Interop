@@ -360,6 +360,9 @@ public unsafe partial struct AVCodecContext
     [NativeTypeName("enum AVAlphaMode")]
     public AVAlphaMode alpha_mode;
 
+    [NativeTypeName("enum AVDiscard")]
+    public AVDiscard skip_pred;
+
     public partial struct AVCodecInternal
     {
     }

@@ -32,7 +32,7 @@ public sealed unsafe partial class AVCodecContextTests
     {
         if (Environment.Is64BitProcess)
         {
-            Assert.AreEqual(864, sizeof(AVCodecContext));
+            Assert.AreEqual(872, sizeof(AVCodecContext));
         }
         else
         {

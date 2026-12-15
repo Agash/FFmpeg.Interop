@@ -32,11 +32,11 @@ public sealed unsafe partial class AVFilterLinkTests
     {
         if (Environment.Is64BitProcess)
         {
-            Assert.AreEqual(216, sizeof(AVFilterLink));
+            Assert.AreEqual(240, sizeof(AVFilterLink));
         }
         else
         {
-            Assert.AreEqual(152, sizeof(AVFilterLink));
+            Assert.AreEqual(160, sizeof(AVFilterLink));
         }
     }
 }

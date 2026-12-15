@@ -640,6 +640,9 @@ public static unsafe partial class LibAVUtil
     public static extern int av_hwframe_get_buffer(AVBufferRef* hwframe_ctx, AVFrame* frame, int flags);
 
     [DllImport("avutil", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern int av_hwframe_get_transfer_buffer(AVBufferRef* hwframe_ctx, AVFrame* frame);
+
+    [DllImport("avutil", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern int av_hwframe_transfer_data(AVFrame* dst, [NativeTypeName("const AVFrame *")] AVFrame* src, int flags);
 
     [DllImport("avutil", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
@@ -1136,20 +1139,20 @@ public static unsafe partial class LibAVUtil
     [NativeTypeName("#define LIBAVUTIL_VERSION_MAJOR 61")]
     public const int LIBAVUTIL_VERSION_MAJOR = 61;
 
-    [NativeTypeName("#define LIBAVUTIL_VERSION_MINOR 1")]
-    public const int LIBAVUTIL_VERSION_MINOR = 1;
+    [NativeTypeName("#define LIBAVUTIL_VERSION_MINOR 19")]
+    public const int LIBAVUTIL_VERSION_MINOR = 19;
 
-    [NativeTypeName("#define LIBAVUTIL_VERSION_MICRO 102")]
-    public const int LIBAVUTIL_VERSION_MICRO = 102;
+    [NativeTypeName("#define LIBAVUTIL_VERSION_MICRO 100")]
+    public const int LIBAVUTIL_VERSION_MICRO = 100;
 
     [NativeTypeName("#define LIBAVUTIL_VERSION_INT AV_VERSION_INT(LIBAVUTIL_VERSION_MAJOR, \\\n                                               LIBAVUTIL_VERSION_MINOR, \\\n                                               LIBAVUTIL_VERSION_MICRO)")]
-    public const int LIBAVUTIL_VERSION_INT = ((61) << 16 | (1) << 8 | (102));
+    public const int LIBAVUTIL_VERSION_INT = ((61) << 16 | (19) << 8 | (100));
 
     [NativeTypeName("#define LIBAVUTIL_BUILD LIBAVUTIL_VERSION_INT")]
-    public const int LIBAVUTIL_BUILD = ((61) << 16 | (1) << 8 | (102));
+    public const int LIBAVUTIL_BUILD = ((61) << 16 | (19) << 8 | (100));
 
     [NativeTypeName("#define LIBAVUTIL_IDENT \"Lavu\" AV_STRINGIFY(LIBAVUTIL_VERSION)")]
-    public static ReadOnlySpan<byte> LIBAVUTIL_IDENT => "Lavu61.1.102"u8;
+    public static ReadOnlySpan<byte> LIBAVUTIL_IDENT => "Lavu61.19.100"u8;
 
     [NativeTypeName("#define M_E 2.7182818284590452354")]
     public const double M_E = 2.7182818284590452354;
@@ -1514,6 +1517,9 @@ public static unsafe partial class LibAVUtil
     [NativeTypeName("#define AV_PIX_FMT_XYZ12 AV_PIX_FMT_NE(XYZ12BE, XYZ12LE)")]
     public const AVPixelFormat AV_PIX_FMT_XYZ12 = AV_PIX_FMT_XYZ12LE;
 
+    [NativeTypeName("#define AV_PIX_FMT_XYZP12 AV_PIX_FMT_NE(XYZP12BE, XYZP12LE)")]
+    public const AVPixelFormat AV_PIX_FMT_XYZP12 = AV_PIX_FMT_XYZP12LE;
+
     [NativeTypeName("#define AV_PIX_FMT_NV20 AV_PIX_FMT_NE(NV20BE,  NV20LE)")]
     public const AVPixelFormat AV_PIX_FMT_NV20 = AV_PIX_FMT_NV20LE;
 
@@ -1754,6 +1760,9 @@ public static unsafe partial class LibAVUtil
     [NativeTypeName("#define AV_CPU_FLAG_EOR3 (1 <<18)")]
     public const int AV_CPU_FLAG_EOR3 = (1 << 18);
 
+    [NativeTypeName("#define AV_CPU_FLAG_ARM_AES (1 <<19)")]
+    public const int AV_CPU_FLAG_ARM_AES = (1 << 19);
+
     [NativeTypeName("#define AV_CPU_FLAG_MMI (1 << 0)")]
     public const int AV_CPU_FLAG_MMI = (1 << 0);
 
@@ -1978,4 +1987,7 @@ public static unsafe partial class LibAVUtil
 
     [NativeTypeName("#define AV_OPT_SERIALIZE_SEARCH_CHILDREN 0x00000004")]
     public const int AV_OPT_SERIALIZE_SEARCH_CHILDREN = 0x00000004;
+
+    [NativeTypeName("#define AV_OPT_SERIALIZE_OPT_FLAGS_EXCLUDE 0x00000008")]
+    public const int AV_OPT_SERIALIZE_OPT_FLAGS_EXCLUDE = 0x00000008;
 }

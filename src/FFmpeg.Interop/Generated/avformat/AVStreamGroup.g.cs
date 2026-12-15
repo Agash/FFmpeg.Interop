@@ -24,17 +24,28 @@ public unsafe partial struct AVStreamGroup
     [NativeTypeName("enum AVStreamGroupParamsType")]
     public AVStreamGroupParamsType type;
 
-    [NativeTypeName("__AnonymousRecord_avformat_L1174_C5")]
+    [NativeTypeName("__AnonymousRecord_avformat_L1219_C5")]
     public _params_e__Union @params;
 
     public AVDictionary* metadata;
 
     [NativeTypeName("unsigned int")]
+    [Obsolete]
     public uint nb_streams;
 
+    [Obsolete]
     public AVStream** streams;
 
     public int disposition;
+
+    [NativeTypeName("unsigned int")]
+    public uint nb_entries;
+
+    public AVStreamGroupEntry** entries;
+
+    public AVPacketSideData* coded_side_data;
+
+    public int nb_coded_side_data;
 
     [StructLayout(LayoutKind.Explicit)]
     public unsafe partial struct _params_e__Union

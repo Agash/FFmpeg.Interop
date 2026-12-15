@@ -14,7 +14,7 @@ public unsafe partial struct AVChannelLayout
 
     public int nb_channels;
 
-    [NativeTypeName("__AnonymousRecord_channel_layout_L336_C5")]
+    [NativeTypeName("__AnonymousRecord_channel_layout_L347_C5")]
     public _u_e__Union u;
 
     public void* opaque;

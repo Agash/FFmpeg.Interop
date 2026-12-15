@@ -37,4 +37,7 @@ public unsafe partial struct AVBufferSrcParameters
 
     [NativeTypeName("enum AVAlphaMode")]
     public AVAlphaMode alpha_mode;
+
+    [NativeTypeName("enum AVChromaLocation")]
+    public AVChromaLocation chroma_location;
 }

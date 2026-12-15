@@ -45,6 +45,9 @@ public unsafe partial struct AVFilterLink
     [NativeTypeName("enum AVAlphaMode")]
     public AVAlphaMode alpha_mode;
 
+    [NativeTypeName("enum AVChromaLocation")]
+    public AVChromaLocation chroma_location;
+
     public AVFilterFormatsConfig incfg;
 
     public AVFilterFormatsConfig outcfg;

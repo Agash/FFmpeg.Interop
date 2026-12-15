@@ -32,11 +32,11 @@ public sealed unsafe partial class AVStreamGroupTests
     {
         if (Environment.Is64BitProcess)
         {
-            Assert.AreEqual(80, sizeof(AVStreamGroup));
+            Assert.AreEqual(104, sizeof(AVStreamGroup));
         }
         else
         {
-            Assert.AreEqual(48, sizeof(AVStreamGroup));
+            Assert.AreEqual(64, sizeof(AVStreamGroup));
         }
     }
 }

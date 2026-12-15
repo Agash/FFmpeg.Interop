@@ -20,5 +20,6 @@ public enum AVSampleFormat
     AV_SAMPLE_FMT_DBLP,
     AV_SAMPLE_FMT_S64,
     AV_SAMPLE_FMT_S64P,
+    AV_SAMPLE_FMT_DSD,
     AV_SAMPLE_FMT_NB,
 }

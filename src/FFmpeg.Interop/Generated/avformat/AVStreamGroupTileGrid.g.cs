@@ -3,6 +3,7 @@
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
+using System;
 using System.Runtime.CompilerServices;
 
 namespace FFmpeg.Interop.Native;
@@ -19,7 +20,7 @@ public unsafe partial struct AVStreamGroupTileGrid
 
     public int coded_height;
 
-    [NativeTypeName("struct (anonymous struct at libavformat/avformat.h:989:5) *")]
+    [NativeTypeName("struct (anonymous struct at libavformat/avformat.h:1010:5) *")]
     public AVStreamGroupTileGridOffset* offsets;
 
     [NativeTypeName("uint8_t[4]")]
@@ -33,8 +34,10 @@ public unsafe partial struct AVStreamGroupTileGrid
 
     public int height;
 
+    [Obsolete]
     public AVPacketSideData* coded_side_data;
 
+    [Obsolete]
     public int nb_coded_side_data;
 
     public partial struct AVStreamGroupTileGridOffset

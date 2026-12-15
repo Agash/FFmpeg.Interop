@@ -18,4 +18,6 @@ public unsafe partial struct AVFilterFormatsConfig
     public AVFilterFormats* color_ranges;
 
     public AVFilterFormats* alpha_modes;
+
+    public AVFilterFormats* chroma_locations;
 }

@@ -209,6 +209,10 @@ public static unsafe partial class LibAVFilter
     public static extern AVAlphaMode av_buffersink_get_alpha_mode([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
 
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("enum AVChromaLocation")]
+    public static extern AVChromaLocation av_buffersink_get_chroma_location([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
+
+    [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern int av_buffersink_get_channels([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
 
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]

@@ -32,11 +32,11 @@ public sealed unsafe partial class AVFilterFormatsConfigTests
     {
         if (Environment.Is64BitProcess)
         {
-            Assert.AreEqual(48, sizeof(AVFilterFormatsConfig));
+            Assert.AreEqual(56, sizeof(AVFilterFormatsConfig));
         }
         else
         {
-            Assert.AreEqual(24, sizeof(AVFilterFormatsConfig));
+            Assert.AreEqual(28, sizeof(AVFilterFormatsConfig));
         }
     }
 }

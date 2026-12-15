@@ -373,7 +373,7 @@ List<string> BuildResponseFile(Pass pass, Dictionary<string, string> aliasTypes)
     foreach (string remap in Passes.CommonRemaps.Concat(pass.Remaps))
     {
         rsp.Add("--remap");
-        rsp.Add(remap);
+        rsp.Add(ResolveAnonymousRemap(remap, includeRoots));
     }
 
     foreach (
@@ -599,6 +599,43 @@ async Task<string> FetchAndExtractAsync(string name, string url, string sha256)
 // FFmpeg's public headers include libavutil/avconfig.h, which configure writes. Its two defines are
 // fixed for every target these bindings serve (little-endian, fast unaligned access), so it is
 // written here rather than pulled from a configured build tree.
+// ClangSharp names an anonymous struct after where it is declared (__AnonymousRecord_<file>_L<line>_C<col>),
+// which moves with every release of the header. "anonymous:<root>:<header>:<field>=<Name>" names the
+// anonymous struct that types <field> instead, and its position is read from the header being generated.
+static string ResolveAnonymousRemap(string remap, Dictionary<string, string> includeRoots)
+{
+    const string Prefix = "anonymous:";
+    if (!remap.StartsWith(Prefix, StringComparison.Ordinal))
+    {
+        return remap;
+    }
+
+    string[] spec = remap[Prefix.Length..].Split('=');
+    string[] parts = spec[0].Split(':');
+    (string root, string header, string field) = (parts[0], parts[1], parts[2]);
+    string[] lines = File.ReadAllLines(Path.Combine(includeRoots[root], header));
+    Regex closing = new($@"^\s*\}}\s*\*?\s*{Regex.Escape(field)}\s*;", RegexOptions.CultureInvariant);
+    int end = Array.FindIndex(lines, line => closing.IsMatch(line));
+    if (end < 0)
+    {
+        throw new InvalidOperationException($"No anonymous struct types the field '{field}' in {header}.");
+    }
+
+    int depth = 0;
+    for (int index = end; index >= 0; index--)
+    {
+        depth += lines[index].Count(c => c == '}') - lines[index].Count(c => c == '{');
+        if (depth == 0)
+        {
+            int column = lines[index].IndexOf("struct", StringComparison.Ordinal) + 1;
+            string file = Path.GetFileNameWithoutExtension(header);
+            return $"__AnonymousRecord_{file}_L{index + 1}_C{column}={spec[1]}";
+        }
+    }
+
+    throw new InvalidOperationException($"The anonymous struct of '{field}' in {header} has no opening brace.");
+}
+
 static string PrepareFFmpegInclude(string sourceRoot, string version)
 {
     File.WriteAllText(
@@ -898,7 +935,7 @@ static class Passes
             "LibAVFormat",
             ["avformat.h", "avio.h", "version.h", "version_major.h"],
             // An anonymous struct reached through a pointer field gets an invalid generated name.
-            remaps: ["__AnonymousRecord_avformat_L989_C5=AVStreamGroupTileGridOffset"]
+            remaps: ["anonymous:ffmpeg:libavformat/avformat.h:offsets=AVStreamGroupTileGridOffset"]
         ),
         Library("avdevice", "LibAVDevice", ["avdevice.h", "version.h", "version_major.h"]),
         Library("swscale", "LibSwScale", ["swscale.h", "version.h", "version_major.h"]),
@@ -916,13 +953,7 @@ static class Passes
         HwContext("hw_drm", "hwcontext_drm.h", []),
         HwContext("hw_vaapi", "hwcontext_vaapi.h", ["libva"], ["VASurfaceAttrib=void"]),
         VulkanContext(),
-        HwContext(
-            "hw_cuda",
-            "hwcontext_cuda.h",
-            ["nvcodec"],
-            ["CUctx_st=void", "CUstream_st=void"],
-            prelude: "ffnvcodec/dynlink_cuda.h"
-        ),
+        CudaContext(),
         HwContext(
             "hw_d3d11va",
             "hwcontext_d3d11va.h",
@@ -1071,6 +1102,30 @@ static class Passes
                 "VkMemoryGetFdInfoKHR",
                 "VkImageDrmFormatModifierPropertiesEXT",
                 "VkImageSubresource",
+            ],
+        };
+
+    // AVCUDAFramesContext holds a CUDA_ARRAY3D_DESCRIPTOR by value, so that descriptor and its format
+    // enum are bound from the CUDA driver header with their layout; the handles stay opaque.
+    private static Pass CudaContext() =>
+        new(
+            "hw_cuda",
+            "avutil",
+            "LibAVUtil",
+            Host.Windows,
+            ["ffnvcodec/dynlink_cuda.h", "libavutil/hwcontext_cuda.h"],
+            ["ffmpeg:libavutil/hwcontext_cuda.h", "nvcodec:ffnvcodec/dynlink_cuda.h"],
+            ["nvcodec"],
+            ["CUctx_st=void", "CUstream_st=void", "CUarray_st=void"],
+            []
+        )
+        {
+            DeclarationFilter =
+            [
+                "AV*",
+                "av_*",
+                "CUDA_ARRAY3D_DESCRIPTOR_st",
+                "CUarray_format_enum",
             ],
         };
 

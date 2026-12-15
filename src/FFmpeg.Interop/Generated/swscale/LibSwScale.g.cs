@@ -140,20 +140,20 @@ public static unsafe partial class LibSwScale
     [NativeTypeName("#define LIBSWSCALE_VERSION_MAJOR 10")]
     public const int LIBSWSCALE_VERSION_MAJOR = 10;
 
-    [NativeTypeName("#define LIBSWSCALE_VERSION_MINOR 1")]
-    public const int LIBSWSCALE_VERSION_MINOR = 1;
+    [NativeTypeName("#define LIBSWSCALE_VERSION_MINOR 5")]
+    public const int LIBSWSCALE_VERSION_MINOR = 5;
 
-    [NativeTypeName("#define LIBSWSCALE_VERSION_MICRO 102")]
-    public const int LIBSWSCALE_VERSION_MICRO = 102;
+    [NativeTypeName("#define LIBSWSCALE_VERSION_MICRO 100")]
+    public const int LIBSWSCALE_VERSION_MICRO = 100;
 
     [NativeTypeName("#define LIBSWSCALE_VERSION_INT AV_VERSION_INT(LIBSWSCALE_VERSION_MAJOR, \\\n                                               LIBSWSCALE_VERSION_MINOR, \\\n                                               LIBSWSCALE_VERSION_MICRO)")]
-    public const int LIBSWSCALE_VERSION_INT = ((10) << 16 | (1) << 8 | (102));
+    public const int LIBSWSCALE_VERSION_INT = ((10) << 16 | (5) << 8 | (100));
 
     [NativeTypeName("#define LIBSWSCALE_BUILD LIBSWSCALE_VERSION_INT")]
-    public const int LIBSWSCALE_BUILD = ((10) << 16 | (1) << 8 | (102));
+    public const int LIBSWSCALE_BUILD = ((10) << 16 | (5) << 8 | (100));
 
     [NativeTypeName("#define LIBSWSCALE_IDENT \"SwS\" AV_STRINGIFY(LIBSWSCALE_VERSION)")]
-    public static ReadOnlySpan<byte> LIBSWSCALE_IDENT => "SwS10.1.102"u8;
+    public static ReadOnlySpan<byte> LIBSWSCALE_IDENT => "SwS10.5.100"u8;
 
     [NativeTypeName("#define SWS_NUM_SCALER_PARAMS 2")]
     public const int SWS_NUM_SCALER_PARAMS = 2;

@@ -700,6 +700,29 @@ FFmpeg.Interop.Native.AVBitStreamFilter.AVBitStreamFilter() -> void
 FFmpeg.Interop.Native.AVBitStreamFilter.codec_ids -> FFmpeg.Interop.Native.AVCodecID*
 FFmpeg.Interop.Native.AVBitStreamFilter.name -> sbyte*
 FFmpeg.Interop.Native.AVBitStreamFilter.priv_class -> FFmpeg.Interop.Native.AVClass*
+FFmpeg.Interop.Native.AVBitStreamFilterContext
+FFmpeg.Interop.Native.AVBitStreamFilterContext.AVBitStreamFilterContext() -> void
+FFmpeg.Interop.Native.AVBitStreamFilterContext.av_class -> FFmpeg.Interop.Native.AVClass*
+FFmpeg.Interop.Native.AVBitStreamFilterContext.filter -> FFmpeg.Interop.Native.AVBitStreamFilter*
+FFmpeg.Interop.Native.AVBitStreamFilterContext.graph -> FFmpeg.Interop.Native.AVBitStreamFilterGraph*
+FFmpeg.Interop.Native.AVBitStreamFilterContext.input_pads -> FFmpeg.Interop.Native.AVBitStreamFilterPad*
+FFmpeg.Interop.Native.AVBitStreamFilterContext.inputs -> FFmpeg.Interop.Native.AVBitStreamFilterLink**
+FFmpeg.Interop.Native.AVBitStreamFilterContext.name -> sbyte*
+FFmpeg.Interop.Native.AVBitStreamFilterContext.nb_inputs -> uint
+FFmpeg.Interop.Native.AVBitStreamFilterContext.nb_outputs -> uint
+FFmpeg.Interop.Native.AVBitStreamFilterContext.output_pads -> FFmpeg.Interop.Native.AVBitStreamFilterPad*
+FFmpeg.Interop.Native.AVBitStreamFilterContext.outputs -> FFmpeg.Interop.Native.AVBitStreamFilterLink**
+FFmpeg.Interop.Native.AVBitStreamFilterContext.priv_data -> void*
+FFmpeg.Interop.Native.AVBitStreamFilterGraph
+FFmpeg.Interop.Native.AVBitStreamFilterGraph.AVBitStreamFilterGraph() -> void
+FFmpeg.Interop.Native.AVBitStreamFilterGraph.av_class -> FFmpeg.Interop.Native.AVClass*
+FFmpeg.Interop.Native.AVBitStreamFilterGraph.filters -> FFmpeg.Interop.Native.AVBitStreamFilterContext**
+FFmpeg.Interop.Native.AVBitStreamFilterGraph.max_buffered_packets -> uint
+FFmpeg.Interop.Native.AVBitStreamFilterGraph.nb_filters -> uint
+FFmpeg.Interop.Native.AVBitStreamFilterLink
+FFmpeg.Interop.Native.AVBitStreamFilterLink.AVBitStreamFilterLink() -> void
+FFmpeg.Interop.Native.AVBitStreamFilterPad
+FFmpeg.Interop.Native.AVBitStreamFilterPad.AVBitStreamFilterPad() -> void
 FFmpeg.Interop.Native.AVBuffer
 FFmpeg.Interop.Native.AVBuffer.AVBuffer() -> void
 FFmpeg.Interop.Native.AVBufferPool
@@ -713,6 +736,7 @@ FFmpeg.Interop.Native.AVBufferSrcParameters
 FFmpeg.Interop.Native.AVBufferSrcParameters.AVBufferSrcParameters() -> void
 FFmpeg.Interop.Native.AVBufferSrcParameters.alpha_mode -> FFmpeg.Interop.Native.AVAlphaMode
 FFmpeg.Interop.Native.AVBufferSrcParameters.ch_layout -> FFmpeg.Interop.Native.AVChannelLayout
+FFmpeg.Interop.Native.AVBufferSrcParameters.chroma_location -> FFmpeg.Interop.Native.AVChromaLocation
 FFmpeg.Interop.Native.AVBufferSrcParameters.color_range -> FFmpeg.Interop.Native.AVColorRange
 FFmpeg.Interop.Native.AVBufferSrcParameters.color_space -> FFmpeg.Interop.Native.AVColorSpace
 FFmpeg.Interop.Native.AVBufferSrcParameters.format -> int
@@ -732,6 +756,10 @@ FFmpeg.Interop.Native.AVCPBProperties.buffer_size -> long
 FFmpeg.Interop.Native.AVCPBProperties.max_bitrate -> long
 FFmpeg.Interop.Native.AVCPBProperties.min_bitrate -> long
 FFmpeg.Interop.Native.AVCPBProperties.vbv_delay -> ulong
+FFmpeg.Interop.Native.AVCUDAArrayFrameDescriptor
+FFmpeg.Interop.Native.AVCUDAArrayFrameDescriptor.AVCUDAArrayFrameDescriptor() -> void
+FFmpeg.Interop.Native.AVCUDAArrayFrameDescriptor.array -> void*
+FFmpeg.Interop.Native.AVCUDAArrayFrameDescriptor.index -> nint
 FFmpeg.Interop.Native.AVCUDADeviceContext
 FFmpeg.Interop.Native.AVCUDADeviceContext.AVCUDADeviceContext() -> void
 FFmpeg.Interop.Native.AVCUDADeviceContext.cuda_ctx -> void*
@@ -739,6 +767,14 @@ FFmpeg.Interop.Native.AVCUDADeviceContext.internal -> FFmpeg.Interop.Native.AVCU
 FFmpeg.Interop.Native.AVCUDADeviceContext.stream -> void*
 FFmpeg.Interop.Native.AVCUDADeviceContextInternal
 FFmpeg.Interop.Native.AVCUDADeviceContextInternal.AVCUDADeviceContextInternal() -> void
+FFmpeg.Interop.Native.AVCUDAFramesContext
+FFmpeg.Interop.Native.AVCUDAFramesContext.AVCUDAFramesContext() -> void
+FFmpeg.Interop.Native.AVCUDAFramesContext.cuarray_desc -> FFmpeg.Interop.Native.CUDA_ARRAY3D_DESCRIPTOR_st
+FFmpeg.Interop.Native.AVCUDAFramesContext.cuarray_num_surfaces -> int
+FFmpeg.Interop.Native.AVCUDAFramesContext.cuarray_surfaces -> void**
+FFmpeg.Interop.Native.AVCUDAHWConfig
+FFmpeg.Interop.Native.AVCUDAHWConfig.AVCUDAHWConfig() -> void
+FFmpeg.Interop.Native.AVCUDAHWConfig.hw_format -> FFmpeg.Interop.Native.AVPixelFormat
 FFmpeg.Interop.Native.AVChannel
 FFmpeg.Interop.Native.AVChannel.AV_CHAN_AMBISONIC_BASE = 1024 -> FFmpeg.Interop.Native.AVChannel
 FFmpeg.Interop.Native.AVChannel.AV_CHAN_AMBISONIC_END = 2047 -> FFmpeg.Interop.Native.AVChannel
@@ -871,6 +907,7 @@ FFmpeg.Interop.Native.AVCodec.wrapper_name -> sbyte*
 FFmpeg.Interop.Native.AVCodecConfig
 FFmpeg.Interop.Native.AVCodecConfig.AV_CODEC_CONFIG_ALPHA_MODE = 7 -> FFmpeg.Interop.Native.AVCodecConfig
 FFmpeg.Interop.Native.AVCodecConfig.AV_CODEC_CONFIG_CHANNEL_LAYOUT = 4 -> FFmpeg.Interop.Native.AVCodecConfig
+FFmpeg.Interop.Native.AVCodecConfig.AV_CODEC_CONFIG_CHROMA_LOCATION = 8 -> FFmpeg.Interop.Native.AVCodecConfig
 FFmpeg.Interop.Native.AVCodecConfig.AV_CODEC_CONFIG_COLOR_RANGE = 5 -> FFmpeg.Interop.Native.AVCodecConfig
 FFmpeg.Interop.Native.AVCodecConfig.AV_CODEC_CONFIG_COLOR_SPACE = 6 -> FFmpeg.Interop.Native.AVCodecConfig
 FFmpeg.Interop.Native.AVCodecConfig.AV_CODEC_CONFIG_FRAME_RATE = 1 -> FFmpeg.Interop.Native.AVCodecConfig
@@ -1015,6 +1052,7 @@ FFmpeg.Interop.Native.AVCodecContext.skip_bottom -> int
 FFmpeg.Interop.Native.AVCodecContext.skip_frame -> FFmpeg.Interop.Native.AVDiscard
 FFmpeg.Interop.Native.AVCodecContext.skip_idct -> FFmpeg.Interop.Native.AVDiscard
 FFmpeg.Interop.Native.AVCodecContext.skip_loop_filter -> FFmpeg.Interop.Native.AVDiscard
+FFmpeg.Interop.Native.AVCodecContext.skip_pred -> FFmpeg.Interop.Native.AVDiscard
 FFmpeg.Interop.Native.AVCodecContext.skip_top -> int
 FFmpeg.Interop.Native.AVCodecContext.slice_flags -> int
 FFmpeg.Interop.Native.AVCodecContext.slices -> int
@@ -1087,6 +1125,7 @@ FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ADPCM_IMA_ALP = 69678 -> FFmpeg.Inte
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ADPCM_IMA_AMV = 69651 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ADPCM_IMA_APC = 69661 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ADPCM_IMA_APM = 69677 -> FFmpeg.Interop.Native.AVCodecID
+FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ADPCM_IMA_CITRIX = 69695 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ADPCM_IMA_CUNNING = 69680 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ADPCM_IMA_DAT4 = 69671 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ADPCM_IMA_DK3 = 69634 -> FFmpeg.Interop.Native.AVCodecID
@@ -1114,6 +1153,7 @@ FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ADPCM_MTAF = 69672 -> FFmpeg.Interop
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ADPCM_N64 = 69688 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ADPCM_PSX = 69669 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ADPCM_PSXC = 69691 -> FFmpeg.Interop.Native.AVCodecID
+FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ADPCM_RHETOREX = 69694 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ADPCM_SANYO = 69685 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ADPCM_SBPRO_2 = 69649 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ADPCM_SBPRO_3 = 69648 -> FFmpeg.Interop.Native.AVCodecID
@@ -1148,6 +1188,7 @@ FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ARBC = 235 -> FFmpeg.Interop.Native.
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ARGO = 249 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ARIB_CAPTION = 94233 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ASS = 94230 -> FFmpeg.Interop.Native.AVCodecID
+FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ASTC = 274 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ASV1 = 31 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ASV2 = 32 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ATRAC1 = 86062 -> FFmpeg.Interop.Native.AVCodecID
@@ -1287,6 +1328,7 @@ FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ILBC = 86075 -> FFmpeg.Interop.Nativ
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_IMC = 86043 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_IMM4 = 229 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_IMM5 = 239 -> FFmpeg.Interop.Native.AVCodecID
+FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_IMM6 = 276 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_INDEO2 = 75 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_INDEO3 = 28 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_INDEO4 = 111 -> FFmpeg.Interop.Native.AVCodecID
@@ -1295,6 +1337,7 @@ FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_INTERPLAY_ACM = 86094 -> FFmpeg.Inte
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_INTERPLAY_DPCM = 81921 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_INTERPLAY_VIDEO = 39 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_IPU = 248 -> FFmpeg.Interop.Native.AVCodecID
+FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_ITUT_T35 = 98318 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_IVTV_VBI = 94234 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_JACOSUB = 94219 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_JPEG2000 = 88 -> FFmpeg.Interop.Native.AVCodecID
@@ -1380,6 +1423,7 @@ FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_PBM = 63 -> FFmpeg.Interop.Native.AV
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_PCM_ALAW = 65543 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_PCM_BLURAY = 65560 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_PCM_DVD = 65555 -> FFmpeg.Interop.Native.AVCodecID
+FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_PCM_DVDA = 65573 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_PCM_F16LE = 65569 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_PCM_F24LE = 65570 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_PCM_F32BE = 65556 -> FFmpeg.Interop.Native.AVCodecID
@@ -1461,6 +1505,7 @@ FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_RV20 = 6 -> FFmpeg.Interop.Native.AV
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_RV30 = 68 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_RV40 = 69 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_RV60 = 268 -> FFmpeg.Interop.Native.AVCodecID
+FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_RW2 = 275 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_S302M = 65562 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_SAMI = 94220 -> FFmpeg.Interop.Native.AVCodecID
 FFmpeg.Interop.Native.AVCodecID.AV_CODEC_ID_SANM = 179 -> FFmpeg.Interop.Native.AVCodecID
@@ -2031,6 +2076,7 @@ FFmpeg.Interop.Native.AVFilterFormatsConfig
 FFmpeg.Interop.Native.AVFilterFormatsConfig.AVFilterFormatsConfig() -> void
 FFmpeg.Interop.Native.AVFilterFormatsConfig.alpha_modes -> FFmpeg.Interop.Native.AVFilterFormats*
 FFmpeg.Interop.Native.AVFilterFormatsConfig.channel_layouts -> FFmpeg.Interop.Native.AVFilterChannelLayouts*
+FFmpeg.Interop.Native.AVFilterFormatsConfig.chroma_locations -> FFmpeg.Interop.Native.AVFilterFormats*
 FFmpeg.Interop.Native.AVFilterFormatsConfig.color_ranges -> FFmpeg.Interop.Native.AVFilterFormats*
 FFmpeg.Interop.Native.AVFilterFormatsConfig.color_spaces -> FFmpeg.Interop.Native.AVFilterFormats*
 FFmpeg.Interop.Native.AVFilterFormatsConfig.formats -> FFmpeg.Interop.Native.AVFilterFormats*
@@ -2063,6 +2109,7 @@ FFmpeg.Interop.Native.AVFilterLink
 FFmpeg.Interop.Native.AVFilterLink.AVFilterLink() -> void
 FFmpeg.Interop.Native.AVFilterLink.alpha_mode -> FFmpeg.Interop.Native.AVAlphaMode
 FFmpeg.Interop.Native.AVFilterLink.ch_layout -> FFmpeg.Interop.Native.AVChannelLayout
+FFmpeg.Interop.Native.AVFilterLink.chroma_location -> FFmpeg.Interop.Native.AVChromaLocation
 FFmpeg.Interop.Native.AVFilterLink.color_range -> FFmpeg.Interop.Native.AVColorRange
 FFmpeg.Interop.Native.AVFilterLink.colorspace -> FFmpeg.Interop.Native.AVColorSpace
 FFmpeg.Interop.Native.AVFilterLink.dst -> FFmpeg.Interop.Native.AVFilterContext*
@@ -2160,6 +2207,7 @@ FFmpeg.Interop.Native.AVFormatContext.probesize -> long
 FFmpeg.Interop.Native.AVFormatContext.programs -> FFmpeg.Interop.Native.AVProgram**
 FFmpeg.Interop.Native.AVFormatContext.protocol_blacklist -> sbyte*
 FFmpeg.Interop.Native.AVFormatContext.protocol_whitelist -> sbyte*
+FFmpeg.Interop.Native.AVFormatContext.recursion_limit -> int
 FFmpeg.Interop.Native.AVFormatContext.seek2any -> int
 FFmpeg.Interop.Native.AVFormatContext.skip_estimate_duration_from_pts -> int
 FFmpeg.Interop.Native.AVFormatContext.skip_initial_bytes -> long
@@ -2260,11 +2308,13 @@ FFmpeg.Interop.Native.AVFrameSideDataType.AV_FRAME_DATA_DISPLAYMATRIX = 6 -> FFm
 FFmpeg.Interop.Native.AVFrameSideDataType.AV_FRAME_DATA_DOVI_METADATA = 24 -> FFmpeg.Interop.Native.AVFrameSideDataType
 FFmpeg.Interop.Native.AVFrameSideDataType.AV_FRAME_DATA_DOVI_RPU_BUFFER = 23 -> FFmpeg.Interop.Native.AVFrameSideDataType
 FFmpeg.Interop.Native.AVFrameSideDataType.AV_FRAME_DATA_DOWNMIX_INFO = 4 -> FFmpeg.Interop.Native.AVFrameSideDataType
+FFmpeg.Interop.Native.AVFrameSideDataType.AV_FRAME_DATA_DOWNMIX_MATRIX = 37 -> FFmpeg.Interop.Native.AVFrameSideDataType
 FFmpeg.Interop.Native.AVFrameSideDataType.AV_FRAME_DATA_DYNAMIC_HDR_PLUS = 17 -> FFmpeg.Interop.Native.AVFrameSideDataType
 FFmpeg.Interop.Native.AVFrameSideDataType.AV_FRAME_DATA_DYNAMIC_HDR_SMPTE_2094_APP5 = 32 -> FFmpeg.Interop.Native.AVFrameSideDataType
 FFmpeg.Interop.Native.AVFrameSideDataType.AV_FRAME_DATA_DYNAMIC_HDR_VIVID = 25 -> FFmpeg.Interop.Native.AVFrameSideDataType
 FFmpeg.Interop.Native.AVFrameSideDataType.AV_FRAME_DATA_EXIF = 31 -> FFmpeg.Interop.Native.AVFrameSideDataType
 FFmpeg.Interop.Native.AVFrameSideDataType.AV_FRAME_DATA_FILM_GRAIN_PARAMS = 21 -> FFmpeg.Interop.Native.AVFrameSideDataType
+FFmpeg.Interop.Native.AVFrameSideDataType.AV_FRAME_DATA_GAIN_MAP_PARAMS = 38 -> FFmpeg.Interop.Native.AVFrameSideDataType
 FFmpeg.Interop.Native.AVFrameSideDataType.AV_FRAME_DATA_GOP_TIMECODE = 12 -> FFmpeg.Interop.Native.AVFrameSideDataType
 FFmpeg.Interop.Native.AVFrameSideDataType.AV_FRAME_DATA_IAMF_DEMIXING_INFO_PARAM = 34 -> FFmpeg.Interop.Native.AVFrameSideDataType
 FFmpeg.Interop.Native.AVFrameSideDataType.AV_FRAME_DATA_IAMF_MIX_GAIN_PARAM = 33 -> FFmpeg.Interop.Native.AVFrameSideDataType
@@ -2613,6 +2663,7 @@ FFmpeg.Interop.Native.AVPacketSideDataType.AV_PKT_DATA_ENCRYPTION_INIT_INFO = 24
 FFmpeg.Interop.Native.AVPacketSideDataType.AV_PKT_DATA_EXIF = 40 -> FFmpeg.Interop.Native.AVPacketSideDataType
 FFmpeg.Interop.Native.AVPacketSideDataType.AV_PKT_DATA_FALLBACK_TRACK = 9 -> FFmpeg.Interop.Native.AVPacketSideDataType
 FFmpeg.Interop.Native.AVPacketSideDataType.AV_PKT_DATA_FRAME_CROPPING = 36 -> FFmpeg.Interop.Native.AVPacketSideDataType
+FFmpeg.Interop.Native.AVPacketSideDataType.AV_PKT_DATA_GAIN_MAP_PARAMS = 43 -> FFmpeg.Interop.Native.AVPacketSideDataType
 FFmpeg.Interop.Native.AVPacketSideDataType.AV_PKT_DATA_H263_MB_INFO = 3 -> FFmpeg.Interop.Native.AVPacketSideDataType
 FFmpeg.Interop.Native.AVPacketSideDataType.AV_PKT_DATA_HEVC_CONF = 42 -> FFmpeg.Interop.Native.AVPacketSideDataType
 FFmpeg.Interop.Native.AVPacketSideDataType.AV_PKT_DATA_IAMF_DEMIXING_INFO_PARAM = 33 -> FFmpeg.Interop.Native.AVPacketSideDataType
@@ -2625,7 +2676,7 @@ FFmpeg.Interop.Native.AVPacketSideDataType.AV_PKT_DATA_MASTERING_DISPLAY_METADAT
 FFmpeg.Interop.Native.AVPacketSideDataType.AV_PKT_DATA_MATROSKA_BLOCKADDITIONAL = 15 -> FFmpeg.Interop.Native.AVPacketSideDataType
 FFmpeg.Interop.Native.AVPacketSideDataType.AV_PKT_DATA_METADATA_UPDATE = 18 -> FFmpeg.Interop.Native.AVPacketSideDataType
 FFmpeg.Interop.Native.AVPacketSideDataType.AV_PKT_DATA_MPEGTS_STREAM_ID = 19 -> FFmpeg.Interop.Native.AVPacketSideDataType
-FFmpeg.Interop.Native.AVPacketSideDataType.AV_PKT_DATA_NB = 43 -> FFmpeg.Interop.Native.AVPacketSideDataType
+FFmpeg.Interop.Native.AVPacketSideDataType.AV_PKT_DATA_NB = 44 -> FFmpeg.Interop.Native.AVPacketSideDataType
 FFmpeg.Interop.Native.AVPacketSideDataType.AV_PKT_DATA_NEW_EXTRADATA = 1 -> FFmpeg.Interop.Native.AVPacketSideDataType
 FFmpeg.Interop.Native.AVPacketSideDataType.AV_PKT_DATA_PALETTE = 0 -> FFmpeg.Interop.Native.AVPacketSideDataType
 FFmpeg.Interop.Native.AVPacketSideDataType.AV_PKT_DATA_PARAM_CHANGE = 2 -> FFmpeg.Interop.Native.AVPacketSideDataType
@@ -2713,6 +2764,7 @@ FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_BGR8 = 17 -> FFmpeg.Interop.Nativ
 FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_BGRA = 28 -> FFmpeg.Interop.Native.AVPixelFormat
 FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_BGRA64BE = 106 -> FFmpeg.Interop.Native.AVPixelFormat
 FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_BGRA64LE = 107 -> FFmpeg.Interop.Native.AVPixelFormat
+FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_CUARRAY = 267 -> FFmpeg.Interop.Native.AVPixelFormat
 FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_CUDA = 117 -> FFmpeg.Interop.Native.AVPixelFormat
 FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_D3D11 = 171 -> FFmpeg.Interop.Native.AVPixelFormat
 FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_D3D11VA_VLD = 116 -> FFmpeg.Interop.Native.AVPixelFormat
@@ -2776,7 +2828,7 @@ FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_MEDIACODEC = 164 -> FFmpeg.Intero
 FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_MMAL = 115 -> FFmpeg.Interop.Native.AVPixelFormat
 FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_MONOBLACK = 10 -> FFmpeg.Interop.Native.AVPixelFormat
 FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_MONOWHITE = 9 -> FFmpeg.Interop.Native.AVPixelFormat
-FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_NB = 267 -> FFmpeg.Interop.Native.AVPixelFormat
+FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_NB = 270 -> FFmpeg.Interop.Native.AVPixelFormat
 FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_NONE = -1 -> FFmpeg.Interop.Native.AVPixelFormat
 FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_NV12 = 23 -> FFmpeg.Interop.Native.AVPixelFormat
 FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_NV16 = 101 -> FFmpeg.Interop.Native.AVPixelFormat
@@ -2859,6 +2911,8 @@ FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_XV48BE = 241 -> FFmpeg.Interop.Na
 FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_XV48LE = 242 -> FFmpeg.Interop.Native.AVPixelFormat
 FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_XYZ12BE = 100 -> FFmpeg.Interop.Native.AVPixelFormat
 FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_XYZ12LE = 99 -> FFmpeg.Interop.Native.AVPixelFormat
+FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_XYZP12BE = 269 -> FFmpeg.Interop.Native.AVPixelFormat
+FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_XYZP12LE = 268 -> FFmpeg.Interop.Native.AVPixelFormat
 FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_Y210BE = 191 -> FFmpeg.Interop.Native.AVPixelFormat
 FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_Y210LE = 192 -> FFmpeg.Interop.Native.AVPixelFormat
 FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_Y212BE = 211 -> FFmpeg.Interop.Native.AVPixelFormat
@@ -3019,9 +3073,10 @@ FFmpeg.Interop.Native.AVRounding.AV_ROUND_ZERO = 0 -> FFmpeg.Interop.Native.AVRo
 FFmpeg.Interop.Native.AVSampleFormat
 FFmpeg.Interop.Native.AVSampleFormat.AV_SAMPLE_FMT_DBL = 4 -> FFmpeg.Interop.Native.AVSampleFormat
 FFmpeg.Interop.Native.AVSampleFormat.AV_SAMPLE_FMT_DBLP = 9 -> FFmpeg.Interop.Native.AVSampleFormat
+FFmpeg.Interop.Native.AVSampleFormat.AV_SAMPLE_FMT_DSD = 12 -> FFmpeg.Interop.Native.AVSampleFormat
 FFmpeg.Interop.Native.AVSampleFormat.AV_SAMPLE_FMT_FLT = 3 -> FFmpeg.Interop.Native.AVSampleFormat
 FFmpeg.Interop.Native.AVSampleFormat.AV_SAMPLE_FMT_FLTP = 8 -> FFmpeg.Interop.Native.AVSampleFormat
-FFmpeg.Interop.Native.AVSampleFormat.AV_SAMPLE_FMT_NB = 12 -> FFmpeg.Interop.Native.AVSampleFormat
+FFmpeg.Interop.Native.AVSampleFormat.AV_SAMPLE_FMT_NB = 13 -> FFmpeg.Interop.Native.AVSampleFormat
 FFmpeg.Interop.Native.AVSampleFormat.AV_SAMPLE_FMT_NONE = -1 -> FFmpeg.Interop.Native.AVSampleFormat
 FFmpeg.Interop.Native.AVSampleFormat.AV_SAMPLE_FMT_S16 = 1 -> FFmpeg.Interop.Native.AVSampleFormat
 FFmpeg.Interop.Native.AVSampleFormat.AV_SAMPLE_FMT_S16P = 6 -> FFmpeg.Interop.Native.AVSampleFormat
@@ -3075,15 +3130,32 @@ FFmpeg.Interop.Native.AVStreamGroup._params_e__Union.lcevc -> FFmpeg.Interop.Nat
 FFmpeg.Interop.Native.AVStreamGroup._params_e__Union.tile_grid -> FFmpeg.Interop.Native.AVStreamGroupTileGrid*
 FFmpeg.Interop.Native.AVStreamGroup._params_e__Union.tref -> FFmpeg.Interop.Native.AVStreamGroupTREF*
 FFmpeg.Interop.Native.AVStreamGroup.av_class -> FFmpeg.Interop.Native.AVClass*
+FFmpeg.Interop.Native.AVStreamGroup.coded_side_data -> FFmpeg.Interop.Native.AVPacketSideData*
 FFmpeg.Interop.Native.AVStreamGroup.disposition -> int
+FFmpeg.Interop.Native.AVStreamGroup.entries -> FFmpeg.Interop.Native.AVStreamGroupEntry**
 FFmpeg.Interop.Native.AVStreamGroup.id -> long
 FFmpeg.Interop.Native.AVStreamGroup.index -> uint
 FFmpeg.Interop.Native.AVStreamGroup.metadata -> FFmpeg.Interop.Native.AVDictionary*
+FFmpeg.Interop.Native.AVStreamGroup.nb_coded_side_data -> int
+FFmpeg.Interop.Native.AVStreamGroup.nb_entries -> uint
 FFmpeg.Interop.Native.AVStreamGroup.nb_streams -> uint
 FFmpeg.Interop.Native.AVStreamGroup.params -> FFmpeg.Interop.Native.AVStreamGroup._params_e__Union
 FFmpeg.Interop.Native.AVStreamGroup.priv_data -> void*
 FFmpeg.Interop.Native.AVStreamGroup.streams -> FFmpeg.Interop.Native.AVStream**
 FFmpeg.Interop.Native.AVStreamGroup.type -> FFmpeg.Interop.Native.AVStreamGroupParamsType
+FFmpeg.Interop.Native.AVStreamGroupEntry
+FFmpeg.Interop.Native.AVStreamGroupEntry.AVStreamGroupEntry() -> void
+FFmpeg.Interop.Native.AVStreamGroupEntry.Anonymous -> FFmpeg.Interop.Native.AVStreamGroupEntry._Anonymous_e__Union
+FFmpeg.Interop.Native.AVStreamGroupEntry._Anonymous_e__Union
+FFmpeg.Interop.Native.AVStreamGroupEntry._Anonymous_e__Union._Anonymous_e__Union() -> void
+FFmpeg.Interop.Native.AVStreamGroupEntry._Anonymous_e__Union.stream -> FFmpeg.Interop.Native.AVStream*
+FFmpeg.Interop.Native.AVStreamGroupEntry._Anonymous_e__Union.stream_group -> FFmpeg.Interop.Native.AVStreamGroup*
+FFmpeg.Interop.Native.AVStreamGroupEntry.stream.get -> FFmpeg.Interop.Native.AVStream*
+FFmpeg.Interop.Native.AVStreamGroupEntry.stream_group.get -> FFmpeg.Interop.Native.AVStreamGroup*
+FFmpeg.Interop.Native.AVStreamGroupEntry.type -> FFmpeg.Interop.Native.AVStreamGroupEntryType
+FFmpeg.Interop.Native.AVStreamGroupEntryType
+FFmpeg.Interop.Native.AVStreamGroupEntryType.AV_STREAM_GROUP_ENTRY_STREAM = 0 -> FFmpeg.Interop.Native.AVStreamGroupEntryType
+FFmpeg.Interop.Native.AVStreamGroupEntryType.AV_STREAM_GROUP_ENTRY_STREAM_GROUP = 1 -> FFmpeg.Interop.Native.AVStreamGroupEntryType
 FFmpeg.Interop.Native.AVStreamGroupLayeredVideo
 FFmpeg.Interop.Native.AVStreamGroupLayeredVideo.AVStreamGroupLayeredVideo() -> void
 FFmpeg.Interop.Native.AVStreamGroupLayeredVideo.Anonymous -> FFmpeg.Interop.Native.AVStreamGroupLayeredVideo._Anonymous_e__Union
@@ -3097,7 +3169,9 @@ FFmpeg.Interop.Native.AVStreamGroupLayeredVideo.height -> int
 FFmpeg.Interop.Native.AVStreamGroupLayeredVideo.lcevc_index.get -> uint
 FFmpeg.Interop.Native.AVStreamGroupLayeredVideo.width -> int
 FFmpeg.Interop.Native.AVStreamGroupParamsType
+FFmpeg.Interop.Native.AVStreamGroupParamsType.AV_STREAM_GROUP_PARAMS_ALPHA = 8 -> FFmpeg.Interop.Native.AVStreamGroupParamsType
 FFmpeg.Interop.Native.AVStreamGroupParamsType.AV_STREAM_GROUP_PARAMS_DOLBY_VISION = 6 -> FFmpeg.Interop.Native.AVStreamGroupParamsType
+FFmpeg.Interop.Native.AVStreamGroupParamsType.AV_STREAM_GROUP_PARAMS_GAIN_MAP = 7 -> FFmpeg.Interop.Native.AVStreamGroupParamsType
 FFmpeg.Interop.Native.AVStreamGroupParamsType.AV_STREAM_GROUP_PARAMS_IAMF_AUDIO_ELEMENT = 1 -> FFmpeg.Interop.Native.AVStreamGroupParamsType
 FFmpeg.Interop.Native.AVStreamGroupParamsType.AV_STREAM_GROUP_PARAMS_IAMF_MIX_PRESENTATION = 2 -> FFmpeg.Interop.Native.AVStreamGroupParamsType
 FFmpeg.Interop.Native.AVStreamGroupParamsType.AV_STREAM_GROUP_PARAMS_LCEVC = 4 -> FFmpeg.Interop.Native.AVStreamGroupParamsType
@@ -3308,6 +3382,35 @@ FFmpeg.Interop.Native.AVVulkanFramesContext.nb_layers -> int
 FFmpeg.Interop.Native.AVVulkanFramesContext.tiling -> FFmpeg.Interop.Native.VkImageTiling
 FFmpeg.Interop.Native.AVVulkanFramesContext.unlock_frame -> delegate* unmanaged[Cdecl]<FFmpeg.Interop.Native.AVHWFramesContext*, FFmpeg.Interop.Native.AVVkFrame*, void>
 FFmpeg.Interop.Native.AVVulkanFramesContext.usage -> FFmpeg.Interop.Native.VkImageUsageFlagBits
+FFmpeg.Interop.Native.CUDA_ARRAY3D_DESCRIPTOR_st
+FFmpeg.Interop.Native.CUDA_ARRAY3D_DESCRIPTOR_st.CUDA_ARRAY3D_DESCRIPTOR_st() -> void
+FFmpeg.Interop.Native.CUDA_ARRAY3D_DESCRIPTOR_st.Depth -> nuint
+FFmpeg.Interop.Native.CUDA_ARRAY3D_DESCRIPTOR_st.Flags -> uint
+FFmpeg.Interop.Native.CUDA_ARRAY3D_DESCRIPTOR_st.Format -> FFmpeg.Interop.Native.CUarray_format_enum
+FFmpeg.Interop.Native.CUDA_ARRAY3D_DESCRIPTOR_st.Height -> nuint
+FFmpeg.Interop.Native.CUDA_ARRAY3D_DESCRIPTOR_st.NumChannels -> uint
+FFmpeg.Interop.Native.CUDA_ARRAY3D_DESCRIPTOR_st.Width -> nuint
+FFmpeg.Interop.Native.CUarray_format_enum
+FFmpeg.Interop.Native.CUarray_format_enum.CU_AD_FORMAT_FLOAT = 32 -> FFmpeg.Interop.Native.CUarray_format_enum
+FFmpeg.Interop.Native.CUarray_format_enum.CU_AD_FORMAT_HALF = 16 -> FFmpeg.Interop.Native.CUarray_format_enum
+FFmpeg.Interop.Native.CUarray_format_enum.CU_AD_FORMAT_NV12 = 176 -> FFmpeg.Interop.Native.CUarray_format_enum
+FFmpeg.Interop.Native.CUarray_format_enum.CU_AD_FORMAT_NV16 = 162 -> FFmpeg.Interop.Native.CUarray_format_enum
+FFmpeg.Interop.Native.CUarray_format_enum.CU_AD_FORMAT_P016 = 161 -> FFmpeg.Interop.Native.CUarray_format_enum
+FFmpeg.Interop.Native.CUarray_format_enum.CU_AD_FORMAT_P216 = 164 -> FFmpeg.Interop.Native.CUarray_format_enum
+FFmpeg.Interop.Native.CUarray_format_enum.CU_AD_FORMAT_SIGNED_INT16 = 9 -> FFmpeg.Interop.Native.CUarray_format_enum
+FFmpeg.Interop.Native.CUarray_format_enum.CU_AD_FORMAT_SIGNED_INT32 = 10 -> FFmpeg.Interop.Native.CUarray_format_enum
+FFmpeg.Interop.Native.CUarray_format_enum.CU_AD_FORMAT_SIGNED_INT8 = 8 -> FFmpeg.Interop.Native.CUarray_format_enum
+FFmpeg.Interop.Native.CUarray_format_enum.CU_AD_FORMAT_UINT16_PLANAR_420 = 90 -> FFmpeg.Interop.Native.CUarray_format_enum
+FFmpeg.Interop.Native.CUarray_format_enum.CU_AD_FORMAT_UINT16_PLANAR_422 = 92 -> FFmpeg.Interop.Native.CUarray_format_enum
+FFmpeg.Interop.Native.CUarray_format_enum.CU_AD_FORMAT_UINT16_PLANAR_444 = 94 -> FFmpeg.Interop.Native.CUarray_format_enum
+FFmpeg.Interop.Native.CUarray_format_enum.CU_AD_FORMAT_UINT8_PLANAR_420 = 89 -> FFmpeg.Interop.Native.CUarray_format_enum
+FFmpeg.Interop.Native.CUarray_format_enum.CU_AD_FORMAT_UINT8_PLANAR_422 = 91 -> FFmpeg.Interop.Native.CUarray_format_enum
+FFmpeg.Interop.Native.CUarray_format_enum.CU_AD_FORMAT_UINT8_PLANAR_444 = 93 -> FFmpeg.Interop.Native.CUarray_format_enum
+FFmpeg.Interop.Native.CUarray_format_enum.CU_AD_FORMAT_UNSIGNED_INT16 = 2 -> FFmpeg.Interop.Native.CUarray_format_enum
+FFmpeg.Interop.Native.CUarray_format_enum.CU_AD_FORMAT_UNSIGNED_INT32 = 3 -> FFmpeg.Interop.Native.CUarray_format_enum
+FFmpeg.Interop.Native.CUarray_format_enum.CU_AD_FORMAT_UNSIGNED_INT8 = 1 -> FFmpeg.Interop.Native.CUarray_format_enum
+FFmpeg.Interop.Native.CUarray_format_enum.CU_AD_FORMAT_YUV444_16BIT_SEMIPLANAR = 181 -> FFmpeg.Interop.Native.CUarray_format_enum
+FFmpeg.Interop.Native.CUarray_format_enum.CU_AD_FORMAT_YUV444_8BIT_SEMIPLANAR = 180 -> FFmpeg.Interop.Native.CUarray_format_enum
 FFmpeg.Interop.Native.Errno
 FFmpeg.Interop.Native.LibAVCodec
 FFmpeg.Interop.Native.LibAVDevice
@@ -3612,6 +3715,7 @@ FFmpeg.Interop.Native.VkExternalSemaphoreHandleTypeFlagBits
 FFmpeg.Interop.Native.VkExternalSemaphoreHandleTypeFlagBits.VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_D3D11_FENCE_BIT = 8 -> FFmpeg.Interop.Native.VkExternalSemaphoreHandleTypeFlagBits
 FFmpeg.Interop.Native.VkExternalSemaphoreHandleTypeFlagBits.VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_D3D12_FENCE_BIT = 8 -> FFmpeg.Interop.Native.VkExternalSemaphoreHandleTypeFlagBits
 FFmpeg.Interop.Native.VkExternalSemaphoreHandleTypeFlagBits.VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_D3D12_FENCE_BIT_KHR = 8 -> FFmpeg.Interop.Native.VkExternalSemaphoreHandleTypeFlagBits
+FFmpeg.Interop.Native.VkExternalSemaphoreHandleTypeFlagBits.VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_DRM_SYNCOBJ_BIT_EXT = 256 -> FFmpeg.Interop.Native.VkExternalSemaphoreHandleTypeFlagBits
 FFmpeg.Interop.Native.VkExternalSemaphoreHandleTypeFlagBits.VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_FLAG_BITS_MAX_ENUM = 2147483647 -> FFmpeg.Interop.Native.VkExternalSemaphoreHandleTypeFlagBits
 FFmpeg.Interop.Native.VkExternalSemaphoreHandleTypeFlagBits.VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_FD_BIT = 1 -> FFmpeg.Interop.Native.VkExternalSemaphoreHandleTypeFlagBits
 FFmpeg.Interop.Native.VkExternalSemaphoreHandleTypeFlagBits.VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_FD_BIT_KHR = 1 -> FFmpeg.Interop.Native.VkExternalSemaphoreHandleTypeFlagBits
@@ -4639,6 +4743,7 @@ FFmpeg.Interop.Native.VkResult.VK_ERROR_FRAGMENTATION_EXT = -1000161000 -> FFmpe
 FFmpeg.Interop.Native.VkResult.VK_ERROR_FRAGMENTED_POOL = -12 -> FFmpeg.Interop.Native.VkResult
 FFmpeg.Interop.Native.VkResult.VK_ERROR_FULL_SCREEN_EXCLUSIVE_MODE_LOST_EXT = -1000255000 -> FFmpeg.Interop.Native.VkResult
 FFmpeg.Interop.Native.VkResult.VK_ERROR_IMAGE_USAGE_NOT_SUPPORTED_KHR = -1000023000 -> FFmpeg.Interop.Native.VkResult
+FFmpeg.Interop.Native.VkResult.VK_ERROR_INCOMPATIBLE_APPLICATION_DRIVER_STATE_NV = -1000432000 -> FFmpeg.Interop.Native.VkResult
 FFmpeg.Interop.Native.VkResult.VK_ERROR_INCOMPATIBLE_DISPLAY_KHR = -1000003001 -> FFmpeg.Interop.Native.VkResult
 FFmpeg.Interop.Native.VkResult.VK_ERROR_INCOMPATIBLE_DRIVER = -9 -> FFmpeg.Interop.Native.VkResult
 FFmpeg.Interop.Native.VkResult.VK_ERROR_INCOMPATIBLE_SHADER_BINARY_EXT = 1000482000 -> FFmpeg.Interop.Native.VkResult
@@ -4776,6 +4881,7 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR = 1000008000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_ANTI_LAG_DATA_AMD = 1000476001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_ANTI_LAG_PRESENTATION_INFO_AMD = 1000476002 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_APPLICATION_DRIVER_STATE_RESTORE_INFO_NV = 1000432002 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_APPLICATION_INFO = 0 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_ATTACHMENT_DESCRIPTION_2 = 1000109000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_ATTACHMENT_DESCRIPTION_2_KHR = 1000109000 -> FFmpeg.Interop.Native.VkStructureType
@@ -4827,6 +4933,7 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_BUFFER_CONSTRAINTS_INFO_
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_BUFFER_COPY_2 = 1000337006 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_BUFFER_COPY_2_KHR = 1000337006 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO = 12 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_ALIGNMENT_ALLOCATE_INFO_VALVE = 1000709002 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_CREATE_INFO_EXT = 1000244002 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO = 1000244001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO_EXT = 1000244001 -> FFmpeg.Interop.Native.VkStructureType
@@ -4870,10 +4977,13 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_INDIRECT_BUFFER_INFO_NV = 1000428001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_CONDITIONAL_RENDERING_BEGIN_INFO_2_EXT = 1000318012 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_CONDITIONAL_RENDERING_BEGIN_INFO_EXT = 1000081002 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_CONVERT_COOPERATIVE_VECTOR_MATRIX_INFO_EXT = 1000491004 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_CONVERT_COOPERATIVE_VECTOR_MATRIX_INFO_NV = 1000491004 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_COOPERATIVE_MATRIX_FLEXIBLE_DIMENSIONS_PROPERTIES_NV = 1000593001 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_COOPERATIVE_MATRIX_PROPERTIES_2_EXT = 1000659002 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_COOPERATIVE_MATRIX_PROPERTIES_KHR = 1000506001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_COOPERATIVE_MATRIX_PROPERTIES_NV = 1000249001 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_COOPERATIVE_VECTOR_PROPERTIES_EXT = 1000491002 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_COOPERATIVE_VECTOR_PROPERTIES_NV = 1000491002 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_COPY_ACCELERATION_STRUCTURE_INFO_KHR = 1000150010 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_COPY_ACCELERATION_STRUCTURE_TO_MEMORY_INFO_KHR = 1000150011 -> FFmpeg.Interop.Native.VkStructureType
@@ -5121,6 +5231,7 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_LIBRAR
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_SHADER_GROUPS_CREATE_INFO_NV = 1000277002 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_GRAPHICS_SHADER_GROUP_CREATE_INFO_NV = 1000277001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_HDR_METADATA_EXT = 1000105000 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_HDR_SMPTE_ST_209450_GOOGLE = 1000718001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_HDR_VIVID_DYNAMIC_METADATA_HUAWEI = 1000590001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_HEADLESS_SURFACE_CREATE_INFO_EXT = 1000256000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_HOST_IMAGE_COPY_DEVICE_PERFORMANCE_QUERY = 1000270009 -> FFmpeg.Interop.Native.VkStructureType
@@ -5166,6 +5277,7 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_IMAGE_SUBRESOURCE_2 = 10
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_IMAGE_SUBRESOURCE_2_EXT = 1000338003 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_IMAGE_SUBRESOURCE_2_KHR = 1000338003 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_IMAGE_SWAPCHAIN_CREATE_INFO_KHR = 1000060008 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_IMAGE_TILING_CONTROL_CREATE_INFO_EXT = 1000687001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_IMAGE_TO_MEMORY_COPY = 1000270003 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_IMAGE_TO_MEMORY_COPY_EXT = 1000270003 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_IMAGE_USAGE_FLAGS_2_CREATE_INFO_KHR = 1000668002 -> FFmpeg.Interop.Native.VkStructureType
@@ -5310,6 +5422,8 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERA
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ADDRESS_BINDING_REPORT_FEATURES_EXT = 1000354000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_AMIGO_PROFILING_FEATURES_SEC = 1000485000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ANTI_LAG_FEATURES_AMD = 1000476000 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_APPLICATION_DRIVER_STATE_FEATURES_NV = 1000432000 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_APPLICATION_DRIVER_STATE_PROPERTIES_NV = 1000432001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ASTC_DECODE_FEATURES_EXT = 1000067001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ATTACHMENT_FEEDBACK_LOOP_DYNAMIC_STATE_FEATURES_EXT = 1000524000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ATTACHMENT_FEEDBACK_LOOP_LAYOUT_FEATURES_EXT = 1000339000 -> FFmpeg.Interop.Native.VkStructureType
@@ -5317,6 +5431,8 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_BLEND_OP
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_BLEND_OPERATION_ADVANCED_PROPERTIES_EXT = 1000148001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_BORDER_COLOR_SWIZZLE_FEATURES_EXT = 1000411000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_BUFFER_ADDRESS_FEATURES_EXT = 1000244000 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_ALLOCATION_ALIGNMENT_FEATURES_VALVE = 1000709000 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_ALLOCATION_ALIGNMENT_PROPERTIES_VALVE = 1000709001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_FEATURES = 1000257000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_FEATURES_EXT = 1000244000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_FEATURES_KHR = 1000257000 -> FFmpeg.Interop.Native.VkStructureType
@@ -5340,9 +5456,14 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERAT
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_DECODE_VECTOR_FEATURES_NV = 1000689000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_FEATURES_KHR = 1000506000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_FEATURES_NV = 1000249000 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_INFO_2_EXT = 1000659001 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_LAYOUTS_FEATURES_ARM = 1000670000 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_MAINTENANCE_1_FEATURES_EXT = 1000659000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_PROPERTIES_KHR = 1000506002 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_PROPERTIES_NV = 1000249002 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_VECTOR_FEATURES_EXT = 1000699000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_VECTOR_FEATURES_NV = 1000491000 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_VECTOR_PROPERTIES_EXT = 1000491001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_VECTOR_PROPERTIES_NV = 1000491001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COPY_MEMORY_INDIRECT_FEATURES_KHR = 1000549000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COPY_MEMORY_INDIRECT_FEATURES_NV = 1000426000 -> FFmpeg.Interop.Native.VkStructureType
@@ -5420,6 +5541,7 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTERNAL
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTERNAL_MEMORY_HOST_PROPERTIES_EXT = 1000178002 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTERNAL_MEMORY_RDMA_FEATURES_NV = 1000371001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTERNAL_MEMORY_SCREEN_BUFFER_FEATURES_QNX = 1000529004 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTERNAL_SEMAPHORE_DRM_SYNCOBJ_FEATURES_EXT = 1000677000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTERNAL_SEMAPHORE_INFO = 1000076000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTERNAL_SEMAPHORE_INFO_KHR = 1000076000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTERNAL_TENSOR_INFO_ARM = 1000460015 -> FFmpeg.Interop.Native.VkStructureType
@@ -5462,6 +5584,7 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_GRAPHICS
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_GRAPHICS_PIPELINE_LIBRARY_PROPERTIES_EXT = 1000320001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_GROUP_PROPERTIES = 1000070000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_GROUP_PROPERTIES_KHR = 1000070000 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_HDR_SMPTE_ST_209450_FEATURES_GOOGLE = 1000718000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_HDR_VIVID_FEATURES_HUAWEI = 1000590000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_HOST_IMAGE_COPY_FEATURES = 1000270000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_HOST_IMAGE_COPY_FEATURES_EXT = 1000270000 -> FFmpeg.Interop.Native.VkStructureType
@@ -5489,11 +5612,13 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_PR
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_ROBUSTNESS_FEATURES = 1000335000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_ROBUSTNESS_FEATURES_EXT = 1000335000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_SLICED_VIEW_OF_3D_FEATURES_EXT = 1000418000 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_TILING_CONTROL_FEATURES_EXT = 1000687000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_VIEW_IMAGE_FORMAT_INFO_EXT = 1000170000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_VIEW_MIN_LOD_FEATURES_EXT = 1000391000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_INDEX_TYPE_UINT8_FEATURES = 1000265000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_INDEX_TYPE_UINT8_FEATURES_EXT = 1000265000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_INDEX_TYPE_UINT8_FEATURES_KHR = 1000265000 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_INFO_PROPERTIES_INTEL = 1000708000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_INHERITED_VIEWPORT_SCISSOR_FEATURES_NV = 1000278000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_INLINE_UNIFORM_BLOCK_FEATURES = 1000138000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_INLINE_UNIFORM_BLOCK_FEATURES_EXT = 1000138000 -> FFmpeg.Interop.Native.VkStructureType
@@ -5518,6 +5643,8 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_LINE_RAS
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_10_FEATURES_KHR = 1000630000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_10_PROPERTIES_KHR = 1000630001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_11_FEATURES_KHR = 1000657000 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_12_FEATURES_KHR = 1000680000 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_12_PROPERTIES_KHR = 1000680001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_3_PROPERTIES = 1000168000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_3_PROPERTIES_KHR = 1000168000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_4_FEATURES = 1000413000 -> FFmpeg.Interop.Native.VkStructureType
@@ -5589,6 +5716,7 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PIPELINE
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PIPELINE_CREATION_CACHE_CONTROL_FEATURES_EXT = 1000297000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PIPELINE_EXECUTABLE_PROPERTIES_FEATURES_KHR = 1000269000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PIPELINE_LIBRARY_GROUP_HANDLES_FEATURES_EXT = 1000498000 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PIPELINE_LIBRARY_GROUP_HANDLES_FEATURES_KHR = 1000498000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PIPELINE_OPACITY_MICROMAP_FEATURES_ARM = 1000596000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PIPELINE_PROPERTIES_FEATURES_EXT = 1000372001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PIPELINE_PROTECTED_ACCESS_FEATURES = 1000466000 -> FFmpeg.Interop.Native.VkStructureType
@@ -5611,6 +5739,7 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRIMITIVES_GENERATED_QUERY_FEATURES_EXT = 1000382000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRIMITIVE_RESTART_INDEX_FEATURES_EXT = 1000678000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRIMITIVE_TOPOLOGY_LIST_RESTART_FEATURES_EXT = 1000356000 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRIVATE_DATA_BASE_HANDLE_FEATURES_NV = 1000707000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRIVATE_DATA_FEATURES = 1000295000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRIVATE_DATA_FEATURES_EXT = 1000295000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2 = 1000059001 -> FFmpeg.Interop.Native.VkStructureType
@@ -5684,6 +5813,7 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_D
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_DRAW_PARAMETERS_FEATURES = 1000063000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_DRAW_PARAMETER_FEATURES = 1000063000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_EARLY_AND_LATE_FRAGMENT_TESTS_FEATURES_AMD = 1000321000 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_EARLY_AND_LATE_FRAGMENT_TESTS_FEATURES_EXT = 1000705000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_EXPECT_ASSUME_FEATURES = 1000544000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_EXPECT_ASSUME_FEATURES_KHR = 1000544000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_FLOAT16_INT8_FEATURES = 1000082000 -> FFmpeg.Interop.Native.VkStructureType
@@ -5777,6 +5907,7 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VARIABLE
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VARIABLE_POINTERS_FEATURES_KHR = 1000120000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VARIABLE_POINTER_FEATURES = 1000120000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VARIABLE_POINTER_FEATURES_KHR = 1000120000 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VERTEX_ADDRESS_BINDING_UNRESTRICTED_FEATURES_EXT = 1000679000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VERTEX_ATTRIBUTE_DIVISOR_FEATURES = 1000190002 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VERTEX_ATTRIBUTE_DIVISOR_FEATURES_EXT = 1000190002 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VERTEX_ATTRIBUTE_DIVISOR_FEATURES_KHR = 1000190002 -> FFmpeg.Interop.Native.VkStructureType
@@ -5787,10 +5918,12 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VERTEX_A
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VERTEX_INPUT_DYNAMIC_STATE_FEATURES_EXT = 1000352000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VIDEO_DECODE_VP9_FEATURES_KHR = 1000514000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VIDEO_ENCODE_AV1_FEATURES_KHR = 1000513004 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VIDEO_ENCODE_DOWNSAMPLED_PICTURES_FEATURES_NV = 1000715000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VIDEO_ENCODE_FEEDBACK_2_FEATURES_KHR = 1000598000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VIDEO_ENCODE_INTRA_REFRESH_FEATURES_KHR = 1000552004 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VIDEO_ENCODE_QUALITY_LEVEL_INFO_KHR = 1000299006 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VIDEO_ENCODE_QUANTIZATION_MAP_FEATURES_KHR = 1000553009 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VIDEO_ENCODE_RATE_LIMITED_QUANTIZATION_MAP_FEATURES_NV = 1000717000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VIDEO_ENCODE_RGB_CONVERSION_FEATURES_VALVE = 1000390000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VIDEO_FORMAT_INFO_KHR = 1000023014 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VIDEO_MAINTENANCE_1_FEATURES_KHR = 1000515000 -> FFmpeg.Interop.Native.VkStructureType
@@ -5809,6 +5942,7 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_WORKGROU
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_YCBCR_2_PLANE_444_FORMATS_FEATURES_EXT = 1000330000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_YCBCR_DEGAMMA_FEATURES_QCOM = 1000520000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_YCBCR_IMAGE_ARRAYS_FEATURES_EXT = 1000252000 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_YCBCR_IMAGE_MIPMAPS_FEATURES_NV = 1000714000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ZERO_INITIALIZE_DEVICE_MEMORY_FEATURES_EXT = 1000620000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ZERO_INITIALIZE_WORKGROUP_MEMORY_FEATURES = 1000325000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ZERO_INITIALIZE_WORKGROUP_MEMORY_FEATURES_KHR = 1000325000 -> FFmpeg.Interop.Native.VkStructureType
@@ -6051,6 +6185,7 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_SURFACE_CAPABILITIES2_EX
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_SURFACE_CAPABILITIES_2_EXT = 1000090000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_SURFACE_CAPABILITIES_2_KHR = 1000119001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_SURFACE_CAPABILITIES_FULL_SCREEN_EXCLUSIVE_EXT = 1000255002 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_SURFACE_CAPABILITIES_HDR_SMPTE_ST_209450_GOOGLE = 1000718002 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_SURFACE_CAPABILITIES_PRESENT_BARRIER_NV = 1000292001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_SURFACE_CAPABILITIES_PRESENT_ID_2_KHR = 1000479000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_SURFACE_CAPABILITIES_PRESENT_WAIT_2_KHR = 1000480000 -> FFmpeg.Interop.Native.VkStructureType
@@ -6151,6 +6286,10 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_AV1_RATE_CO
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_AV1_SESSION_CREATE_INFO_KHR = 1000513009 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_AV1_SESSION_PARAMETERS_CREATE_INFO_KHR = 1000513001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_CAPABILITIES_KHR = 1000299003 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_DOWNSAMPLED_PICTURES_CAPABILITIES_NV = 1000715001 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_DOWNSAMPLED_PICTURES_INFO_NV = 1000715003 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_DOWNSAMPLED_PICTURES_SESSION_CREATE_INFO_NV = 1000715005 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_DOWNSAMPLED_PICTURE_IMAGE_CREATE_INFO_NV = 1000715006 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_FEEDBACK_2_CAPABILITIES_KHR = 1000598001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_H264_CAPABILITIES_KHR = 1000038000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_H264_DPB_SLOT_INFO_KHR = 1000038004 -> FFmpeg.Interop.Native.VkStructureType
@@ -6186,6 +6325,7 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_INFO_KHR = 
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_INTRA_REFRESH_CAPABILITIES_KHR = 1000552000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_INTRA_REFRESH_INFO_KHR = 1000552002 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_PROFILE_RGB_CONVERSION_INFO_VALVE = 1000390002 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_QUALITY_LEVEL_DOWNSAMPLED_PICTURES_PROPERTIES_NV = 1000715002 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_QUALITY_LEVEL_INFO_KHR = 1000299008 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_QUALITY_LEVEL_PROPERTIES_KHR = 1000299007 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_QUANTIZATION_MAP_CAPABILITIES_KHR = 1000553000 -> FFmpeg.Interop.Native.VkStructureType
@@ -6193,6 +6333,8 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_QUANTIZATIO
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_QUANTIZATION_MAP_SESSION_PARAMETERS_CREATE_INFO_KHR = 1000553005 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_RATE_CONTROL_INFO_KHR = 1000299001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_RATE_CONTROL_LAYER_INFO_KHR = 1000299002 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_RATE_LIMITED_QUANTIZATION_MAP_CAPABILITIES_NV = 1000717001 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_RATE_LIMITED_QUANTIZATION_MAP_INFO_NV = 1000717002 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_RGB_CONVERSION_CAPABILITIES_VALVE = 1000390001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_SESSION_INTRA_REFRESH_CREATE_INFO_KHR = 1000552001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_VIDEO_ENCODE_SESSION_PARAMETERS_FEEDBACK_INFO_KHR = 1000299010 -> FFmpeg.Interop.Native.VkStructureType
@@ -6230,6 +6372,7 @@ FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_WRITE_INDIRECT_EXECUTION
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_WRITE_INDIRECT_EXECUTION_SET_SHADER_EXT = 1000572009 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_XCB_SURFACE_CREATE_INFO_KHR = 1000005000 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_XLIB_SURFACE_CREATE_INFO_KHR = 1000004000 -> FFmpeg.Interop.Native.VkStructureType
+FFmpeg.Interop.Native.VkStructureType.VK_STRUCTURE_TYPE_YCBCR_IMAGE_MIPMAPS_IMAGE_FORMAT_PROPERTIES_NV = 1000714001 -> FFmpeg.Interop.Native.VkStructureType
 FFmpeg.Interop.Native.VkSubmitInfo
 FFmpeg.Interop.Native.VkSubmitInfo.VkSubmitInfo() -> void
 FFmpeg.Interop.Native.VkSubmitInfo.commandBufferCount -> uint
@@ -6535,12 +6678,20 @@ const FFmpeg.Interop.Native.Errno.ENOMEM = 12 -> int
 const FFmpeg.Interop.Native.Errno.EPERM = 1 -> int
 const FFmpeg.Interop.Native.Errno.EPIPE = 32 -> int
 const FFmpeg.Interop.Native.Errno.ERANGE = 34 -> int
+const FFmpeg.Interop.Native.LibAVCodec.AV_BSF_FLAG_DYNAMIC_INPUTS = 1 -> int
+const FFmpeg.Interop.Native.LibAVCodec.AV_BSF_FLAG_DYNAMIC_OUTPUTS = 2 -> int
+const FFmpeg.Interop.Native.LibAVCodec.AV_BSF_FLAG_METADATA_ONLY = 4 -> int
+const FFmpeg.Interop.Native.LibAVCodec.AV_BSF_SINK_FLAG_NO_REQUEST = 2 -> int
+const FFmpeg.Interop.Native.LibAVCodec.AV_BSF_SINK_FLAG_PEEK = 1 -> int
+const FFmpeg.Interop.Native.LibAVCodec.AV_BSF_SOURCE_FLAG_KEEP_REF = 2 -> int
+const FFmpeg.Interop.Native.LibAVCodec.AV_BSF_SOURCE_FLAG_PUSH = 1 -> int
 const FFmpeg.Interop.Native.LibAVCodec.AV_CODEC_CAP_AVOID_PROBING = 131072 -> int
 const FFmpeg.Interop.Native.LibAVCodec.AV_CODEC_CAP_CHANNEL_CONF = 1024 -> int
 const FFmpeg.Interop.Native.LibAVCodec.AV_CODEC_CAP_DELAY = 32 -> int
 const FFmpeg.Interop.Native.LibAVCodec.AV_CODEC_CAP_DR1 = 2 -> int
 const FFmpeg.Interop.Native.LibAVCodec.AV_CODEC_CAP_DRAW_HORIZ_BAND = 1 -> int
 const FFmpeg.Interop.Native.LibAVCodec.AV_CODEC_CAP_ENCODER_FLUSH = 2097152 -> int
+const FFmpeg.Interop.Native.LibAVCodec.AV_CODEC_CAP_ENCODER_RECONF = 4 -> int
 const FFmpeg.Interop.Native.LibAVCodec.AV_CODEC_CAP_ENCODER_RECON_FRAME = 4194304 -> int
 const FFmpeg.Interop.Native.LibAVCodec.AV_CODEC_CAP_ENCODER_REORDERED_OPAQUE = 1048576 -> int
 const FFmpeg.Interop.Native.LibAVCodec.AV_CODEC_CAP_EXPERIMENTAL = 512 -> int
@@ -6645,6 +6796,11 @@ const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_APV_444_10 = 55 -> int
 const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_APV_444_12 = 66 -> int
 const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_ARIB_PROFILE_A = 0 -> int
 const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_ARIB_PROFILE_C = 1 -> int
+const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_ASTC_HDR = 4 -> int
+const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_ASTC_HDR_RGB_LDR_A = 3 -> int
+const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_ASTC_LDR = 2 -> int
+const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_ASTC_LDR_SRGB = 1 -> int
+const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_ASTC_LINEAR_ANY = 5 -> int
 const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_AV1_HIGH = 1 -> int
 const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_AV1_MAIN = 0 -> int
 const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_AV1_PROFESSIONAL = 2 -> int
@@ -6724,6 +6880,10 @@ const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_MPEG4_SIMPLE = 0 -> int
 const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_MPEG4_SIMPLE_FACE_ANIMATION = 6 -> int
 const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_MPEG4_SIMPLE_SCALABLE = 1 -> int
 const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_MPEG4_SIMPLE_STUDIO = 14 -> int
+const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_MPEGH_3DA_BL = 3 -> int
+const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_MPEGH_3DA_HIGH = 1 -> int
+const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_MPEGH_3DA_LC = 2 -> int
+const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_MPEGH_3DA_MAIN = 0 -> int
 const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_PRORES_4444 = 4 -> int
 const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_PRORES_HQ = 3 -> int
 const FFmpeg.Interop.Native.LibAVCodec.AV_PROFILE_PRORES_LT = 1 -> int
@@ -6752,6 +6912,7 @@ const FFmpeg.Interop.Native.LibAVCodec.FF_BUG_AUTODETECT = 1 -> int
 const FFmpeg.Interop.Native.LibAVCodec.FF_BUG_DC_CLIP = 4096 -> int
 const FFmpeg.Interop.Native.LibAVCodec.FF_BUG_DIRECT_BLOCKSIZE = 512 -> int
 const FFmpeg.Interop.Native.LibAVCodec.FF_BUG_EDGE = 1024 -> int
+const FFmpeg.Interop.Native.LibAVCodec.FF_BUG_H264_DP_NNZ = 65536 -> int
 const FFmpeg.Interop.Native.LibAVCodec.FF_BUG_HPEL_CHROMA = 2048 -> int
 const FFmpeg.Interop.Native.LibAVCodec.FF_BUG_IEDGE = 32768 -> int
 const FFmpeg.Interop.Native.LibAVCodec.FF_BUG_MS = 8192 -> int
@@ -6792,6 +6953,7 @@ const FFmpeg.Interop.Native.LibAVCodec.FF_DCT_FASTINT = 1 -> int
 const FFmpeg.Interop.Native.LibAVCodec.FF_DCT_INT = 2 -> int
 const FFmpeg.Interop.Native.LibAVCodec.FF_DCT_MMX = 3 -> int
 const FFmpeg.Interop.Native.LibAVCodec.FF_DCT_NEON = 7 -> int
+const FFmpeg.Interop.Native.LibAVCodec.FF_DCT_RVV = 8 -> int
 const FFmpeg.Interop.Native.LibAVCodec.FF_DEBUG_BITSTREAM = 4 -> int
 const FFmpeg.Interop.Native.LibAVCodec.FF_DEBUG_BUFFERS = 32768 -> int
 const FFmpeg.Interop.Native.LibAVCodec.FF_DEBUG_BUGS = 4096 -> int
@@ -6832,11 +6994,11 @@ const FFmpeg.Interop.Native.LibAVCodec.FF_SUB_CHARENC_MODE_IGNORE = 2 -> int
 const FFmpeg.Interop.Native.LibAVCodec.FF_SUB_CHARENC_MODE_PRE_DECODER = 1 -> int
 const FFmpeg.Interop.Native.LibAVCodec.FF_THREAD_FRAME = 1 -> int
 const FFmpeg.Interop.Native.LibAVCodec.FF_THREAD_SLICE = 2 -> int
-const FFmpeg.Interop.Native.LibAVCodec.LIBAVCODEC_BUILD = 4129126 -> int
-const FFmpeg.Interop.Native.LibAVCodec.LIBAVCODEC_VERSION_INT = 4129126 -> int
+const FFmpeg.Interop.Native.LibAVCodec.LIBAVCODEC_BUILD = 4135012 -> int
+const FFmpeg.Interop.Native.LibAVCodec.LIBAVCODEC_VERSION_INT = 4135012 -> int
 const FFmpeg.Interop.Native.LibAVCodec.LIBAVCODEC_VERSION_MAJOR = 63 -> int
-const FFmpeg.Interop.Native.LibAVCodec.LIBAVCODEC_VERSION_MICRO = 102 -> int
-const FFmpeg.Interop.Native.LibAVCodec.LIBAVCODEC_VERSION_MINOR = 1 -> int
+const FFmpeg.Interop.Native.LibAVCodec.LIBAVCODEC_VERSION_MICRO = 100 -> int
+const FFmpeg.Interop.Native.LibAVCodec.LIBAVCODEC_VERSION_MINOR = 24 -> int
 const FFmpeg.Interop.Native.LibAVCodec.PARSER_FLAG_COMPLETE_FRAMES = 1 -> int
 const FFmpeg.Interop.Native.LibAVCodec.PARSER_FLAG_FETCHED_OFFSET = 4 -> int
 const FFmpeg.Interop.Native.LibAVCodec.PARSER_FLAG_ONCE = 2 -> int
@@ -6844,11 +7006,11 @@ const FFmpeg.Interop.Native.LibAVCodec.PARSER_FLAG_USE_CODEC_TS = 4096 -> int
 const FFmpeg.Interop.Native.LibAVCodec.SLICE_FLAG_ALLOW_FIELD = 2 -> int
 const FFmpeg.Interop.Native.LibAVCodec.SLICE_FLAG_ALLOW_PLANE = 4 -> int
 const FFmpeg.Interop.Native.LibAVCodec.SLICE_FLAG_CODED_ORDER = 1 -> int
-const FFmpeg.Interop.Native.LibAVDevice.LIBAVDEVICE_BUILD = 4129126 -> int
-const FFmpeg.Interop.Native.LibAVDevice.LIBAVDEVICE_VERSION_INT = 4129126 -> int
+const FFmpeg.Interop.Native.LibAVDevice.LIBAVDEVICE_BUILD = 4130148 -> int
+const FFmpeg.Interop.Native.LibAVDevice.LIBAVDEVICE_VERSION_INT = 4130148 -> int
 const FFmpeg.Interop.Native.LibAVDevice.LIBAVDEVICE_VERSION_MAJOR = 63 -> int
-const FFmpeg.Interop.Native.LibAVDevice.LIBAVDEVICE_VERSION_MICRO = 102 -> int
-const FFmpeg.Interop.Native.LibAVDevice.LIBAVDEVICE_VERSION_MINOR = 1 -> int
+const FFmpeg.Interop.Native.LibAVDevice.LIBAVDEVICE_VERSION_MICRO = 100 -> int
+const FFmpeg.Interop.Native.LibAVDevice.LIBAVDEVICE_VERSION_MINOR = 5 -> int
 const FFmpeg.Interop.Native.LibAVFilter.AVFILTER_AUTO_CONVERT_ALL = 0 -> int
 const FFmpeg.Interop.Native.LibAVFilter.AVFILTER_AUTO_CONVERT_NONE = -1 -> int
 const FFmpeg.Interop.Native.LibAVFilter.AVFILTER_CMD_FLAG_FAST = 2 -> int
@@ -6886,6 +7048,7 @@ const FFmpeg.Interop.Native.LibAVFormat.AVFMT_FLAG_FLUSH_PACKETS = 512 -> int
 const FFmpeg.Interop.Native.LibAVFormat.AVFMT_FLAG_GENPTS = 1 -> int
 const FFmpeg.Interop.Native.LibAVFormat.AVFMT_FLAG_IGNDTS = 8 -> int
 const FFmpeg.Interop.Native.LibAVFormat.AVFMT_FLAG_IGNIDX = 2 -> int
+const FFmpeg.Interop.Native.LibAVFormat.AVFMT_FLAG_LEGACY_ID3V2_COMM_KEYS = 4194304 -> int
 const FFmpeg.Interop.Native.LibAVFormat.AVFMT_FLAG_NOBUFFER = 64 -> int
 const FFmpeg.Interop.Native.LibAVFormat.AVFMT_FLAG_NOFILLIN = 16 -> int
 const FFmpeg.Interop.Native.LibAVFormat.AVFMT_FLAG_NONBLOCK = 4 -> int
@@ -6963,11 +7126,11 @@ const FFmpeg.Interop.Native.LibAVFormat.AV_PTS_WRAP_ADD_OFFSET = 1 -> int
 const FFmpeg.Interop.Native.LibAVFormat.AV_PTS_WRAP_IGNORE = 0 -> int
 const FFmpeg.Interop.Native.LibAVFormat.AV_PTS_WRAP_SUB_OFFSET = -1 -> int
 const FFmpeg.Interop.Native.LibAVFormat.FF_FDEBUG_TS = 1 -> int
-const FFmpeg.Interop.Native.LibAVFormat.LIBAVFORMAT_BUILD = 4129126 -> int
-const FFmpeg.Interop.Native.LibAVFormat.LIBAVFORMAT_VERSION_INT = 4129126 -> int
+const FFmpeg.Interop.Native.LibAVFormat.LIBAVFORMAT_BUILD = 4132964 -> int
+const FFmpeg.Interop.Native.LibAVFormat.LIBAVFORMAT_VERSION_INT = 4132964 -> int
 const FFmpeg.Interop.Native.LibAVFormat.LIBAVFORMAT_VERSION_MAJOR = 63 -> int
-const FFmpeg.Interop.Native.LibAVFormat.LIBAVFORMAT_VERSION_MICRO = 102 -> int
-const FFmpeg.Interop.Native.LibAVFormat.LIBAVFORMAT_VERSION_MINOR = 1 -> int
+const FFmpeg.Interop.Native.LibAVFormat.LIBAVFORMAT_VERSION_MICRO = 100 -> int
+const FFmpeg.Interop.Native.LibAVFormat.LIBAVFORMAT_VERSION_MINOR = 16 -> int
 const FFmpeg.Interop.Native.LibAVUtil.AVERROR_BSF_NOT_FOUND = -1179861752 -> int
 const FFmpeg.Interop.Native.LibAVUtil.AVERROR_BUFFER_TOO_SMALL = -1397118274 -> int
 const FFmpeg.Interop.Native.LibAVUtil.AVERROR_BUG = -558323010 -> int
@@ -7007,6 +7170,7 @@ const FFmpeg.Interop.Native.LibAVUtil.AV_CPU_FLAG_ARMV5TE = 1 -> int
 const FFmpeg.Interop.Native.LibAVUtil.AV_CPU_FLAG_ARMV6 = 2 -> int
 const FFmpeg.Interop.Native.LibAVUtil.AV_CPU_FLAG_ARMV6T2 = 4 -> int
 const FFmpeg.Interop.Native.LibAVUtil.AV_CPU_FLAG_ARMV8 = 64 -> int
+const FFmpeg.Interop.Native.LibAVUtil.AV_CPU_FLAG_ARM_AES = 524288 -> int
 const FFmpeg.Interop.Native.LibAVUtil.AV_CPU_FLAG_ARM_CRC = 8192 -> int
 const FFmpeg.Interop.Native.LibAVUtil.AV_CPU_FLAG_ATOM = 268435456 -> int
 const FFmpeg.Interop.Native.LibAVUtil.AV_CPU_FLAG_AVX = 16384 -> int
@@ -7128,6 +7292,7 @@ const FFmpeg.Interop.Native.LibAVUtil.AV_OPT_MULTI_COMPONENT_RANGE = 4096 -> int
 const FFmpeg.Interop.Native.LibAVUtil.AV_OPT_SEARCH_CHILDREN = 1 -> int
 const FFmpeg.Interop.Native.LibAVUtil.AV_OPT_SEARCH_FAKE_OBJ = 2 -> int
 const FFmpeg.Interop.Native.LibAVUtil.AV_OPT_SERIALIZE_OPT_FLAGS_EXACT = 2 -> int
+const FFmpeg.Interop.Native.LibAVUtil.AV_OPT_SERIALIZE_OPT_FLAGS_EXCLUDE = 8 -> int
 const FFmpeg.Interop.Native.LibAVUtil.AV_OPT_SERIALIZE_SEARCH_CHILDREN = 4 -> int
 const FFmpeg.Interop.Native.LibAVUtil.AV_OPT_SERIALIZE_SKIP_DEFAULTS = 1 -> int
 const FFmpeg.Interop.Native.LibAVUtil.AV_PIX_FMT_0BGR32 = FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_RGB0 -> FFmpeg.Interop.Native.AVPixelFormat
@@ -7208,6 +7373,7 @@ const FFmpeg.Interop.Native.LibAVUtil.AV_PIX_FMT_XV30 = FFmpeg.Interop.Native.AV
 const FFmpeg.Interop.Native.LibAVUtil.AV_PIX_FMT_XV36 = FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_XV36LE -> FFmpeg.Interop.Native.AVPixelFormat
 const FFmpeg.Interop.Native.LibAVUtil.AV_PIX_FMT_XV48 = FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_XV48LE -> FFmpeg.Interop.Native.AVPixelFormat
 const FFmpeg.Interop.Native.LibAVUtil.AV_PIX_FMT_XYZ12 = FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_XYZ12LE -> FFmpeg.Interop.Native.AVPixelFormat
+const FFmpeg.Interop.Native.LibAVUtil.AV_PIX_FMT_XYZP12 = FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_XYZP12LE -> FFmpeg.Interop.Native.AVPixelFormat
 const FFmpeg.Interop.Native.LibAVUtil.AV_PIX_FMT_Y210 = FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_Y210LE -> FFmpeg.Interop.Native.AVPixelFormat
 const FFmpeg.Interop.Native.LibAVUtil.AV_PIX_FMT_Y212 = FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_Y212LE -> FFmpeg.Interop.Native.AVPixelFormat
 const FFmpeg.Interop.Native.LibAVUtil.AV_PIX_FMT_Y216 = FFmpeg.Interop.Native.AVPixelFormat.AV_PIX_FMT_Y216LE -> FFmpeg.Interop.Native.AVPixelFormat
@@ -7267,11 +7433,11 @@ const FFmpeg.Interop.Native.LibAVUtil.FF_LOSS_EXCESS_RESOLUTION = 64 -> int
 const FFmpeg.Interop.Native.LibAVUtil.FF_LOSS_RESOLUTION = 1 -> int
 const FFmpeg.Interop.Native.LibAVUtil.FF_QP2LAMBDA = 118 -> int
 const FFmpeg.Interop.Native.LibAVUtil.FF_QUALITY_SCALE = 128 -> int
-const FFmpeg.Interop.Native.LibAVUtil.LIBAVUTIL_BUILD = 3998054 -> int
-const FFmpeg.Interop.Native.LibAVUtil.LIBAVUTIL_VERSION_INT = 3998054 -> int
+const FFmpeg.Interop.Native.LibAVUtil.LIBAVUTIL_BUILD = 4002660 -> int
+const FFmpeg.Interop.Native.LibAVUtil.LIBAVUTIL_VERSION_INT = 4002660 -> int
 const FFmpeg.Interop.Native.LibAVUtil.LIBAVUTIL_VERSION_MAJOR = 61 -> int
-const FFmpeg.Interop.Native.LibAVUtil.LIBAVUTIL_VERSION_MICRO = 102 -> int
-const FFmpeg.Interop.Native.LibAVUtil.LIBAVUTIL_VERSION_MINOR = 1 -> int
+const FFmpeg.Interop.Native.LibAVUtil.LIBAVUTIL_VERSION_MICRO = 100 -> int
+const FFmpeg.Interop.Native.LibAVUtil.LIBAVUTIL_VERSION_MINOR = 19 -> int
 const FFmpeg.Interop.Native.LibAVUtil.M_1_PI = 0.3183098861837907 -> double
 const FFmpeg.Interop.Native.LibAVUtil.M_1_PIf = 0.31830987 -> float
 const FFmpeg.Interop.Native.LibAVUtil.M_2_PI = 0.6366197723675814 -> double
@@ -7298,17 +7464,17 @@ const FFmpeg.Interop.Native.LibAVUtil.M_SQRT1_2 = 0.7071067811865476 -> double
 const FFmpeg.Interop.Native.LibAVUtil.M_SQRT1_2f = 0.70710677 -> float
 const FFmpeg.Interop.Native.LibAVUtil.M_SQRT2 = 1.4142135623730951 -> double
 const FFmpeg.Interop.Native.LibAVUtil.M_SQRT2f = 1.4142135 -> float
-const FFmpeg.Interop.Native.LibSwResample.LIBSWRESAMPLE_BUILD = 459110 -> int
-const FFmpeg.Interop.Native.LibSwResample.LIBSWRESAMPLE_VERSION_INT = 459110 -> int
+const FFmpeg.Interop.Native.LibSwResample.LIBSWRESAMPLE_BUILD = 460388 -> int
+const FFmpeg.Interop.Native.LibSwResample.LIBSWRESAMPLE_VERSION_INT = 460388 -> int
 const FFmpeg.Interop.Native.LibSwResample.LIBSWRESAMPLE_VERSION_MAJOR = 7 -> int
-const FFmpeg.Interop.Native.LibSwResample.LIBSWRESAMPLE_VERSION_MICRO = 102 -> int
-const FFmpeg.Interop.Native.LibSwResample.LIBSWRESAMPLE_VERSION_MINOR = 1 -> int
+const FFmpeg.Interop.Native.LibSwResample.LIBSWRESAMPLE_VERSION_MICRO = 100 -> int
+const FFmpeg.Interop.Native.LibSwResample.LIBSWRESAMPLE_VERSION_MINOR = 6 -> int
 const FFmpeg.Interop.Native.LibSwResample.SWR_FLAG_RESAMPLE = 1 -> int
-const FFmpeg.Interop.Native.LibSwScale.LIBSWSCALE_BUILD = 655718 -> int
-const FFmpeg.Interop.Native.LibSwScale.LIBSWSCALE_VERSION_INT = 655718 -> int
+const FFmpeg.Interop.Native.LibSwScale.LIBSWSCALE_BUILD = 656740 -> int
+const FFmpeg.Interop.Native.LibSwScale.LIBSWSCALE_VERSION_INT = 656740 -> int
 const FFmpeg.Interop.Native.LibSwScale.LIBSWSCALE_VERSION_MAJOR = 10 -> int
-const FFmpeg.Interop.Native.LibSwScale.LIBSWSCALE_VERSION_MICRO = 102 -> int
-const FFmpeg.Interop.Native.LibSwScale.LIBSWSCALE_VERSION_MINOR = 1 -> int
+const FFmpeg.Interop.Native.LibSwScale.LIBSWSCALE_VERSION_MICRO = 100 -> int
+const FFmpeg.Interop.Native.LibSwScale.LIBSWSCALE_VERSION_MINOR = 5 -> int
 const FFmpeg.Interop.Native.LibSwScale.SWS_CS_BT2020 = 9 -> int
 const FFmpeg.Interop.Native.LibSwScale.SWS_CS_DEFAULT = 5 -> int
 const FFmpeg.Interop.Native.LibSwScale.SWS_CS_FCC = 4 -> int
@@ -7634,16 +7800,35 @@ static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_free(FFmpeg.Interop.Native
 static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_get_by_name(sbyte* name) -> FFmpeg.Interop.Native.AVBitStreamFilter*
 static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_get_class() -> FFmpeg.Interop.Native.AVClass*
 static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_get_null_filter(FFmpeg.Interop.Native.AVBSFContext** bsf) -> int
+static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_graph_alloc() -> FFmpeg.Interop.Native.AVBitStreamFilterGraph*
+static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_graph_alloc_filter(FFmpeg.Interop.Native.AVBitStreamFilterContext** filt_ctx, FFmpeg.Interop.Native.AVBitStreamFilter* filter, sbyte* name, FFmpeg.Interop.Native.AVBitStreamFilterGraph* graph) -> int
+static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_graph_config(FFmpeg.Interop.Native.AVBitStreamFilterGraph* graphctx, void* log_ctx) -> int
+static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_graph_create_filter(FFmpeg.Interop.Native.AVBitStreamFilterContext** filt_ctx, FFmpeg.Interop.Native.AVBitStreamFilter* filt, sbyte* name, FFmpeg.Interop.Native.AVDictionary** options, FFmpeg.Interop.Native.AVBitStreamFilterGraph* graph_ctx) -> int
+static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_graph_free(FFmpeg.Interop.Native.AVBitStreamFilterGraph** graph) -> void
+static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_graph_get_filter(FFmpeg.Interop.Native.AVBitStreamFilterGraph* graph, sbyte* name) -> FFmpeg.Interop.Native.AVBitStreamFilterContext*
+static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_graph_source_needs_input(FFmpeg.Interop.Native.AVBitStreamFilterGraph* graph) -> int
 static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_init(FFmpeg.Interop.Native.AVBSFContext* ctx) -> int
+static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_init_dict(FFmpeg.Interop.Native.AVBitStreamFilterContext* ctx, FFmpeg.Interop.Native.AVDictionary** options) -> int
+static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_init_str(FFmpeg.Interop.Native.AVBitStreamFilterContext* ctx, sbyte* args) -> int
 static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_iterate(void** opaque) -> FFmpeg.Interop.Native.AVBitStreamFilter*
+static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_link(FFmpeg.Interop.Native.AVBitStreamFilterContext* src, uint srcpad, FFmpeg.Interop.Native.AVBitStreamFilterContext* dst, uint dstpad) -> int
 static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_list_alloc() -> FFmpeg.Interop.Native.AVBSFList*
 static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_list_append(FFmpeg.Interop.Native.AVBSFList* lst, FFmpeg.Interop.Native.AVBSFContext* bsf) -> int
 static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_list_append2(FFmpeg.Interop.Native.AVBSFList* lst, sbyte* bsf_name, FFmpeg.Interop.Native.AVDictionary** options) -> int
 static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_list_finalize(FFmpeg.Interop.Native.AVBSFList** lst, FFmpeg.Interop.Native.AVBSFContext** bsf) -> int
 static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_list_free(FFmpeg.Interop.Native.AVBSFList** lst) -> void
 static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_list_parse_str(sbyte* str, FFmpeg.Interop.Native.AVBSFContext** bsf) -> int
+static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_pad_get_codec_ids(FFmpeg.Interop.Native.AVBitStreamFilterPad* pads, int pad_idx) -> FFmpeg.Interop.Native.AVCodecID*
+static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_pad_get_name(FFmpeg.Interop.Native.AVBitStreamFilterPad* pads, int pad_idx) -> sbyte*
 static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_receive_packet(FFmpeg.Interop.Native.AVBSFContext* ctx, FFmpeg.Interop.Native.AVPacket* pkt) -> int
 static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_send_packet(FFmpeg.Interop.Native.AVBSFContext* ctx, FFmpeg.Interop.Native.AVPacket* pkt) -> int
+static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_sink_get_packet(FFmpeg.Interop.Native.AVBitStreamFilterContext* ctx, FFmpeg.Interop.Native.AVPacket* pkt, int flags) -> int
+static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_sink_get_parameters(FFmpeg.Interop.Native.AVBitStreamFilterContext* ctx) -> FFmpeg.Interop.Native.AVCodecParameters*
+static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_sink_get_time_base(FFmpeg.Interop.Native.AVBitStreamFilterContext* ctx) -> FFmpeg.Interop.Native.AVRational
+static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_source_add_packet(FFmpeg.Interop.Native.AVBitStreamFilterContext* ctx, FFmpeg.Interop.Native.AVPacket* pkt, int flags) -> int
+static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_source_close(FFmpeg.Interop.Native.AVBitStreamFilterContext* ctx, long pts, uint flags) -> int
+static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_source_get_status(FFmpeg.Interop.Native.AVBitStreamFilterContext* ctx) -> int
+static extern FFmpeg.Interop.Native.LibAVCodec.av_bsf_source_parameters_set(FFmpeg.Interop.Native.AVBitStreamFilterContext* ctx, FFmpeg.Interop.Native.AVCodecParameters* par) -> int
 static extern FFmpeg.Interop.Native.LibAVCodec.av_codec_is_decoder(FFmpeg.Interop.Native.AVCodec* codec) -> int
 static extern FFmpeg.Interop.Native.LibAVCodec.av_codec_is_encoder(FFmpeg.Interop.Native.AVCodec* codec) -> int
 static extern FFmpeg.Interop.Native.LibAVCodec.av_codec_iterate(void** opaque) -> FFmpeg.Interop.Native.AVCodec*
@@ -7705,6 +7890,7 @@ static extern FFmpeg.Interop.Native.LibAVCodec.avcodec_default_get_format(FFmpeg
 static extern FFmpeg.Interop.Native.LibAVCodec.avcodec_descriptor_get(FFmpeg.Interop.Native.AVCodecID id) -> FFmpeg.Interop.Native.AVCodecDescriptor*
 static extern FFmpeg.Interop.Native.LibAVCodec.avcodec_descriptor_get_by_name(sbyte* name) -> FFmpeg.Interop.Native.AVCodecDescriptor*
 static extern FFmpeg.Interop.Native.LibAVCodec.avcodec_descriptor_next(FFmpeg.Interop.Native.AVCodecDescriptor* prev) -> FFmpeg.Interop.Native.AVCodecDescriptor*
+static extern FFmpeg.Interop.Native.LibAVCodec.avcodec_encode_reconfigure(FFmpeg.Interop.Native.AVCodecContext* avctx, FFmpeg.Interop.Native.AVDictionary** options) -> int
 static extern FFmpeg.Interop.Native.LibAVCodec.avcodec_encode_subtitle(FFmpeg.Interop.Native.AVCodecContext* avctx, byte* buf, int buf_size, FFmpeg.Interop.Native.AVSubtitle* sub) -> int
 static extern FFmpeg.Interop.Native.LibAVCodec.avcodec_fill_audio_frame(FFmpeg.Interop.Native.AVFrame* frame, int nb_channels, FFmpeg.Interop.Native.AVSampleFormat sample_fmt, byte* buf, int buf_size, int align) -> int
 static extern FFmpeg.Interop.Native.LibAVCodec.avcodec_find_best_pix_fmt_of_list(FFmpeg.Interop.Native.AVPixelFormat* pix_fmt_list, FFmpeg.Interop.Native.AVPixelFormat src_pix_fmt, int has_alpha, int* loss_ptr) -> FFmpeg.Interop.Native.AVPixelFormat
@@ -7756,6 +7942,7 @@ static extern FFmpeg.Interop.Native.LibAVDevice.avdevice_version() -> uint
 static extern FFmpeg.Interop.Native.LibAVFilter.av_buffersink_get_alpha_mode(FFmpeg.Interop.Native.AVFilterContext* ctx) -> FFmpeg.Interop.Native.AVAlphaMode
 static extern FFmpeg.Interop.Native.LibAVFilter.av_buffersink_get_ch_layout(FFmpeg.Interop.Native.AVFilterContext* ctx, FFmpeg.Interop.Native.AVChannelLayout* ch_layout) -> int
 static extern FFmpeg.Interop.Native.LibAVFilter.av_buffersink_get_channels(FFmpeg.Interop.Native.AVFilterContext* ctx) -> int
+static extern FFmpeg.Interop.Native.LibAVFilter.av_buffersink_get_chroma_location(FFmpeg.Interop.Native.AVFilterContext* ctx) -> FFmpeg.Interop.Native.AVChromaLocation
 static extern FFmpeg.Interop.Native.LibAVFilter.av_buffersink_get_color_range(FFmpeg.Interop.Native.AVFilterContext* ctx) -> FFmpeg.Interop.Native.AVColorRange
 static extern FFmpeg.Interop.Native.LibAVFilter.av_buffersink_get_colorspace(FFmpeg.Interop.Native.AVFilterContext* ctx) -> FFmpeg.Interop.Native.AVColorSpace
 static extern FFmpeg.Interop.Native.LibAVFilter.av_buffersink_get_format(FFmpeg.Interop.Native.AVFilterContext* ctx) -> int
@@ -7901,6 +8088,7 @@ static extern FFmpeg.Interop.Native.LibAVFormat.avformat_receive_command_reply(F
 static extern FFmpeg.Interop.Native.LibAVFormat.avformat_seek_file(FFmpeg.Interop.Native.AVFormatContext* s, int stream_index, long min_ts, long ts, long max_ts, int flags) -> int
 static extern FFmpeg.Interop.Native.LibAVFormat.avformat_send_command(FFmpeg.Interop.Native.AVFormatContext* s, FFmpeg.Interop.Native.AVFormatCommandID id, void* data) -> int
 static extern FFmpeg.Interop.Native.LibAVFormat.avformat_stream_group_add_stream(FFmpeg.Interop.Native.AVStreamGroup* stg, FFmpeg.Interop.Native.AVStream* st) -> int
+static extern FFmpeg.Interop.Native.LibAVFormat.avformat_stream_group_add_stream_group(FFmpeg.Interop.Native.AVStreamGroup* stg, FFmpeg.Interop.Native.AVStreamGroup* group) -> int
 static extern FFmpeg.Interop.Native.LibAVFormat.avformat_stream_group_create(FFmpeg.Interop.Native.AVFormatContext* s, FFmpeg.Interop.Native.AVStreamGroupParamsType type, FFmpeg.Interop.Native.AVDictionary** options) -> FFmpeg.Interop.Native.AVStreamGroup*
 static extern FFmpeg.Interop.Native.LibAVFormat.avformat_stream_group_name(FFmpeg.Interop.Native.AVStreamGroupParamsType type) -> sbyte*
 static extern FFmpeg.Interop.Native.LibAVFormat.avformat_version() -> uint
@@ -7926,6 +8114,7 @@ static extern FFmpeg.Interop.Native.LibAVFormat.avio_handshake(FFmpeg.Interop.Na
 static extern FFmpeg.Interop.Native.LibAVFormat.avio_open(FFmpeg.Interop.Native.AVIOContext** s, sbyte* url, int flags) -> int
 static extern FFmpeg.Interop.Native.LibAVFormat.avio_open2(FFmpeg.Interop.Native.AVIOContext** s, sbyte* url, int flags, FFmpeg.Interop.Native.AVIOInterruptCB* int_cb, FFmpeg.Interop.Native.AVDictionary** options) -> int
 static extern FFmpeg.Interop.Native.LibAVFormat.avio_open_dir(FFmpeg.Interop.Native.AVIODirContext** s, sbyte* url, FFmpeg.Interop.Native.AVDictionary** options) -> int
+static extern FFmpeg.Interop.Native.LibAVFormat.avio_open_dir2(FFmpeg.Interop.Native.AVIODirContext** s, sbyte* url, FFmpeg.Interop.Native.AVIOInterruptCB* int_cb, FFmpeg.Interop.Native.AVDictionary** options) -> int
 static extern FFmpeg.Interop.Native.LibAVFormat.avio_open_dyn_buf(FFmpeg.Interop.Native.AVIOContext** s) -> int
 static extern FFmpeg.Interop.Native.LibAVFormat.avio_pause(FFmpeg.Interop.Native.AVIOContext* h, int pause) -> int
 static extern FFmpeg.Interop.Native.LibAVFormat.avio_print_string_array(FFmpeg.Interop.Native.AVIOContext* s, sbyte** strings) -> void
@@ -8138,6 +8327,7 @@ static extern FFmpeg.Interop.Native.LibAVUtil.av_hwframe_ctx_alloc(FFmpeg.Intero
 static extern FFmpeg.Interop.Native.LibAVUtil.av_hwframe_ctx_create_derived(FFmpeg.Interop.Native.AVBufferRef** derived_frame_ctx, FFmpeg.Interop.Native.AVPixelFormat format, FFmpeg.Interop.Native.AVBufferRef* derived_device_ctx, FFmpeg.Interop.Native.AVBufferRef* source_frame_ctx, int flags) -> int
 static extern FFmpeg.Interop.Native.LibAVUtil.av_hwframe_ctx_init(FFmpeg.Interop.Native.AVBufferRef* ref) -> int
 static extern FFmpeg.Interop.Native.LibAVUtil.av_hwframe_get_buffer(FFmpeg.Interop.Native.AVBufferRef* hwframe_ctx, FFmpeg.Interop.Native.AVFrame* frame, int flags) -> int
+static extern FFmpeg.Interop.Native.LibAVUtil.av_hwframe_get_transfer_buffer(FFmpeg.Interop.Native.AVBufferRef* hwframe_ctx, FFmpeg.Interop.Native.AVFrame* frame) -> int
 static extern FFmpeg.Interop.Native.LibAVUtil.av_hwframe_map(FFmpeg.Interop.Native.AVFrame* dst, FFmpeg.Interop.Native.AVFrame* src, int flags) -> int
 static extern FFmpeg.Interop.Native.LibAVUtil.av_hwframe_transfer_data(FFmpeg.Interop.Native.AVFrame* dst, FFmpeg.Interop.Native.AVFrame* src, int flags) -> int
 static extern FFmpeg.Interop.Native.LibAVUtil.av_hwframe_transfer_get_formats(FFmpeg.Interop.Native.AVBufferRef* hwframe_ctx, FFmpeg.Interop.Native.AVHWFrameTransferDirection dir, FFmpeg.Interop.Native.AVPixelFormat** formats, int flags) -> int

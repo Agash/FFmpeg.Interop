@@ -246,6 +246,9 @@ public static unsafe partial class LibAVCodec
     public static extern int avcodec_open2(AVCodecContext* avctx, [NativeTypeName("const AVCodec *")] AVCodec* codec, AVDictionary** options);
 
     [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern int avcodec_encode_reconfigure(AVCodecContext* avctx, AVDictionary** options);
+
+    [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern void avsubtitle_free(AVSubtitle* sub);
 
     [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
@@ -390,6 +393,72 @@ public static unsafe partial class LibAVCodec
     [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern int av_bsf_get_null_filter(AVBSFContext** bsf);
 
+    [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("const char *")]
+    public static extern sbyte* av_bsf_pad_get_name([NativeTypeName("const AVBitStreamFilterPad *")] AVBitStreamFilterPad* pads, int pad_idx);
+
+    [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("const enum AVCodecID *")]
+    public static extern AVCodecID* av_bsf_pad_get_codec_ids([NativeTypeName("const AVBitStreamFilterPad *")] AVBitStreamFilterPad* pads, int pad_idx);
+
+    [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern int av_bsf_link(AVBitStreamFilterContext* src, [NativeTypeName("unsigned int")] uint srcpad, AVBitStreamFilterContext* dst, [NativeTypeName("unsigned int")] uint dstpad);
+
+    [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern int av_bsf_init_str(AVBitStreamFilterContext* ctx, [NativeTypeName("const char *")] sbyte* args);
+
+    [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern int av_bsf_init_dict(AVBitStreamFilterContext* ctx, AVDictionary** options);
+
+    [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern AVBitStreamFilterGraph* av_bsf_graph_alloc();
+
+    [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern int av_bsf_graph_alloc_filter(AVBitStreamFilterContext** filt_ctx, [NativeTypeName("const AVBitStreamFilter *")] AVBitStreamFilter* filter, [NativeTypeName("const char *")] sbyte* name, AVBitStreamFilterGraph* graph);
+
+    [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern int av_bsf_graph_create_filter(AVBitStreamFilterContext** filt_ctx, [NativeTypeName("const AVBitStreamFilter *")] AVBitStreamFilter* filt, [NativeTypeName("const char *")] sbyte* name, AVDictionary** options, AVBitStreamFilterGraph* graph_ctx);
+
+    [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern AVBitStreamFilterContext* av_bsf_graph_get_filter(AVBitStreamFilterGraph* graph, [NativeTypeName("const char *")] sbyte* name);
+
+    [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern int av_bsf_graph_config(AVBitStreamFilterGraph* graphctx, void* log_ctx);
+
+    [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern int av_bsf_graph_source_needs_input([NativeTypeName("const AVBitStreamFilterGraph *")] AVBitStreamFilterGraph* graph);
+
+    [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern void av_bsf_graph_free(AVBitStreamFilterGraph** graph);
+
+    public const int AV_BSF_SOURCE_FLAG_PUSH = 1 << 0;
+    public const int AV_BSF_SOURCE_FLAG_KEEP_REF = 1 << 1;
+
+    [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern int av_bsf_source_parameters_set(AVBitStreamFilterContext* ctx, [NativeTypeName("const AVCodecParameters *")] AVCodecParameters* par);
+
+    [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern int av_bsf_source_add_packet(AVBitStreamFilterContext* ctx, AVPacket* pkt, int flags);
+
+    [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern int av_bsf_source_get_status(AVBitStreamFilterContext* ctx);
+
+    [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern int av_bsf_source_close(AVBitStreamFilterContext* ctx, [NativeTypeName("int64_t")] long pts, [NativeTypeName("unsigned int")] uint flags);
+
+    public const int AV_BSF_SINK_FLAG_PEEK = 1 << 0;
+    public const int AV_BSF_SINK_FLAG_NO_REQUEST = 1 << 1;
+
+    [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern int av_bsf_sink_get_packet(AVBitStreamFilterContext* ctx, AVPacket* pkt, int flags);
+
+    [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern AVRational av_bsf_sink_get_time_base([NativeTypeName("const AVBitStreamFilterContext *")] AVBitStreamFilterContext* ctx);
+
+    [DllImport("avcodec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("const AVCodecParameters *")]
+    public static extern AVCodecParameters* av_bsf_sink_get_parameters([NativeTypeName("const AVBitStreamFilterContext *")] AVBitStreamFilterContext* ctx);
+
     [NativeTypeName("#define AV_CODEC_ID_IFF_BYTERUN1 AV_CODEC_ID_IFF_ILBM")]
     public const AVCodecID AV_CODEC_ID_IFF_BYTERUN1 = AV_CODEC_ID_IFF_ILBM;
 
@@ -404,6 +473,9 @@ public static unsafe partial class LibAVCodec
 
     [NativeTypeName("#define AV_CODEC_CAP_DR1 (1 <<  1)")]
     public const int AV_CODEC_CAP_DR1 = (1 << 1);
+
+    [NativeTypeName("#define AV_CODEC_CAP_ENCODER_RECONF (1 <<  2)")]
+    public const int AV_CODEC_CAP_ENCODER_RECONF = (1 << 2);
 
     [NativeTypeName("#define AV_CODEC_CAP_DELAY (1 <<  5)")]
     public const int AV_CODEC_CAP_DELAY = (1 << 5);
@@ -531,6 +603,21 @@ public static unsafe partial class LibAVCodec
     [NativeTypeName("#define AV_PROFILE_MPEG2_AAC_HE 131")]
     public const int AV_PROFILE_MPEG2_AAC_HE = 131;
 
+    [NativeTypeName("#define AV_PROFILE_ASTC_LDR_SRGB 1")]
+    public const int AV_PROFILE_ASTC_LDR_SRGB = 1;
+
+    [NativeTypeName("#define AV_PROFILE_ASTC_LDR 2")]
+    public const int AV_PROFILE_ASTC_LDR = 2;
+
+    [NativeTypeName("#define AV_PROFILE_ASTC_HDR_RGB_LDR_A 3")]
+    public const int AV_PROFILE_ASTC_HDR_RGB_LDR_A = 3;
+
+    [NativeTypeName("#define AV_PROFILE_ASTC_HDR 4")]
+    public const int AV_PROFILE_ASTC_HDR = 4;
+
+    [NativeTypeName("#define AV_PROFILE_ASTC_LINEAR_ANY 5")]
+    public const int AV_PROFILE_ASTC_LINEAR_ANY = 5;
+
     [NativeTypeName("#define AV_PROFILE_DNXHD 0")]
     public const int AV_PROFILE_DNXHD = 0;
 
@@ -578,6 +665,18 @@ public static unsafe partial class LibAVCodec
 
     [NativeTypeName("#define AV_PROFILE_TRUEHD_ATMOS 30")]
     public const int AV_PROFILE_TRUEHD_ATMOS = 30;
+
+    [NativeTypeName("#define AV_PROFILE_MPEGH_3DA_MAIN 0")]
+    public const int AV_PROFILE_MPEGH_3DA_MAIN = 0;
+
+    [NativeTypeName("#define AV_PROFILE_MPEGH_3DA_HIGH 1")]
+    public const int AV_PROFILE_MPEGH_3DA_HIGH = 1;
+
+    [NativeTypeName("#define AV_PROFILE_MPEGH_3DA_LC 2")]
+    public const int AV_PROFILE_MPEGH_3DA_LC = 2;
+
+    [NativeTypeName("#define AV_PROFILE_MPEGH_3DA_BL 3")]
+    public const int AV_PROFILE_MPEGH_3DA_BL = 3;
 
     [NativeTypeName("#define AV_PROFILE_MPEG2_422 0")]
     public const int AV_PROFILE_MPEG2_422 = 0;
@@ -870,20 +969,20 @@ public static unsafe partial class LibAVCodec
     [NativeTypeName("#define AV_PKT_FLAG_DISPOSABLE 0x0010")]
     public const int AV_PKT_FLAG_DISPOSABLE = 0x0010;
 
-    [NativeTypeName("#define LIBAVCODEC_VERSION_MINOR 1")]
-    public const int LIBAVCODEC_VERSION_MINOR = 1;
+    [NativeTypeName("#define LIBAVCODEC_VERSION_MINOR 24")]
+    public const int LIBAVCODEC_VERSION_MINOR = 24;
 
-    [NativeTypeName("#define LIBAVCODEC_VERSION_MICRO 102")]
-    public const int LIBAVCODEC_VERSION_MICRO = 102;
+    [NativeTypeName("#define LIBAVCODEC_VERSION_MICRO 100")]
+    public const int LIBAVCODEC_VERSION_MICRO = 100;
 
     [NativeTypeName("#define LIBAVCODEC_VERSION_INT AV_VERSION_INT(LIBAVCODEC_VERSION_MAJOR, \\\n                                               LIBAVCODEC_VERSION_MINOR, \\\n                                               LIBAVCODEC_VERSION_MICRO)")]
-    public const int LIBAVCODEC_VERSION_INT = ((63) << 16 | (1) << 8 | (102));
+    public const int LIBAVCODEC_VERSION_INT = ((63) << 16 | (24) << 8 | (100));
 
     [NativeTypeName("#define LIBAVCODEC_BUILD LIBAVCODEC_VERSION_INT")]
-    public const int LIBAVCODEC_BUILD = ((63) << 16 | (1) << 8 | (102));
+    public const int LIBAVCODEC_BUILD = ((63) << 16 | (24) << 8 | (100));
 
     [NativeTypeName("#define LIBAVCODEC_IDENT \"Lavc\" AV_STRINGIFY(LIBAVCODEC_VERSION)")]
-    public static ReadOnlySpan<byte> LIBAVCODEC_IDENT => "Lavc63.1.102"u8;
+    public static ReadOnlySpan<byte> LIBAVCODEC_IDENT => "Lavc63.24.100"u8;
 
     [NativeTypeName("#define AV_CODEC_PROP_INTRA_ONLY (1 << 0)")]
     public const int AV_CODEC_PROP_INTRA_ONLY = (1 << 0);
@@ -1143,6 +1242,9 @@ public static unsafe partial class LibAVCodec
     [NativeTypeName("#define FF_BUG_IEDGE 32768")]
     public const int FF_BUG_IEDGE = 32768;
 
+    [NativeTypeName("#define FF_BUG_H264_DP_NNZ 65536")]
+    public const int FF_BUG_H264_DP_NNZ = 65536;
+
     [NativeTypeName("#define FF_EC_GUESS_MVS 1")]
     public const int FF_EC_GUESS_MVS = 1;
 
@@ -1217,6 +1319,9 @@ public static unsafe partial class LibAVCodec
 
     [NativeTypeName("#define FF_DCT_NEON 7")]
     public const int FF_DCT_NEON = 7;
+
+    [NativeTypeName("#define FF_DCT_RVV 8")]
+    public const int FF_DCT_RVV = 8;
 
     [NativeTypeName("#define FF_IDCT_AUTO 0")]
     public const int FF_IDCT_AUTO = 0;
@@ -1307,4 +1412,13 @@ public static unsafe partial class LibAVCodec
 
     [NativeTypeName("#define PARSER_FLAG_USE_CODEC_TS 0x1000")]
     public const int PARSER_FLAG_USE_CODEC_TS = 0x1000;
+
+    [NativeTypeName("#define AV_BSF_FLAG_DYNAMIC_INPUTS (1 << 0)")]
+    public const int AV_BSF_FLAG_DYNAMIC_INPUTS = (1 << 0);
+
+    [NativeTypeName("#define AV_BSF_FLAG_DYNAMIC_OUTPUTS (1 << 1)")]
+    public const int AV_BSF_FLAG_DYNAMIC_OUTPUTS = (1 << 1);
+
+    [NativeTypeName("#define AV_BSF_FLAG_METADATA_ONLY (1 << 2)")]
+    public const int AV_BSF_FLAG_METADATA_ONLY = (1 << 2);
 }

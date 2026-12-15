@@ -197,4 +197,6 @@ public unsafe partial struct AVFormatContext
 
     [NativeTypeName("char *")]
     public sbyte* name;
+
+    public int recursion_limit;
 }

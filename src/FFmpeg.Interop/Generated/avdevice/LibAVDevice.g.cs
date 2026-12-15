@@ -63,18 +63,18 @@ public static unsafe partial class LibAVDevice
     [NativeTypeName("#define LIBAVDEVICE_VERSION_MAJOR 63")]
     public const int LIBAVDEVICE_VERSION_MAJOR = 63;
 
-    [NativeTypeName("#define LIBAVDEVICE_VERSION_MINOR 1")]
-    public const int LIBAVDEVICE_VERSION_MINOR = 1;
+    [NativeTypeName("#define LIBAVDEVICE_VERSION_MINOR 5")]
+    public const int LIBAVDEVICE_VERSION_MINOR = 5;
 
-    [NativeTypeName("#define LIBAVDEVICE_VERSION_MICRO 102")]
-    public const int LIBAVDEVICE_VERSION_MICRO = 102;
+    [NativeTypeName("#define LIBAVDEVICE_VERSION_MICRO 100")]
+    public const int LIBAVDEVICE_VERSION_MICRO = 100;
 
     [NativeTypeName("#define LIBAVDEVICE_VERSION_INT AV_VERSION_INT(LIBAVDEVICE_VERSION_MAJOR, \\\n                                               LIBAVDEVICE_VERSION_MINOR, \\\n                                               LIBAVDEVICE_VERSION_MICRO)")]
-    public const int LIBAVDEVICE_VERSION_INT = ((63) << 16 | (1) << 8 | (102));
+    public const int LIBAVDEVICE_VERSION_INT = ((63) << 16 | (5) << 8 | (100));
 
     [NativeTypeName("#define LIBAVDEVICE_BUILD LIBAVDEVICE_VERSION_INT")]
-    public const int LIBAVDEVICE_BUILD = ((63) << 16 | (1) << 8 | (102));
+    public const int LIBAVDEVICE_BUILD = ((63) << 16 | (5) << 8 | (100));
 
     [NativeTypeName("#define LIBAVDEVICE_IDENT \"Lavd\" AV_STRINGIFY(LIBAVDEVICE_VERSION)")]
-    public static ReadOnlySpan<byte> LIBAVDEVICE_IDENT => "Lavd63.1.102"u8;
+    public static ReadOnlySpan<byte> LIBAVDEVICE_IDENT => "Lavd63.5.100"u8;
 }

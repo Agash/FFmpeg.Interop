@@ -32,7 +32,7 @@ public sealed unsafe partial class AVBufferSrcParametersTests
     {
         if (Environment.Is64BitProcess)
         {
-            Assert.AreEqual(104, sizeof(AVBufferSrcParameters));
+            Assert.AreEqual(112, sizeof(AVBufferSrcParameters));
         }
         else
         {

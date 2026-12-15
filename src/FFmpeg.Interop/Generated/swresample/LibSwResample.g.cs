@@ -87,20 +87,20 @@ public static unsafe partial class LibSwResample
     [NativeTypeName("#define LIBSWRESAMPLE_VERSION_MAJOR 7")]
     public const int LIBSWRESAMPLE_VERSION_MAJOR = 7;
 
-    [NativeTypeName("#define LIBSWRESAMPLE_VERSION_MINOR 1")]
-    public const int LIBSWRESAMPLE_VERSION_MINOR = 1;
+    [NativeTypeName("#define LIBSWRESAMPLE_VERSION_MINOR 6")]
+    public const int LIBSWRESAMPLE_VERSION_MINOR = 6;
 
-    [NativeTypeName("#define LIBSWRESAMPLE_VERSION_MICRO 102")]
-    public const int LIBSWRESAMPLE_VERSION_MICRO = 102;
+    [NativeTypeName("#define LIBSWRESAMPLE_VERSION_MICRO 100")]
+    public const int LIBSWRESAMPLE_VERSION_MICRO = 100;
 
     [NativeTypeName("#define LIBSWRESAMPLE_VERSION_INT AV_VERSION_INT(LIBSWRESAMPLE_VERSION_MAJOR, \\\n                                                  LIBSWRESAMPLE_VERSION_MINOR, \\\n                                                  LIBSWRESAMPLE_VERSION_MICRO)")]
-    public const int LIBSWRESAMPLE_VERSION_INT = ((7) << 16 | (1) << 8 | (102));
+    public const int LIBSWRESAMPLE_VERSION_INT = ((7) << 16 | (6) << 8 | (100));
 
     [NativeTypeName("#define LIBSWRESAMPLE_BUILD LIBSWRESAMPLE_VERSION_INT")]
-    public const int LIBSWRESAMPLE_BUILD = ((7) << 16 | (1) << 8 | (102));
+    public const int LIBSWRESAMPLE_BUILD = ((7) << 16 | (6) << 8 | (100));
 
     [NativeTypeName("#define LIBSWRESAMPLE_IDENT \"SwR\" AV_STRINGIFY(LIBSWRESAMPLE_VERSION)")]
-    public static ReadOnlySpan<byte> LIBSWRESAMPLE_IDENT => "SwR7.1.102"u8;
+    public static ReadOnlySpan<byte> LIBSWRESAMPLE_IDENT => "SwR7.6.100"u8;
 
     [NativeTypeName("#define SWR_FLAG_RESAMPLE 1")]
     public const int SWR_FLAG_RESAMPLE = 1;

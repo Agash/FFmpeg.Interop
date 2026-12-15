@@ -21,6 +21,9 @@ public static unsafe partial class LibAVFormat
     public static extern int avio_open_dir(AVIODirContext** s, [NativeTypeName("const char *")] sbyte* url, AVDictionary** options);
 
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern int avio_open_dir2(AVIODirContext** s, [NativeTypeName("const char *")] sbyte* url, [NativeTypeName("const AVIOInterruptCB *")] AVIOInterruptCB* int_cb, AVDictionary** options);
+
+    [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern int avio_read_dir(AVIODirContext* s, AVIODirEntry** next);
 
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
@@ -272,6 +275,9 @@ public static unsafe partial class LibAVFormat
     public static extern int avformat_stream_group_add_stream(AVStreamGroup* stg, AVStream* st);
 
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern int avformat_stream_group_add_stream_group(AVStreamGroup* stg, AVStreamGroup* group);
+
+    [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern AVProgram* av_new_program(AVFormatContext* s, int id);
 
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
@@ -510,20 +516,20 @@ public static unsafe partial class LibAVFormat
     [NativeTypeName("#define AVIO_FLAG_DIRECT 0x8000")]
     public const int AVIO_FLAG_DIRECT = 0x8000;
 
-    [NativeTypeName("#define LIBAVFORMAT_VERSION_MINOR 1")]
-    public const int LIBAVFORMAT_VERSION_MINOR = 1;
+    [NativeTypeName("#define LIBAVFORMAT_VERSION_MINOR 16")]
+    public const int LIBAVFORMAT_VERSION_MINOR = 16;
 
-    [NativeTypeName("#define LIBAVFORMAT_VERSION_MICRO 102")]
-    public const int LIBAVFORMAT_VERSION_MICRO = 102;
+    [NativeTypeName("#define LIBAVFORMAT_VERSION_MICRO 100")]
+    public const int LIBAVFORMAT_VERSION_MICRO = 100;
 
     [NativeTypeName("#define LIBAVFORMAT_VERSION_INT AV_VERSION_INT(LIBAVFORMAT_VERSION_MAJOR, \\\n                                               LIBAVFORMAT_VERSION_MINOR, \\\n                                               LIBAVFORMAT_VERSION_MICRO)")]
-    public const int LIBAVFORMAT_VERSION_INT = ((63) << 16 | (1) << 8 | (102));
+    public const int LIBAVFORMAT_VERSION_INT = ((63) << 16 | (16) << 8 | (100));
 
     [NativeTypeName("#define LIBAVFORMAT_BUILD LIBAVFORMAT_VERSION_INT")]
-    public const int LIBAVFORMAT_BUILD = ((63) << 16 | (1) << 8 | (102));
+    public const int LIBAVFORMAT_BUILD = ((63) << 16 | (16) << 8 | (100));
 
     [NativeTypeName("#define LIBAVFORMAT_IDENT \"Lavf\" AV_STRINGIFY(LIBAVFORMAT_VERSION)")]
-    public static ReadOnlySpan<byte> LIBAVFORMAT_IDENT => "Lavf63.1.102"u8;
+    public static ReadOnlySpan<byte> LIBAVFORMAT_IDENT => "Lavf63.16.100"u8;
 
     [NativeTypeName("#define AVPROBE_SCORE_RETRY (AVPROBE_SCORE_MAX/4)")]
     public const int AVPROBE_SCORE_RETRY = (100 / 4);
@@ -725,6 +731,9 @@ public static unsafe partial class LibAVFormat
 
     [NativeTypeName("#define AVFMT_FLAG_AUTO_BSF 0x200000")]
     public const int AVFMT_FLAG_AUTO_BSF = 0x200000;
+
+    [NativeTypeName("#define AVFMT_FLAG_LEGACY_ID3V2_COMM_KEYS 0x400000")]
+    public const int AVFMT_FLAG_LEGACY_ID3V2_COMM_KEYS = 0x400000;
 
     [NativeTypeName("#define AV_FDEBUG_TS 0x0001")]
     public const int AV_FDEBUG_TS = 0x0001;
