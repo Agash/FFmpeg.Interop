@@ -64,9 +64,14 @@ fetch_url() {
 }
 
 # verify <sha256> <file>: the file hashes to its pin.
+# sha256 [file...]: the SHA-256 of the files, or of standard input.
+sha256() {
+  if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi
+}
+
 verify() {
   local actual
-  if command -v sha256sum >/dev/null; then actual="$(sha256sum "$2")"; else actual="$(shasum -a 256 "$2")"; fi
+  actual="$(sha256 "$2")"
   [[ "${actual%% *}" == "$1" ]] || { echo "$2 hashed to ${actual%% *}, pinned $1." >&2; return 1; }
 }
 
@@ -80,12 +85,22 @@ download() {
   mkdir -p "$dir.tmp"
   tar -xf "$archive" -C "$dir.tmp" --strip-components=1
   rm "$archive"
+  # Upstream fixes a release does not carry yet, each named after its upstream commit; remove one once a
+  # pinned release includes it.
+  local fix
+  for fix in "$root/eng/patches/$name"/*.patch; do
+    [[ -e "$fix" ]] && patch -d "$dir.tmp" -p1 --batch --forward --quiet < "$fix" >&2
+  done
   mv "$dir.tmp" "$dir"
 }
 
-# fetch <pins> <name>: download, printing the source directory.
+# fetch <pins> <name>: download, printing the source directory. The directory is keyed on the archive and
+# on the patches applied to it, so a changed patch set unpacks a fresh copy.
 fetch() {
-  local dir; dir="$sources/$2-$(input "$1" "$2" sha256)"
+  local key dir fixes=("$root/eng/patches/$2"/*.patch)
+  key="$(input "$1" "$2" sha256)"
+  [[ -e "${fixes[0]}" ]] && key="$key-$(cat "${fixes[@]}" | sha256 | cut -c1-12)"
+  dir="$sources/$2-$key"
   download "$1" "$2" "$dir"
   echo "$dir"
 }

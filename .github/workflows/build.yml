@@ -54,7 +54,7 @@ jobs:
         with:
           path: artifacts/native/${{ matrix.rid }}
           # Everything a build is made from: an unchanged set takes the finished libraries from here.
-          key: ffmpeg-${{ matrix.rid }}-${{ hashFiles('eng/native-inputs.json', 'generate/inputs.json', 'eng/build-ffmpeg.sh', 'eng/linux-build-image.sh', 'eng/check-ffmpeg.sh', 'eng/*-build-image.sh') }}
+          key: ffmpeg-${{ matrix.rid }}-${{ hashFiles('eng/native-inputs.json', 'generate/inputs.json', 'eng/build-ffmpeg.sh', 'eng/linux-build-image.sh', 'eng/check-ffmpeg.sh', 'eng/*-build-image.sh', 'eng/patches/**') }}
 
       - name: Install the build image's tools
         if: steps.built.outputs.cache-hit != 'true'
@@ -76,7 +76,7 @@ jobs:
             artifacts/obj/ffmpeg/host
             artifacts/obj/ffmpeg/${{ matrix.rid }}/prefix
             artifacts/obj/ffmpeg/${{ matrix.rid }}/*.done
-          key: ffmpeg-deps-${{ matrix.rid }}-${{ hashFiles('eng/native-inputs.json', 'generate/inputs.json', 'eng/build-ffmpeg.sh', 'eng/linux-build-image.sh', 'eng/check-ffmpeg.sh', 'eng/*-build-image.sh') }}
+          key: ffmpeg-deps-${{ matrix.rid }}-${{ hashFiles('eng/native-inputs.json', 'generate/inputs.json', 'eng/build-ffmpeg.sh', 'eng/linux-build-image.sh', 'eng/check-ffmpeg.sh', 'eng/*-build-image.sh', 'eng/patches/**') }}
 
       - name: Build FFmpeg
         if: steps.built.outputs.cache-hit != 'true'
