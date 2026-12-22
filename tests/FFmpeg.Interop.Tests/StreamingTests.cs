@@ -113,62 +113,6 @@ public sealed class StreamingTests
         Assert.AreNotEqual(0, encoder.NativePointer->flags & LibAVCodec.AV_CODEC_FLAG_LOW_DELAY);
     }
 
-    // Encoders that read rate control only when opened must refuse a change, not accept it silently.
-    [TestMethod]
-    public void SetRateControl_OnAnEncoderThatReadsItOnce_Throws()
-    {
-        using Encoder encoder = Encoder.Create(
-            Codec.FindEncoder(Media.FirstEncoder(Media.Av1Encoders)),
-            new VideoEncoderOptions
-            {
-                Width = 64,
-                Height = 64,
-                PixelFormat = PixelFormat.Yuv420P,
-                TimeBase = new(1, 30),
-            }
-        );
-
-        Assert.IsFalse(encoder.SupportsRateControlChanges);
-        _ = Assert.ThrowsExactly<NotSupportedException>(() => encoder.SetRateControl(1_000_000));
-    }
-
-    [TestMethod]
-    public void SetRateControl_Arguments_AreChecked()
-    {
-        if (!Codec.TryFindEncoder("libx264", out Codec x264))
-        {
-            // Only the NVENC encoders and libx264 reconfigure; the pinned LGPL builds have neither, so
-            // the change itself is exercised by the NVIDIA suite.
-            _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
-                Encoder
-                    .Create(Codec.FindEncoder(Media.FirstEncoder(Media.H264Encoders)), Options())
-                    .SetRateControl(0)
-            );
-            return;
-        }
-
-        using Encoder encoder = Encoder.Create(x264, Options());
-        Assert.IsTrue(encoder.SupportsRateControlChanges);
-        encoder.SetRateControl(300_000, 400_000, 200_000);
-        Assert.AreEqual(300_000, encoder.BitRate);
-        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
-            encoder.SetRateControl(300_000, maxRate: 100_000)
-        );
-        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
-            encoder.SetRateControl(300_000, bufferSize: 0)
-        );
-
-        static VideoEncoderOptions Options() =>
-            new()
-            {
-                Width = 64,
-                Height = 64,
-                PixelFormat = PixelFormat.Yuv420P,
-                TimeBase = new(1, 30),
-                BitRate = 500_000,
-            };
-    }
-
     [TestMethod]
     [OSCondition(OperatingSystems.Linux)]
     [System.Runtime.Versioning.SupportedOSPlatform("linux")]

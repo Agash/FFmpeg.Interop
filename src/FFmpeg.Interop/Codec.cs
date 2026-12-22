@@ -59,19 +59,15 @@ public readonly unsafe struct Codec : IEquatable<Codec>
         SupportedConfig<Rational>(AVCodecConfig.AV_CODEC_CONFIG_FRAME_RATE);
 
     /// <summary>
-    /// Whether the encoder applies a rate control change while running
-    /// (<see cref="Encoder.SetRateControl"/>). FFmpeg 9 does so between frames in NVENC
-    /// (<c>*_nvenc</c>), libx264 and Quick Sync (<c>*_qsv</c>, which resets its session with the new
-    /// rate and no new sequence; MJPEG excepted); the others read their rate control once, when opened,
-    /// so a new rate there means a new encoder, opened at a key frame.
+    /// Whether the encoder takes a rate control change while running
+    /// (<see cref="Encoder.TrySetRateControl"/>), as FFmpeg declares it with
+    /// <c>AV_CODEC_CAP_ENCODER_RECONF</c>. FFmpeg 9.1 has it on libx264 and libaom; the
+    /// <c>FFmpeg.Interop.Native</c> build also on NVENC, Direct3D 12, Vulkan, VA-API, AMF, Quick Sync,
+    /// VideoToolbox and OpenH264. Any other encoder reads its rate control once, when
+    /// opened, so a new rate there means a new encoder, opened at a key frame.
     /// </summary>
     public bool SupportsRateControlChanges =>
-        IsEncoder
-        && (
-            Name.EndsWith("_nvenc", StringComparison.Ordinal)
-            || Name == "libx264"
-            || (Name.EndsWith("_qsv", StringComparison.Ordinal) && Name != "mjpeg_qsv")
-        );
+        IsEncoder && (NativePointer->capabilities & LibAVCodec.AV_CODEC_CAP_ENCODER_RECONF) != 0;
 
     /// <summary>The ways the codec can use hardware acceleration.</summary>
     public ImmutableArray<HardwareConfig> HardwareConfigs

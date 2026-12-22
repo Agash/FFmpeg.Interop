@@ -130,8 +130,10 @@ What a sender needs from an encoder is there without dropping to the native laye
 - **Key frames on demand:** `frame.PictureType = PictureType.I` makes the next frame intra, the answer to
   a receiver's PLI.
 - **Rate control:** `BitRate`, `MaxRate`, `BufferSize` and `LowDelay` on open, and
-  `Encoder.SetRateControl` mid-stream for congestion control, on the encoders FFmpeg reconfigures
-  (NVENC, libx264; `SupportsRateControlChanges` says which, instead of changes being silently ignored).
+  `Encoder.TrySetRateControl` mid-stream for congestion control, through FFmpeg 9.1's
+  `avcodec_encode_reconfigure` and without a key frame. FFmpeg itself has it on libx264 and libaom;
+  `FFmpeg.Interop.Native` adds NVENC, Direct3D 12, Vulkan, VA-API, AMF, Quick Sync, VideoToolbox and
+  OpenH264. It returns false where the encoder or its driver takes a rate only when opened.
 - **GPU inputs:** without a copy, `Frame.FromDrmPrime` imports DMA-BUFs (a PipeWire screencast, a V4L2
   camera) for `Frame.MapTo(pool, ...)` into VA-API surfaces, and `VulkanDmaBufImporter` imports them as
   images a Vulkan Video encoder reads in place (FFmpeg's own Vulkan mapping cannot be encoder input), with

@@ -122,44 +122,79 @@ public sealed unsafe class Encoder : CodecContext
     public long BitRate => NativePointer->bit_rate;
 
     /// <summary>
-    /// Whether <see cref="SetRateControl"/> takes effect on this encoder; see
-    /// <see cref="Codec.SupportsRateControlChanges"/>.
+    /// Whether the encoder takes a rate control change while running; see
+    /// <see cref="Codec.SupportsRateControlChanges"/>. Its driver or rate control mode may still lack it,
+    /// which <see cref="TrySetRateControl"/> tells.
     /// </summary>
     public bool SupportsRateControlChanges => Codec.SupportsRateControlChanges;
 
     /// <summary>
-    /// Changes the rate control for the frames sent from now on, as congestion control needs: FFmpeg's
-    /// encoders that support it compare these settings before each frame and reconfigure.
+    /// Changes the rate control for the frames sent from now on, as congestion control needs, where the
+    /// encoder can do so while running.
     /// </summary>
     /// <param name="bitRate">The target bit rate in bits per second.</param>
     /// <param name="maxRate">The peak bit rate, or null to leave it.</param>
     /// <param name="bufferSize">The rate control buffer size in bits, or null to leave it.</param>
-    /// <exception cref="NotSupportedException">
-    /// The encoder reads its rate control only when opened (<see cref="SupportsRateControlChanges"/>);
-    /// changing the fields would silently do nothing.
-    /// </exception>
-    public void SetRateControl(long bitRate, long? maxRate = null, int? bufferSize = null)
+    /// <returns>
+    /// False when the encoder, its driver or its rate control mode takes a rate only when opened: nothing
+    /// changed, and a new rate needs a new encoder, opened at a key frame.
+    /// </returns>
+    /// <exception cref="FFmpegException">The encoder refused the values.</exception>
+    public bool TrySetRateControl(long bitRate, long? maxRate = null, int? bufferSize = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(bitRate);
-        if (!SupportsRateControlChanges)
-        {
-            throw new NotSupportedException(
-                $"{Codec.Name} applies rate control only when opened; open a new encoder at a key frame instead."
-            );
-        }
-
-        AVCodecContext* context = NativePointer;
-        context->bit_rate = bitRate;
         if (maxRate is { } peak)
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(peak, bitRate, nameof(maxRate));
-            context->rc_max_rate = peak;
         }
 
         if (bufferSize is { } size)
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size, nameof(bufferSize));
-            context->rc_buffer_size = size;
+        }
+
+        if (!SupportsRateControlChanges)
+        {
+            return false;
+        }
+
+        AVDictionary* options = null;
+        try
+        {
+            Set(&options, "b"u8, bitRate);
+            if (maxRate is { } maximum)
+            {
+                Set(&options, "maxrate"u8, maximum);
+            }
+
+            if (bufferSize is { } buffer)
+            {
+                Set(&options, "bufsize"u8, buffer);
+            }
+
+            int result = LibAVCodec.avcodec_encode_reconfigure(NativePointer, &options);
+            if (result == LibAVUtil.AVERROR(Errno.ENOSYS))
+            {
+                return false;
+            }
+
+            FFmpegError.ThrowIfError(result, "avcodec_encode_reconfigure");
+            return true;
+        }
+        finally
+        {
+            LibAVUtil.av_dict_free(&options);
+        }
+
+        static void Set(AVDictionary** options, ReadOnlySpan<byte> key, long value)
+        {
+            fixed (byte* name = key)
+            {
+                FFmpegError.ThrowIfError(
+                    LibAVUtil.av_dict_set_int(options, (sbyte*)name, value, 0),
+                    "av_dict_set_int"
+                );
+            }
         }
     }
 

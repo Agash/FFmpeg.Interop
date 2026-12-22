@@ -377,7 +377,7 @@ FFmpeg.Interop.Encoder.EncodeEnumerable.MoveNext() -> bool
 FFmpeg.Interop.Encoder.FrameSize.get -> int
 FFmpeg.Interop.Encoder.Receive(FFmpeg.Interop.Packet! packet) -> FFmpeg.Interop.CodecStatus
 FFmpeg.Interop.Encoder.SendEndOfStream() -> void
-FFmpeg.Interop.Encoder.SetRateControl(long bitRate, long? maxRate = null, int? bufferSize = null) -> void
+FFmpeg.Interop.Encoder.TrySetRateControl(long bitRate, long? maxRate = null, int? bufferSize = null) -> bool
 FFmpeg.Interop.Encoder.SupportsRateControlChanges.get -> bool
 FFmpeg.Interop.Encoder.TrySend(FFmpeg.Interop.Frame! frame) -> bool
 FFmpeg.Interop.EncoderOptions
