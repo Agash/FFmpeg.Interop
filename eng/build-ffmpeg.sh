@@ -6,7 +6,7 @@
 #   eng/build-ffmpeg.sh [linux-x64|linux-arm64|win-x64|win-arm64|osx-arm64|osx-x64]
 #                                                       (defaults to this Linux machine's)
 #
-# Everything is built from pinned, SHA-256-checked source (eng/native-inputs.json), unmodified. The
+# Everything is built from pinned, SHA-256-checked source (eng/native-inputs.json) with the patches in eng/patches. The
 # libraries FFmpeg uses are linked in statically, except libva and libdrm on Linux, whose drivers expect
 # the system's own copies, and macOS's own zlib; NVIDIA, AMD, Intel and Vulkan runtimes are opened at run
 # time. TLS is Windows' own Schannel there and OpenSSL elsewhere. The result is

@@ -1,0 +1,39 @@
+From e755de0cdb8b231c552b793399a2418ec2bb9e94 Mon Sep 17 00:00:00 2001
+From: Agash <Agash@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 13:53:37 +0100
+Subject: [PATCH 03/11] avcodec/encode: keep the initial buffer occupancy in
+ proportion
+
+It is derived from the buffer size when the encoder opens. Left as it was,
+avcodec_encode_reconfigure() to a smaller buffer asks for one that starts
+fuller than its size, which encoders refuse.
+---
+ libavcodec/encode.c | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/libavcodec/encode.c b/libavcodec/encode.c
+index f0e6891..16f5f4d 100644
+--- a/libavcodec/encode.c
++++ b/libavcodec/encode.c
+@@ -621,6 +621,8 @@ av_cold int ff_encode_reconf_parse_dict(AVCodecContext *avctx, AVDictionary **di
+     const FFCodec *codec2 = ffcodec(codec);
+     const AVDictionaryEntry *t = NULL;
+     AVDictionary *copy = NULL;
++    int buffer_size = avctx->rc_buffer_size;
++    int occupancy   = avctx->rc_initial_buffer_occupancy;
+     int ret;
+ 
+     av_assert0(av_codec_is_encoder(codec) && (codec->capabilities & AV_CODEC_CAP_ENCODER_RECONF));
+@@ -682,6 +684,12 @@ av_cold int ff_encode_reconf_parse_dict(AVCodecContext *avctx, AVDictionary **di
+     // The dictionary should be empty.
+     av_assert0(!av_dict_count(*dict));
+ 
++    // The occupancy belongs to the buffer size it was derived from: keep it in
++    // proportion, or a smaller buffer starts fuller than it can be.
++    if (avctx->rc_buffer_size != buffer_size && buffer_size > 0 &&
++        avctx->rc_initial_buffer_occupancy == occupancy)
++        avctx->rc_initial_buffer_occupancy = av_rescale(occupancy, avctx->rc_buffer_size, buffer_size);
++
+     ret = 0;
+ end:
+     av_dict_free(&copy);

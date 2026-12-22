@@ -1,0 +1,528 @@
+From 143acd455b610162de6c6908c09b46a0f3e82074 Mon Sep 17 00:00:00 2001
+From: Agash <Agash@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 13:42:13 +0100
+Subject: [PATCH 07/11] avcodec/vaapi_encode: change the rate control while
+ encoding
+
+Implement avcodec_encode_reconfigure() for the rate options: the misc
+parameter buffers, sent with IDR frames so far, also go out with the
+first frame after a change.
+---
+ libavcodec/vaapi_encode.c      | 347 +++++++++++++++++++--------------
+ libavcodec/vaapi_encode.h      |   5 +
+ libavcodec/vaapi_encode_av1.c  |   7 +-
+ libavcodec/vaapi_encode_h264.c |   7 +-
+ libavcodec/vaapi_encode_h265.c |   7 +-
+ 5 files changed, 216 insertions(+), 157 deletions(-)
+
+diff --git a/libavcodec/vaapi_encode.c b/libavcodec/vaapi_encode.c
+index 90c8ed6..7a724e2 100644
+--- a/libavcodec/vaapi_encode.c
++++ b/libavcodec/vaapi_encode.c
+@@ -346,7 +346,7 @@ static int vaapi_encode_issue(AVCodecContext *avctx,
+             goto fail;
+     }
+ 
+-    if (base_pic->type == FF_HW_PICTURE_TYPE_IDR) {
++    if (base_pic->type == FF_HW_PICTURE_TYPE_IDR || ctx->rc_changed) {
+         for (i = 0; i < ctx->nb_global_params; i++) {
+             err = vaapi_encode_make_misc_param_buffer(avctx, pic,
+                                                       ctx->global_params_type[i],
+@@ -355,6 +355,7 @@ static int vaapi_encode_issue(AVCodecContext *avctx,
+             if (err < 0)
+                 goto fail;
+         }
++        ctx->rc_changed = 0;
+     }
+ 
+     if (ctx->codec->init_picture_params) {
+@@ -1216,146 +1217,18 @@ static const VAAPIEncodeRCMode vaapi_encode_rc_modes[] = {
+ #endif
+ };
+ 
+-static av_cold int vaapi_encode_init_rate_control(AVCodecContext *avctx)
++// Computes the rate control parameters of a mode from the context's rate options.
++static av_cold int vaapi_encode_set_rate_control(AVCodecContext *avctx,
++                                                 const VAAPIEncodeRCMode *rc_mode)
+ {
+     VAAPIEncodeContext *ctx = avctx->priv_data;
+-    uint32_t supported_va_rc_modes;
+-    const VAAPIEncodeRCMode *rc_mode;
+     int64_t rc_bits_per_second;
+     int     rc_target_percentage;
+     int     rc_window_size;
+     int     rc_quality;
+     int64_t hrd_buffer_size;
+     int64_t hrd_initial_buffer_fullness;
+-    int fr_num, fr_den;
+-    VAConfigAttrib rc_attr = { VAConfigAttribRateControl };
+-    VAStatus vas;
+-    char supported_rc_modes_string[64];
+-
+-    vas = vaGetConfigAttributes(ctx->hwctx->display,
+-                                ctx->va_profile, ctx->va_entrypoint,
+-                                &rc_attr, 1);
+-    if (vas != VA_STATUS_SUCCESS) {
+-        av_log(avctx, AV_LOG_ERROR, "Failed to query rate control "
+-               "config attribute: %d (%s).\n", vas, vaErrorStr(vas));
+-        return AVERROR_EXTERNAL;
+-    }
+-    if (rc_attr.value == VA_ATTRIB_NOT_SUPPORTED) {
+-        av_log(avctx, AV_LOG_VERBOSE, "Driver does not report any "
+-               "supported rate control modes: assuming CQP only.\n");
+-        supported_va_rc_modes = VA_RC_CQP;
+-        strcpy(supported_rc_modes_string, "unknown");
+-    } else {
+-        char *str = supported_rc_modes_string;
+-        size_t len = sizeof(supported_rc_modes_string);
+-        int i, first = 1, res;
+ 
+-        supported_va_rc_modes = rc_attr.value;
+-        if (ctx->blbrc) {
+-#if VA_CHECK_VERSION(0, 39, 2)
+-            if (!(supported_va_rc_modes & VA_RC_MB)) {
+-                ctx->blbrc = 0;
+-                av_log(avctx, AV_LOG_WARNING, "Driver does not support BLBRC.\n");
+-            }
+-#else
+-            ctx->blbrc = 0;
+-            av_log(avctx, AV_LOG_WARNING, "Please consider to update to VAAPI 0.39.2 "
+-                   "or above, which can support BLBRC.\n");
+-#endif
+-        }
+-
+-        for (i = 0; i < FF_ARRAY_ELEMS(vaapi_encode_rc_modes); i++) {
+-            rc_mode = &vaapi_encode_rc_modes[i];
+-            if (supported_va_rc_modes & rc_mode->va_mode) {
+-                res = snprintf(str, len, "%s%s",
+-                               first ? "" : ", ", rc_mode->name);
+-                first = 0;
+-                if (res < 0) {
+-                    *str = 0;
+-                    break;
+-                }
+-                len -= res;
+-                str += res;
+-                if (len == 0)
+-                    break;
+-            }
+-        }
+-
+-        av_log(avctx, AV_LOG_DEBUG, "Driver supports RC modes %s.\n",
+-               supported_rc_modes_string);
+-    }
+-
+-    // Rate control mode selection:
+-    // * If the user has set a mode explicitly with the rc_mode option,
+-    //   use it and fail if it is not available.
+-    // * If an explicit QP option has been set, use CQP.
+-    // * If the codec is CQ-only, use CQP.
+-    // * If the QSCALE avcodec option is set, use CQP.
+-    // * If bitrate and quality are both set, try QVBR.
+-    // * If quality is set, try ICQ, then CQP.
+-    // * If bitrate and maxrate are set and have the same value, try CBR.
+-    // * If bitrate is set and RC buffer size/occupancy is not, try AVBR.
+-    // * If a bitrate is set, try VBR, then CBR.
+-    // * If no bitrate is set, try ICQ, then CQP.
+-
+-#define TRY_RC_MODE(mode, fail) do { \
+-        rc_mode = &vaapi_encode_rc_modes[mode]; \
+-        if (!(rc_mode->va_mode & supported_va_rc_modes)) { \
+-            if (fail) { \
+-                av_log(avctx, AV_LOG_ERROR, "Driver does not support %s " \
+-                       "RC mode (supported modes: %s).\n", rc_mode->name, \
+-                       supported_rc_modes_string); \
+-                return AVERROR(EINVAL); \
+-            } \
+-            av_log(avctx, AV_LOG_DEBUG, "Driver does not support %s " \
+-                   "RC mode.\n", rc_mode->name); \
+-            rc_mode = NULL; \
+-        } else { \
+-            goto rc_mode_found; \
+-        } \
+-    } while (0)
+-
+-    if (ctx->explicit_rc_mode)
+-        TRY_RC_MODE(ctx->explicit_rc_mode, 1);
+-
+-    if (ctx->explicit_qp)
+-        TRY_RC_MODE(RC_MODE_CQP, 1);
+-
+-    if (ctx->codec->flags & FF_HW_FLAG_CONSTANT_QUALITY_ONLY)
+-        TRY_RC_MODE(RC_MODE_CQP, 1);
+-
+-    if (avctx->flags & AV_CODEC_FLAG_QSCALE)
+-        TRY_RC_MODE(RC_MODE_CQP, 1);
+-
+-    if (avctx->bit_rate > 0 && avctx->global_quality > 0)
+-        TRY_RC_MODE(RC_MODE_QVBR, 0);
+-
+-    if (avctx->global_quality > 0) {
+-        TRY_RC_MODE(RC_MODE_ICQ, 0);
+-        TRY_RC_MODE(RC_MODE_CQP, 0);
+-    }
+-
+-    if (avctx->bit_rate > 0 && avctx->rc_max_rate == avctx->bit_rate)
+-        TRY_RC_MODE(RC_MODE_CBR, 0);
+-
+-    if (avctx->bit_rate > 0) {
+-        // AVBR does not enforce RC buffer constraints
+-        if (!avctx->rc_buffer_size && !avctx->rc_initial_buffer_occupancy)
+-            TRY_RC_MODE(RC_MODE_AVBR, 0);
+-
+-        TRY_RC_MODE(RC_MODE_VBR, 0);
+-        TRY_RC_MODE(RC_MODE_CBR, 0);
+-    } else {
+-        TRY_RC_MODE(RC_MODE_ICQ, 0);
+-        TRY_RC_MODE(RC_MODE_CQP, 0);
+-    }
+-
+-    av_log(avctx, AV_LOG_ERROR, "Driver does not support any "
+-           "RC mode compatible with selected options "
+-           "(supported modes: %s).\n", supported_rc_modes_string);
+-    return AVERROR(EINVAL);
+-
+-rc_mode_found:
+     if (rc_mode->bitrate) {
+         if (avctx->bit_rate <= 0) {
+             av_log(avctx, AV_LOG_ERROR, "Bitrate must be set for %s "
+@@ -1487,20 +1360,6 @@ rc_mode_found:
+         ctx->blbrc = 0;
+     av_log(avctx, AV_LOG_VERBOSE, "Block Level bitrate control: %s.\n", ctx->blbrc ? "ON" : "OFF");
+ 
+-    if (rc_attr.value == VA_ATTRIB_NOT_SUPPORTED) {
+-        // This driver does not want the RC mode attribute to be set.
+-    } else {
+-        ctx->config_attributes[ctx->nb_config_attributes++] =
+-            (VAConfigAttrib) {
+-            .type  = VAConfigAttribRateControl,
+-#if VA_CHECK_VERSION(0, 39, 2)
+-            .value = ctx->blbrc ? ctx->va_rc_mode | VA_RC_MB : ctx->va_rc_mode,
+-#else
+-            .value = ctx->va_rc_mode,
+-#endif
+-        };
+-    }
+-
+     if (rc_mode->quality)
+         av_log(avctx, AV_LOG_VERBOSE, "RC quality: %d.\n", rc_quality);
+ 
+@@ -1534,10 +1393,6 @@ rc_mode_found:
+             .rc_flags.bits.mb_rate_control = ctx->blbrc ? 1 : 2,
+ #endif
+         };
+-        vaapi_encode_add_global_param(avctx,
+-                                      VAEncMiscParameterTypeRateControl,
+-                                      &ctx->rc_params,
+-                                      sizeof(ctx->rc_params));
+     }
+ 
+     if (rc_mode->hrd) {
+@@ -1549,11 +1404,174 @@ rc_mode_found:
+             .initial_buffer_fullness = hrd_initial_buffer_fullness,
+             .buffer_size             = hrd_buffer_size,
+         };
++    }
++
++    return 0;
++}
++
++static av_cold int vaapi_encode_init_rate_control(AVCodecContext *avctx)
++{
++    VAAPIEncodeContext *ctx = avctx->priv_data;
++    uint32_t supported_va_rc_modes;
++    const VAAPIEncodeRCMode *rc_mode;
++    int fr_num, fr_den, err;
++    VAConfigAttrib rc_attr = { VAConfigAttribRateControl };
++    VAStatus vas;
++    char supported_rc_modes_string[64];
++
++    vas = vaGetConfigAttributes(ctx->hwctx->display,
++                                ctx->va_profile, ctx->va_entrypoint,
++                                &rc_attr, 1);
++    if (vas != VA_STATUS_SUCCESS) {
++        av_log(avctx, AV_LOG_ERROR, "Failed to query rate control "
++               "config attribute: %d (%s).\n", vas, vaErrorStr(vas));
++        return AVERROR_EXTERNAL;
++    }
++    if (rc_attr.value == VA_ATTRIB_NOT_SUPPORTED) {
++        av_log(avctx, AV_LOG_VERBOSE, "Driver does not report any "
++               "supported rate control modes: assuming CQP only.\n");
++        supported_va_rc_modes = VA_RC_CQP;
++        strcpy(supported_rc_modes_string, "unknown");
++    } else {
++        char *str = supported_rc_modes_string;
++        size_t len = sizeof(supported_rc_modes_string);
++        int i, first = 1, res;
++
++        supported_va_rc_modes = rc_attr.value;
++        if (ctx->blbrc) {
++#if VA_CHECK_VERSION(0, 39, 2)
++            if (!(supported_va_rc_modes & VA_RC_MB)) {
++                ctx->blbrc = 0;
++                av_log(avctx, AV_LOG_WARNING, "Driver does not support BLBRC.\n");
++            }
++#else
++            ctx->blbrc = 0;
++            av_log(avctx, AV_LOG_WARNING, "Please consider to update to VAAPI 0.39.2 "
++                   "or above, which can support BLBRC.\n");
++#endif
++        }
++
++        for (i = 0; i < FF_ARRAY_ELEMS(vaapi_encode_rc_modes); i++) {
++            rc_mode = &vaapi_encode_rc_modes[i];
++            if (supported_va_rc_modes & rc_mode->va_mode) {
++                res = snprintf(str, len, "%s%s",
++                               first ? "" : ", ", rc_mode->name);
++                first = 0;
++                if (res < 0) {
++                    *str = 0;
++                    break;
++                }
++                len -= res;
++                str += res;
++                if (len == 0)
++                    break;
++            }
++        }
++
++        av_log(avctx, AV_LOG_DEBUG, "Driver supports RC modes %s.\n",
++               supported_rc_modes_string);
++    }
++
++    // Rate control mode selection:
++    // * If the user has set a mode explicitly with the rc_mode option,
++    //   use it and fail if it is not available.
++    // * If an explicit QP option has been set, use CQP.
++    // * If the codec is CQ-only, use CQP.
++    // * If the QSCALE avcodec option is set, use CQP.
++    // * If bitrate and quality are both set, try QVBR.
++    // * If quality is set, try ICQ, then CQP.
++    // * If bitrate and maxrate are set and have the same value, try CBR.
++    // * If bitrate is set and RC buffer size/occupancy is not, try AVBR.
++    // * If a bitrate is set, try VBR, then CBR.
++    // * If no bitrate is set, try ICQ, then CQP.
++
++#define TRY_RC_MODE(mode, fail) do { \
++        rc_mode = &vaapi_encode_rc_modes[mode]; \
++        if (!(rc_mode->va_mode & supported_va_rc_modes)) { \
++            if (fail) { \
++                av_log(avctx, AV_LOG_ERROR, "Driver does not support %s " \
++                       "RC mode (supported modes: %s).\n", rc_mode->name, \
++                       supported_rc_modes_string); \
++                return AVERROR(EINVAL); \
++            } \
++            av_log(avctx, AV_LOG_DEBUG, "Driver does not support %s " \
++                   "RC mode.\n", rc_mode->name); \
++            rc_mode = NULL; \
++        } else { \
++            goto rc_mode_found; \
++        } \
++    } while (0)
++
++    if (ctx->explicit_rc_mode)
++        TRY_RC_MODE(ctx->explicit_rc_mode, 1);
++
++    if (ctx->explicit_qp)
++        TRY_RC_MODE(RC_MODE_CQP, 1);
++
++    if (ctx->codec->flags & FF_HW_FLAG_CONSTANT_QUALITY_ONLY)
++        TRY_RC_MODE(RC_MODE_CQP, 1);
++
++    if (avctx->flags & AV_CODEC_FLAG_QSCALE)
++        TRY_RC_MODE(RC_MODE_CQP, 1);
++
++    if (avctx->bit_rate > 0 && avctx->global_quality > 0)
++        TRY_RC_MODE(RC_MODE_QVBR, 0);
++
++    if (avctx->global_quality > 0) {
++        TRY_RC_MODE(RC_MODE_ICQ, 0);
++        TRY_RC_MODE(RC_MODE_CQP, 0);
++    }
++
++    if (avctx->bit_rate > 0 && avctx->rc_max_rate == avctx->bit_rate)
++        TRY_RC_MODE(RC_MODE_CBR, 0);
++
++    if (avctx->bit_rate > 0) {
++        // AVBR does not enforce RC buffer constraints
++        if (!avctx->rc_buffer_size && !avctx->rc_initial_buffer_occupancy)
++            TRY_RC_MODE(RC_MODE_AVBR, 0);
++
++        TRY_RC_MODE(RC_MODE_VBR, 0);
++        TRY_RC_MODE(RC_MODE_CBR, 0);
++    } else {
++        TRY_RC_MODE(RC_MODE_ICQ, 0);
++        TRY_RC_MODE(RC_MODE_CQP, 0);
++    }
++
++    av_log(avctx, AV_LOG_ERROR, "Driver does not support any "
++           "RC mode compatible with selected options "
++           "(supported modes: %s).\n", supported_rc_modes_string);
++    return AVERROR(EINVAL);
++
++rc_mode_found:
++    err = vaapi_encode_set_rate_control(avctx, rc_mode);
++    if (err < 0)
++        return err;
++
++    if (rc_attr.value == VA_ATTRIB_NOT_SUPPORTED) {
++        // This driver does not want the RC mode attribute to be set.
++    } else {
++        ctx->config_attributes[ctx->nb_config_attributes++] =
++            (VAConfigAttrib) {
++            .type  = VAConfigAttribRateControl,
++#if VA_CHECK_VERSION(0, 39, 2)
++            .value = ctx->blbrc ? ctx->va_rc_mode | VA_RC_MB : ctx->va_rc_mode,
++#else
++            .value = ctx->va_rc_mode,
++#endif
++        };
++    }
++
++    if (rc_mode->va_mode != VA_RC_CQP)
++        vaapi_encode_add_global_param(avctx,
++                                      VAEncMiscParameterTypeRateControl,
++                                      &ctx->rc_params,
++                                      sizeof(ctx->rc_params));
++
++    if (rc_mode->hrd)
+         vaapi_encode_add_global_param(avctx,
+                                       VAEncMiscParameterTypeHRD,
+                                       &ctx->hrd_params,
+                                       sizeof(ctx->hrd_params));
+-    }
+ 
+     if (avctx->framerate.num > 0 && avctx->framerate.den > 0)
+         av_reduce(&fr_num, &fr_den,
+@@ -2379,3 +2397,30 @@ av_cold int ff_vaapi_encode_close(AVCodecContext *avctx)
+ 
+     return 0;
+ }
++
++av_cold int ff_vaapi_encode_reconf(AVCodecContext *avctx, AVDictionary **dict)
++{
++    VAAPIEncodeContext *ctx = avctx->priv_data;
++    int err;
++
++    if (!ctx->rc_mode->bitrate)
++        return AVERROR(ENOSYS);
++
++    err = ff_encode_reconf_parse_dict(avctx, dict);
++    if (err < 0)
++        return err;
++
++    err = vaapi_encode_set_rate_control(avctx, ctx->rc_mode);
++    if (err < 0)
++        return err;
++
++    // The sequence parameters of the next IDR frame describe the rate too.
++    if (ctx->codec->init_sequence_params) {
++        err = ctx->codec->init_sequence_params(avctx);
++        if (err < 0)
++            return err;
++    }
++
++    ctx->rc_changed = 1;
++    return 0;
++}
+diff --git a/libavcodec/vaapi_encode.h b/libavcodec/vaapi_encode.h
+index ecef8cd..3d7a04c 100644
+--- a/libavcodec/vaapi_encode.h
++++ b/libavcodec/vaapi_encode.h
+@@ -207,6 +207,9 @@ typedef struct VAAPIEncodeContext {
+     size_t          global_params_size[MAX_GLOBAL_PARAMS];
+     int          nb_global_params;
+ 
++    // Whether the rate control parameters differ from the last ones sent.
++    int             rc_changed;
++
+     // Rate control parameters.
+     VAEncMiscParameterRateControl rc_params;
+     VAEncMiscParameterHRD        hrd_params;
+@@ -346,6 +349,8 @@ int ff_vaapi_encode_receive_packet(AVCodecContext *avctx, AVPacket *pkt);
+ int ff_vaapi_encode_init(AVCodecContext *avctx);
+ int ff_vaapi_encode_close(AVCodecContext *avctx);
+ 
++int ff_vaapi_encode_reconf(AVCodecContext *avctx, AVDictionary **dict);
++
+ 
+ #define VAAPI_ENCODE_COMMON_OPTIONS \
+     { "low_power", \
+diff --git a/libavcodec/vaapi_encode_av1.c b/libavcodec/vaapi_encode_av1.c
+index b70f175..907f077 100644
+--- a/libavcodec/vaapi_encode_av1.c
++++ b/libavcodec/vaapi_encode_av1.c
+@@ -1022,7 +1022,9 @@ static const AVOption vaapi_encode_av1_options[] = {
+ };
+ 
+ static const FFCodecDefault vaapi_encode_av1_defaults[] = {
+-    { "b",              "0"   },
++    { "b", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "maxrate", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "bufsize", "0", AV_OPT_FLAG_RUNTIME_PARAM },
+     { "bf",             "2"   },
+     { "g",              "120" },
+     { "qmin",           "1"   },
+@@ -1047,8 +1049,9 @@ const FFCodec ff_av1_vaapi_encoder = {
+     .init           = &vaapi_encode_av1_init,
+     FF_CODEC_RECEIVE_PACKET_CB(&ff_vaapi_encode_receive_packet),
+     .close          = &vaapi_encode_av1_close,
++    .reconf         = &ff_vaapi_encode_reconf,
+     .p.priv_class   = &vaapi_encode_av1_class,
+-    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_HARDWARE |
++    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_ENCODER_RECONF | AV_CODEC_CAP_HARDWARE |
+                       AV_CODEC_CAP_DR1 | AV_CODEC_CAP_ENCODER_REORDERED_OPAQUE,
+     .caps_internal  = FF_CODEC_CAP_NOT_INIT_THREADSAFE |
+                       FF_CODEC_CAP_INIT_CLEANUP,
+diff --git a/libavcodec/vaapi_encode_h264.c b/libavcodec/vaapi_encode_h264.c
+index 27f6551..1f80f66 100644
+--- a/libavcodec/vaapi_encode_h264.c
++++ b/libavcodec/vaapi_encode_h264.c
+@@ -1144,7 +1144,9 @@ static const AVOption vaapi_encode_h264_options[] = {
+ };
+ 
+ static const FFCodecDefault vaapi_encode_h264_defaults[] = {
+-    { "b",              "0"   },
++    { "b", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "maxrate", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "bufsize", "0", AV_OPT_FLAG_RUNTIME_PARAM },
+     { "bf",             "2"   },
+     { "g",              "120" },
+     { "i_qfactor",      "1"   },
+@@ -1173,8 +1175,9 @@ const FFCodec ff_h264_vaapi_encoder = {
+     .init           = &vaapi_encode_h264_init,
+     FF_CODEC_RECEIVE_PACKET_CB(&ff_vaapi_encode_receive_packet),
+     .close          = &vaapi_encode_h264_close,
++    .reconf         = &ff_vaapi_encode_reconf,
+     .p.priv_class   = &vaapi_encode_h264_class,
+-    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_HARDWARE |
++    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_ENCODER_RECONF | AV_CODEC_CAP_HARDWARE |
+                       AV_CODEC_CAP_DR1 | AV_CODEC_CAP_ENCODER_REORDERED_OPAQUE,
+     .caps_internal  = FF_CODEC_CAP_NOT_INIT_THREADSAFE |
+                       FF_CODEC_CAP_INIT_CLEANUP,
+diff --git a/libavcodec/vaapi_encode_h265.c b/libavcodec/vaapi_encode_h265.c
+index baf0d77..106e3e1 100644
+--- a/libavcodec/vaapi_encode_h265.c
++++ b/libavcodec/vaapi_encode_h265.c
+@@ -1175,7 +1175,9 @@ static const AVOption vaapi_encode_h265_options[] = {
+ };
+ 
+ static const FFCodecDefault vaapi_encode_h265_defaults[] = {
+-    { "b",              "0"   },
++    { "b", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "maxrate", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "bufsize", "0", AV_OPT_FLAG_RUNTIME_PARAM },
+     { "bf",             "2"   },
+     { "g",              "120" },
+     { "i_qfactor",      "1"   },
+@@ -1204,8 +1206,9 @@ const FFCodec ff_hevc_vaapi_encoder = {
+     .init           = &vaapi_encode_h265_init,
+     FF_CODEC_RECEIVE_PACKET_CB(&ff_vaapi_encode_receive_packet),
+     .close          = &vaapi_encode_h265_close,
++    .reconf         = &ff_vaapi_encode_reconf,
+     .p.priv_class   = &vaapi_encode_h265_class,
+-    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_HARDWARE |
++    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_ENCODER_RECONF | AV_CODEC_CAP_HARDWARE |
+                       AV_CODEC_CAP_DR1 | AV_CODEC_CAP_ENCODER_REORDERED_OPAQUE,
+     .caps_internal  = FF_CODEC_CAP_NOT_INIT_THREADSAFE |
+                       FF_CODEC_CAP_INIT_CLEANUP,

@@ -4,7 +4,9 @@ The FFmpeg 9 shared libraries [FFmpeg.Interop](https://github.com/Agash/FFmpeg.I
 for Windows, Linux and macOS on x64 and arm64. Reference `FFmpeg.Interop.Native` for every runtime, or one
 `FFmpeg.Interop.Native.<rid>` package for a single one.
 
-Built in CI from pinned, unmodified upstream sources (`eng/build-ffmpeg.sh`, `eng/native-inputs.json`):
+Built in CI from pinned upstream sources (`eng/build-ffmpeg.sh`, `eng/native-inputs.json`) with the patches in
+`eng/patches`, which let the hardware encoders and OpenH264 change their bitrate while encoding
+(`avcodec_encode_reconfigure`) and fix builds and crashes:
 
 - **Windows**: D3D11VA, D3D12VA, DXVA2, Media Foundation, NVENC/NVDEC, AMF, Vulkan, and QSV on x64.
 - **Linux**: VA-API with DRM displays, Vulkan, NVENC/NVDEC, AMF, V4L2 M2M, QSV on x64, and Rockchip MPP on

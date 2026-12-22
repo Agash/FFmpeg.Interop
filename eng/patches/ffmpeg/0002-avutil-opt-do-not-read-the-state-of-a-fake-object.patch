@@ -1,0 +1,28 @@
+From 4073e26ae8f415dde398476d5b40cf89ea208555 Mon Sep 17 00:00:00 2001
+From: Agash <Agash@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 13:48:45 +0100
+Subject: [PATCH 02/11] avutil/opt: do not read the state of a fake object
+
+av_opt_set() with AV_OPT_SEARCH_FAKE_OBJ has no target object, but its
+state flags were read for any option that is not a runtime one.
+
+Fixes a NULL pointer dereference in avcodec_encode_reconfigure(), whose
+dry run sets the generic options (b, maxrate, bufsize) this way.
+---
+ libavutil/opt.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/libavutil/opt.c b/libavutil/opt.c
+index 45c9105..ea83c05 100644
+--- a/libavutil/opt.c
++++ b/libavutil/opt.c
+@@ -187,7 +187,8 @@ static int opt_set_init(void *obj, const char *name, int search_flags,
+         return AVERROR(EINVAL);
+     }
+ 
+-    if (!(o->flags & AV_OPT_FLAG_RUNTIME_PARAM)) {
++    // a fake object has no state to check
++    if (tgt && !(o->flags & AV_OPT_FLAG_RUNTIME_PARAM)) {
+         unsigned *state_flags = NULL;
+         const AVClass *class;
+ 

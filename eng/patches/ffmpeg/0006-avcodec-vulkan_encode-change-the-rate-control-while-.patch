@@ -1,0 +1,455 @@
+From c6fdb94a5f6823cec9f6e3c5a7205636c0cf99de Mon Sep 17 00:00:00 2001
+From: Agash <Agash@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 13:42:13 +0100
+Subject: [PATCH 06/11] avcodec/vulkan_encode: change the rate control while
+ encoding
+
+Implement avcodec_encode_reconfigure() for the rate options with a rate
+control command ahead of the next frame. vkCmdBeginVideoCodingKHR() must
+be given the state the session is in, so that is kept apart from the
+rate asked for, and is passed for forced IDR frames as well.
+
+HRD parameters in the parameter sets stay those the encoder opened with.
+---
+ libavcodec/vulkan_encode.c      | 89 ++++++++++++++++++++++++++++++---
+ libavcodec/vulkan_encode.h      | 19 +++++++
+ libavcodec/vulkan_encode_av1.c  | 33 ++++--------
+ libavcodec/vulkan_encode_h264.c | 33 ++++--------
+ libavcodec/vulkan_encode_h265.c | 33 ++++--------
+ 5 files changed, 132 insertions(+), 75 deletions(-)
+
+diff --git a/libavcodec/vulkan_encode.c b/libavcodec/vulkan_encode.c
+index f57a5ed..02185bf 100644
+--- a/libavcodec/vulkan_encode.c
++++ b/libavcodec/vulkan_encode.c
+@@ -18,6 +18,7 @@
+ 
+ #include "libavutil/mem.h"
+ #include "libavutil/avassert.h"
++#include "encode.h"
+ #include "vulkan_encode.h"
+ #include "config.h"
+ 
+@@ -120,6 +121,7 @@ static int vulkan_encode_free(AVCodecContext *avctx, FFHWBaseEncodePicture *pic)
+ }
+ 
+ static int init_pic_rc(AVCodecContext *avctx, FFHWBaseEncodePicture *pic,
++                       const FFVulkanEncodeRate *rate,
+                        VkVideoEncodeRateControlInfoKHR *rc_info,
+                        VkVideoEncodeRateControlLayerInfoKHR *rc_layer /* Goes in ^ */)
+ {
+@@ -133,8 +135,8 @@ static int init_pic_rc(AVCodecContext *avctx, FFHWBaseEncodePicture *pic,
+     if (ctx->opts.rc_mode > VK_VIDEO_ENCODE_RATE_CONTROL_MODE_DISABLED_BIT_KHR) {
+         *rc_layer = (VkVideoEncodeRateControlLayerInfoKHR) {
+             .sType = VK_STRUCTURE_TYPE_VIDEO_ENCODE_RATE_CONTROL_LAYER_INFO_KHR,
+-            .averageBitrate = avctx->bit_rate,
+-            .maxBitrate = avctx->rc_max_rate ? avctx->rc_max_rate : avctx->bit_rate,
++            .averageBitrate = rate->bit_rate,
++            .maxBitrate = rate->max_rate,
+             .frameRateNumerator = avctx->framerate.num,
+             .frameRateDenominator = avctx->framerate.den,
+         };
+@@ -142,7 +144,7 @@ static int init_pic_rc(AVCodecContext *avctx, FFHWBaseEncodePicture *pic,
+         rc_info->pLayers = rc_layer;
+     }
+ 
+-    return ctx->codec->init_pic_rc(avctx, pic, rc_info, rc_layer);
++    return ctx->codec->init_pic_rc(avctx, pic, rate, rc_info, rc_layer);
+ }
+ 
+ static int vulkan_encode_issue(AVCodecContext *avctx,
+@@ -162,6 +164,7 @@ static int vulkan_encode_issue(AVCodecContext *avctx,
+     FFVkBuffer *sd_buf;
+ 
+     int slot_index = -1;
++    int rate_changed;
+     FFVkExecContext *exec;
+     VkCommandBuffer cmd_buf;
+     VkImageMemoryBarrier2 img_bar[37];
+@@ -195,8 +198,11 @@ static int vulkan_encode_issue(AVCodecContext *avctx,
+ 
+     sd_buf = vp->pkt_buf;
+ 
+-    /* Setup rate control */
+-    err = init_pic_rc(avctx, base_pic, &rc_info, &rc_layer);
++    /* Setup rate control: beginning a video coding scope takes the state the
++     * session is in, which a new rate only replaces inside the scope. */
++    if (!ctx->session_reset)
++        ctx->session_rate = ctx->rate;
++    err = init_pic_rc(avctx, base_pic, &ctx->session_rate, &rc_info, &rc_layer);
+     if (err < 0)
+         return err;
+ 
+@@ -282,7 +288,7 @@ static int vulkan_encode_issue(AVCodecContext *avctx,
+ 
+     encode_start = (VkVideoBeginCodingInfoKHR) {
+         .sType = VK_STRUCTURE_TYPE_VIDEO_BEGIN_CODING_INFO_KHR,
+-        .pNext = !base_pic->force_idr ? &rc_info : NULL,
++        .pNext = ctx->session_reset ? &rc_info : NULL,
+         .videoSession = ctx->common.session,
+         .videoSessionParameters = ctx->session_params,
+         .referenceSlotCount = encode_info.referenceSlotCount + 1,
+@@ -437,6 +443,8 @@ static int vulkan_encode_issue(AVCodecContext *avctx,
+             .imageMemoryBarrierCount = nb_img_bar,
+         });
+ 
++    rate_changed = memcmp(&ctx->rate, &ctx->session_rate, sizeof(ctx->rate));
++
+     /* Start, use parameters */
+     vk->CmdBeginVideoCodingKHR(cmd_buf, &encode_start);
+ 
+@@ -444,6 +452,13 @@ static int vulkan_encode_issue(AVCodecContext *avctx,
+     if (!ctx->session_reset) {
+         vk->CmdControlVideoCodingKHR(cmd_buf, &encode_ctrl);
+         ctx->session_reset++;
++    } else if (rate_changed) {
++        /* The structures were consumed when the scope began */
++        init_pic_rc(avctx, base_pic, &ctx->rate, &rc_info, &rc_layer);
++        encode_ctrl.pNext = &rc_info;
++        encode_ctrl.flags = VK_VIDEO_CODING_CONTROL_ENCODE_RATE_CONTROL_BIT_KHR;
++        vk->CmdControlVideoCodingKHR(cmd_buf, &encode_ctrl);
++        ctx->session_rate = ctx->rate;
+     }
+ 
+     /* Encode */
+@@ -716,8 +731,70 @@ static int vulkan_encode_create_dpb(AVCodecContext *avctx, FFVulkanEncodeContext
+     return 0;
+ }
+ 
++static av_cold int init_rate(AVCodecContext *avctx, FFVulkanEncodeRate *rate)
++{
++    rate->bit_rate = avctx->bit_rate;
++    rate->max_rate = avctx->rc_max_rate ? avctx->rc_max_rate : avctx->bit_rate;
++
++    if (avctx->rc_buffer_size)
++        rate->hrd_buffer_size = avctx->rc_buffer_size;
++    else if (avctx->rc_max_rate > 0)
++        rate->hrd_buffer_size = avctx->rc_max_rate;
++    else
++        rate->hrd_buffer_size = avctx->bit_rate;
++
++    if (avctx->rc_initial_buffer_occupancy) {
++        if (avctx->rc_initial_buffer_occupancy > rate->hrd_buffer_size) {
++            av_log(avctx, AV_LOG_ERROR, "Invalid RC buffer settings: "
++                                        "must have initial buffer size (%d) <= "
++                                        "buffer size (%"PRId64").\n",
++                   avctx->rc_initial_buffer_occupancy, rate->hrd_buffer_size);
++            return AVERROR(EINVAL);
++        }
++        rate->initial_buffer_fullness = avctx->rc_initial_buffer_occupancy;
++    } else {
++        rate->initial_buffer_fullness = rate->hrd_buffer_size * 3 / 4;
++    }
++
++    return 0;
++}
++
++av_cold int ff_vulkan_encode_reconf(AVCodecContext *avctx, AVDictionary **dict)
++{
++    FFVulkanEncodeContext *ctx = avctx->priv_data;
++    FFVulkanEncodeRate rate;
++    int err;
++
++    if (ctx->opts.rc_mode <= VK_VIDEO_ENCODE_RATE_CONTROL_MODE_DISABLED_BIT_KHR)
++        return AVERROR(ENOSYS);
++
++    err = ff_encode_reconf_parse_dict(avctx, dict);
++    if (err < 0)
++        return err;
++
++    if (avctx->bit_rate <= 0 ||
++        (avctx->rc_max_rate && avctx->rc_max_rate < avctx->bit_rate)) {
++        av_log(avctx, AV_LOG_ERROR, "Invalid bitrate settings: "
++               "bitrate (%"PRId64"), maxrate (%"PRId64").\n",
++               avctx->bit_rate, avctx->rc_max_rate);
++        return AVERROR(EINVAL);
++    }
++
++    err = init_rate(avctx, &rate);
++    if (err < 0)
++        return err;
++
++    /* The next frame configures the session with it */
++    ctx->rate = rate;
++    return 0;
++}
++
+ static av_cold int init_rc(AVCodecContext *avctx, FFVulkanEncodeContext *ctx)
+ {
++    int err = init_rate(avctx, &ctx->rate);
++    if (err < 0)
++        return err;
++
+     if (ctx->opts.qp) {
+         ctx->explicit_qp = ctx->opts.qp;
+     } else if (avctx->global_quality > 0) {
+diff --git a/libavcodec/vulkan_encode.h b/libavcodec/vulkan_encode.h
+index f55ba26..d2fec4f 100644
+--- a/libavcodec/vulkan_encode.h
++++ b/libavcodec/vulkan_encode.h
+@@ -91,6 +91,14 @@ typedef int (*vkenc_cb_write_extra_headers)(AVCodecContext *avctx,
+                                             FFVulkanEncodePicture *pic,
+                                             uint8_t *data, size_t *data_len);
+ 
++/* The rate control values that can change while encoding. */
++typedef struct FFVulkanEncodeRate {
++    int64_t bit_rate;
++    int64_t max_rate;
++    int64_t hrd_buffer_size;
++    int64_t initial_buffer_fullness;
++} FFVulkanEncodeRate;
++
+ typedef struct FFVulkanCodec {
+     /**
+      * Codec feature flags.
+@@ -120,6 +128,7 @@ typedef struct FFVulkanCodec {
+      * Initialize codec-specific rate control structures for a picture.
+      */
+     int (*init_pic_rc)(AVCodecContext *avctx, FFHWBaseEncodePicture *pic,
++                       const FFVulkanEncodeRate *rate,
+                        VkVideoEncodeRateControlInfoKHR *rc_info,
+                        VkVideoEncodeRateControlLayerInfoKHR *rc_layer);
+ 
+@@ -175,6 +184,11 @@ typedef struct FFVulkanEncodeContext {
+     int explicit_qp;
+     int session_reset;
+ 
++    /* The rate to encode at, and the one the video session is configured
++     * with as of the last recorded frame. */
++    FFVulkanEncodeRate rate;
++    FFVulkanEncodeRate session_rate;
++
+     /* Session parameters object, initialized by each codec independently
+      * and set here. */
+     VkVideoSessionParametersKHR session_params;
+@@ -252,6 +266,11 @@ int ff_vulkan_encode_receive_packet(AVCodecContext *avctx, AVPacket *pkt);
+  */
+ void ff_vulkan_encode_uninit(FFVulkanEncodeContext *ctx);
+ 
++/**
++ * Change the rate control while encoding.
++ */
++int ff_vulkan_encode_reconf(AVCodecContext *avctx, AVDictionary **dict);
++
+ /**
+  * Create session parameters.
+  */
+diff --git a/libavcodec/vulkan_encode_av1.c b/libavcodec/vulkan_encode_av1.c
+index 67d81d1..be4ff7f 100644
+--- a/libavcodec/vulkan_encode_av1.c
++++ b/libavcodec/vulkan_encode_av1.c
+@@ -106,6 +106,7 @@ typedef struct VulkanEncodeAV1Context {
+ } VulkanEncodeAV1Context;
+ 
+ static int init_pic_rc(AVCodecContext *avctx, FFHWBaseEncodePicture *pic,
++                       const FFVulkanEncodeRate *rate,
+                        VkVideoEncodeRateControlInfoKHR *rc_info,
+                        VkVideoEncodeRateControlLayerInfoKHR *rc_layer)
+ {
+@@ -134,8 +135,8 @@ static int init_pic_rc(AVCodecContext *avctx, FFHWBaseEncodePicture *pic,
+     rc_info->pNext = &ap->vkrc_info;
+ 
+     if (rc_info->rateControlMode > VK_VIDEO_ENCODE_RATE_CONTROL_MODE_DISABLED_BIT_KHR) {
+-        rc_info->virtualBufferSizeInMs = (enc->hrd_buffer_size * 1000LL) / avctx->bit_rate;
+-        rc_info->initialVirtualBufferSizeInMs = (enc->initial_buffer_fullness * 1000LL) / avctx->bit_rate;
++        rc_info->virtualBufferSizeInMs = (rate->hrd_buffer_size * 1000LL) / rate->bit_rate;
++        rc_info->initialVirtualBufferSizeInMs = (rate->initial_buffer_fullness * 1000LL) / rate->bit_rate;
+ 
+         ap->vkrc_layer_info = (VkVideoEncodeAV1RateControlLayerInfoKHR) {
+             .sType = VK_STRUCTURE_TYPE_VIDEO_ENCODE_AV1_RATE_CONTROL_LAYER_INFO_KHR,
+@@ -664,25 +665,8 @@ static int init_enc_options(AVCodecContext *avctx)
+ {
+     VulkanEncodeAV1Context *enc = avctx->priv_data;
+ 
+-    if (avctx->rc_buffer_size)
+-        enc->hrd_buffer_size = avctx->rc_buffer_size;
+-    else if (avctx->rc_max_rate > 0)
+-        enc->hrd_buffer_size = avctx->rc_max_rate;
+-    else
+-        enc->hrd_buffer_size = avctx->bit_rate;
+-
+-    if (avctx->rc_initial_buffer_occupancy) {
+-        if (avctx->rc_initial_buffer_occupancy > enc->hrd_buffer_size) {
+-            av_log(avctx, AV_LOG_ERROR, "Invalid RC buffer settings: "
+-                                        "must have initial buffer size (%d) <= "
+-                                        "buffer size (%"PRId64").\n",
+-                   avctx->rc_initial_buffer_occupancy, enc->hrd_buffer_size);
+-            return AVERROR(EINVAL);
+-        }
+-        enc->initial_buffer_fullness = avctx->rc_initial_buffer_occupancy;
+-    } else {
+-        enc->initial_buffer_fullness = enc->hrd_buffer_size * 3 / 4;
+-    }
++    enc->hrd_buffer_size = enc->common.rate.hrd_buffer_size;
++    enc->initial_buffer_fullness = enc->common.rate.initial_buffer_fullness;
+ 
+     if (enc->common.opts.rc_mode == VK_VIDEO_ENCODE_RATE_CONTROL_MODE_DISABLED_BIT_KHR) {
+         enc->q_idx_p = av_clip(enc->common.opts.qp,
+@@ -1433,7 +1417,9 @@ static const AVOption vulkan_encode_av1_options[] = {
+ };
+ 
+ static const FFCodecDefault vulkan_encode_av1_defaults[] = {
+-    { "b",              "0"   },
++    { "b", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "maxrate", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "bufsize", "0", AV_OPT_FLAG_RUNTIME_PARAM },
+     { "bf",             "2"   },
+     { "g",              "300" },
+     { "qmin",           "1"   },
+@@ -1458,8 +1444,9 @@ const FFCodec ff_av1_vulkan_encoder = {
+     .init           = &vulkan_encode_av1_init,
+     FF_CODEC_RECEIVE_PACKET_CB(&ff_vulkan_encode_receive_packet),
+     .close          = &vulkan_encode_av1_close,
++    .reconf         = &ff_vulkan_encode_reconf,
+     .p.priv_class   = &vulkan_encode_av1_class,
+-    .p.capabilities = AV_CODEC_CAP_DELAY |
++    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_ENCODER_RECONF |
+                       AV_CODEC_CAP_HARDWARE |
+                       AV_CODEC_CAP_DR1 |
+                       AV_CODEC_CAP_ENCODER_FLUSH |
+diff --git a/libavcodec/vulkan_encode_h264.c b/libavcodec/vulkan_encode_h264.c
+index cdc1bd8..26e8195 100644
+--- a/libavcodec/vulkan_encode_h264.c
++++ b/libavcodec/vulkan_encode_h264.c
+@@ -115,6 +115,7 @@ typedef struct VulkanEncodeH264Context {
+ } VulkanEncodeH264Context;
+ 
+ static int init_pic_rc(AVCodecContext *avctx, FFHWBaseEncodePicture *pic,
++                       const FFVulkanEncodeRate *rate,
+                        VkVideoEncodeRateControlInfoKHR *rc_info,
+                        VkVideoEncodeRateControlLayerInfoKHR *rc_layer)
+ {
+@@ -134,8 +135,8 @@ static int init_pic_rc(AVCodecContext *avctx, FFHWBaseEncodePicture *pic,
+     rc_info->pNext = &hp->vkrc_info;
+ 
+     if (rc_info->rateControlMode > VK_VIDEO_ENCODE_RATE_CONTROL_MODE_DISABLED_BIT_KHR) {
+-        rc_info->virtualBufferSizeInMs = (enc->unit_opts.hrd_buffer_size * 1000LL) / avctx->bit_rate;
+-        rc_info->initialVirtualBufferSizeInMs = (enc->unit_opts.initial_buffer_fullness * 1000LL) / avctx->bit_rate;
++        rc_info->virtualBufferSizeInMs = (rate->hrd_buffer_size * 1000LL) / rate->bit_rate;
++        rc_info->initialVirtualBufferSizeInMs = (rate->initial_buffer_fullness * 1000LL) / rate->bit_rate;
+ 
+         hp->vkrc_layer_info = (VkVideoEncodeH264RateControlLayerInfoKHR) {
+             .sType = VK_STRUCTURE_TYPE_VIDEO_ENCODE_H264_RATE_CONTROL_LAYER_INFO_KHR,
+@@ -759,25 +760,8 @@ static int init_enc_options(AVCodecContext *avctx)
+     VulkanEncodeH264Context *enc = avctx->priv_data;
+     FFHWBaseEncodeH264Opts *unit_opts = &enc->unit_opts;
+ 
+-    if (avctx->rc_buffer_size)
+-        unit_opts->hrd_buffer_size = avctx->rc_buffer_size;
+-    else if (avctx->rc_max_rate > 0)
+-        unit_opts->hrd_buffer_size = avctx->rc_max_rate;
+-    else
+-        unit_opts->hrd_buffer_size = avctx->bit_rate;
+-
+-    if (avctx->rc_initial_buffer_occupancy) {
+-        if (avctx->rc_initial_buffer_occupancy > unit_opts->hrd_buffer_size) {
+-            av_log(avctx, AV_LOG_ERROR, "Invalid RC buffer settings: "
+-                                        "must have initial buffer size (%d) <= "
+-                                        "buffer size (%"PRId64").\n",
+-                   avctx->rc_initial_buffer_occupancy, unit_opts->hrd_buffer_size);
+-            return AVERROR(EINVAL);
+-        }
+-        unit_opts->initial_buffer_fullness = avctx->rc_initial_buffer_occupancy;
+-    } else {
+-        unit_opts->initial_buffer_fullness = unit_opts->hrd_buffer_size * 3 / 4;
+-    }
++    unit_opts->hrd_buffer_size = enc->common.rate.hrd_buffer_size;
++    unit_opts->initial_buffer_fullness = enc->common.rate.initial_buffer_fullness;
+ 
+     if (enc->common.opts.rc_mode == VK_VIDEO_ENCODE_RATE_CONTROL_MODE_DISABLED_BIT_KHR) {
+         /* HRD info is required for timing */
+@@ -1644,7 +1628,9 @@ static const AVOption vulkan_encode_h264_options[] = {
+ };
+ 
+ static const FFCodecDefault vulkan_encode_h264_defaults[] = {
+-    { "b",              "0"   },
++    { "b", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "maxrate", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "bufsize", "0", AV_OPT_FLAG_RUNTIME_PARAM },
+     { "bf",             "2"   },
+     { "g",              "300" },
+     { "i_qfactor",      "1"   },
+@@ -1673,8 +1659,9 @@ const FFCodec ff_h264_vulkan_encoder = {
+     .init           = &vulkan_encode_h264_init,
+     FF_CODEC_RECEIVE_PACKET_CB(&ff_vulkan_encode_receive_packet),
+     .close          = &vulkan_encode_h264_close,
++    .reconf         = &ff_vulkan_encode_reconf,
+     .p.priv_class   = &vulkan_encode_h264_class,
+-    .p.capabilities = AV_CODEC_CAP_DELAY |
++    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_ENCODER_RECONF |
+                       AV_CODEC_CAP_HARDWARE |
+                       AV_CODEC_CAP_DR1 |
+                       AV_CODEC_CAP_ENCODER_FLUSH |
+diff --git a/libavcodec/vulkan_encode_h265.c b/libavcodec/vulkan_encode_h265.c
+index 6ca46ac..08dbd28 100644
+--- a/libavcodec/vulkan_encode_h265.c
++++ b/libavcodec/vulkan_encode_h265.c
+@@ -109,6 +109,7 @@ typedef struct VulkanEncodeH265Context {
+ } VulkanEncodeH265Context;
+ 
+ static int init_pic_rc(AVCodecContext *avctx, FFHWBaseEncodePicture *pic,
++                       const FFVulkanEncodeRate *rate,
+                        VkVideoEncodeRateControlInfoKHR *rc_info,
+                        VkVideoEncodeRateControlLayerInfoKHR *rc_layer)
+ {
+@@ -128,8 +129,8 @@ static int init_pic_rc(AVCodecContext *avctx, FFHWBaseEncodePicture *pic,
+     rc_info->pNext = &hp->vkrc_info;
+ 
+     if (rc_info->rateControlMode > VK_VIDEO_ENCODE_RATE_CONTROL_MODE_DISABLED_BIT_KHR) {
+-        rc_info->virtualBufferSizeInMs = (enc->hrd_buffer_size * 1000LL) / avctx->bit_rate;
+-        rc_info->initialVirtualBufferSizeInMs = (enc->initial_buffer_fullness * 1000LL) / avctx->bit_rate;
++        rc_info->virtualBufferSizeInMs = (rate->hrd_buffer_size * 1000LL) / rate->bit_rate;
++        rc_info->initialVirtualBufferSizeInMs = (rate->initial_buffer_fullness * 1000LL) / rate->bit_rate;
+ 
+         hp->vkrc_layer_info = (VkVideoEncodeH265RateControlLayerInfoKHR) {
+             .sType = VK_STRUCTURE_TYPE_VIDEO_ENCODE_H265_RATE_CONTROL_LAYER_INFO_KHR,
+@@ -674,25 +675,8 @@ static int init_enc_options(AVCodecContext *avctx)
+ {
+     VulkanEncodeH265Context *enc = avctx->priv_data;
+ 
+-    if (avctx->rc_buffer_size)
+-        enc->hrd_buffer_size = avctx->rc_buffer_size;
+-    else if (avctx->rc_max_rate > 0)
+-        enc->hrd_buffer_size = avctx->rc_max_rate;
+-    else
+-        enc->hrd_buffer_size = avctx->bit_rate;
+-
+-    if (avctx->rc_initial_buffer_occupancy) {
+-        if (avctx->rc_initial_buffer_occupancy > enc->hrd_buffer_size) {
+-            av_log(avctx, AV_LOG_ERROR, "Invalid RC buffer settings: "
+-                                        "must have initial buffer size (%d) <= "
+-                                        "buffer size (%"PRId64").\n",
+-                   avctx->rc_initial_buffer_occupancy, enc->hrd_buffer_size);
+-            return AVERROR(EINVAL);
+-        }
+-        enc->initial_buffer_fullness = avctx->rc_initial_buffer_occupancy;
+-    } else {
+-        enc->initial_buffer_fullness = enc->hrd_buffer_size * 3 / 4;
+-    }
++    enc->hrd_buffer_size = enc->common.rate.hrd_buffer_size;
++    enc->initial_buffer_fullness = enc->common.rate.initial_buffer_fullness;
+ 
+     if (enc->common.opts.rc_mode == VK_VIDEO_ENCODE_RATE_CONTROL_MODE_DISABLED_BIT_KHR) {
+         enc->fixed_qp_p = av_clip(enc->common.opts.qp,
+@@ -1777,7 +1761,9 @@ static const AVOption vulkan_encode_h265_options[] = {
+ };
+ 
+ static const FFCodecDefault vulkan_encode_h265_defaults[] = {
+-    { "b",              "0"   },
++    { "b", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "maxrate", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "bufsize", "0", AV_OPT_FLAG_RUNTIME_PARAM },
+     { "bf",             "2"   },
+     { "g",              "300" },
+     { "i_qfactor",      "1"   },
+@@ -1806,8 +1792,9 @@ const FFCodec ff_hevc_vulkan_encoder = {
+     .init           = &vulkan_encode_h265_init,
+     FF_CODEC_RECEIVE_PACKET_CB(&ff_vulkan_encode_receive_packet),
+     .close          = &vulkan_encode_h265_close,
++    .reconf         = &ff_vulkan_encode_reconf,
+     .p.priv_class   = &vulkan_encode_h265_class,
+-    .p.capabilities = AV_CODEC_CAP_DELAY |
++    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_ENCODER_RECONF |
+                       AV_CODEC_CAP_HARDWARE |
+                       AV_CODEC_CAP_DR1 |
+                       AV_CODEC_CAP_ENCODER_FLUSH |
