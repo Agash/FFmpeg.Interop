@@ -10,8 +10,8 @@ namespace FFmpeg.Interop.Tests;
 /// <summary>Decode and encode loops written against the bindings, the way an application would.</summary>
 internal static unsafe class Media
 {
-    // Software encoders in preference order. BtbN's LGPL builds carry openh264 and SVT-AV1; Homebrew's
-    // carries x264 and libaom instead.
+    // Software encoders in preference order. The repository's builds carry the first of
+    // each; Homebrew's FFmpeg carries x264 and libaom instead.
     public static readonly string[] H264Encoders = ["libopenh264", "libx264"];
     public static readonly string[] Av1Encoders = ["libsvtav1", "libaom-av1"];
     public static readonly string[] HevcEncoders = ["libkvazaar", "libx265"];

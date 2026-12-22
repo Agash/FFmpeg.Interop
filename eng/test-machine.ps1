@@ -7,10 +7,12 @@
 # A vendor's suite is included when the GPU is present and fails if its device will not open: a skip
 # would read as a pass.
 #
-# Usage:  ./eng/test-machine.ps1 [-Configuration Release]
+# Usage:  ./eng/test-machine.ps1 [-Configuration Release] [-Build artifacts/native]
+#         (-Build tests a local eng/build-ffmpeg.sh; the newest CI build of main otherwise)
 [CmdletBinding()]
 param(
-    [string]$Configuration = 'Release'
+    [string]$Configuration = 'Release',
+    [string]$Build
 )
 
 $ErrorActionPreference = 'Stop'
@@ -65,7 +67,7 @@ $filter = $exclusions -join '&'
 Write-Host "GPUs: $(if ($vendors) { $vendors -join ', ' } else { 'none' })"
 $suites.GetEnumerator() | ForEach-Object { Write-Host ("  {0,-22} {1}" -f $_.Key, $(if ($_.Value) { 'run' } else { 'not on this machine' })) }
 
-& ./eng/fetch-ffmpeg.ps1
+& ./eng/fetch-ffmpeg.ps1 -Build $Build
 dotnet build FFmpeg.Interop.slnx -c $Configuration
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

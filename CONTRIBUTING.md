@@ -14,9 +14,9 @@ dotnet build FFmpeg.Interop.slnx
 dotnet test --solution FFmpeg.Interop.slnx --filter "TestCategory!=RequiresGpu"
 ```
 
-`fetch-ffmpeg.ps1` puts a pinned FFmpeg 9 build (verified by SHA-256) into `native/<rid>`: BtbN's LGPL
-builds on Windows and Linux, Homebrew's on macOS. The tests load it and use its `ffmpeg` and `ffprobe`
-tools as the reference.
+`fetch-ffmpeg.ps1` puts this repository's FFmpeg into `native/<rid>`, from the newest CI build of `main`
+(it needs the GitHub CLI, signed in) or from a local `eng/build-ffmpeg.sh` with `-Build artifacts/native`.
+The tests load it and use its `ffmpeg` and `ffprobe` tools as the reference.
 
 ## Tests
 

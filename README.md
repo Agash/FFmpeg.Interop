@@ -18,11 +18,12 @@ directory or the OS search path, and refuses a library of another ABI major.
 
 ## Getting FFmpeg 9
 
+- **The `FFmpeg.Interop.Native` package**, built by this repository for every platform; the tests run against
+  this build.
 - **Windows and Linux:** BtbN's shared builds, `ffmpeg-n9.0-latest-<os>64-lgpl-shared-9.0` from
   [FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds/releases) (LGPL; `gpl` adds x264 and x265). The
   libraries are in `bin/` on Windows and `lib/` on Linux; point `FFmpegLibraries.SearchDirectory` there or
-  ship them next to the application. `eng/fetch-ffmpeg.ps1 -Rids <rid>` fetches the build this repository
-  tests against, checksum-verified, into `native/<rid>`.
+  ship them next to the application.
 - **macOS:** Homebrew's `ffmpeg` (VideoToolbox enabled): `brew install ffmpeg`, then
   `$(brew --prefix ffmpeg)/lib`.
 - **Linux distributions:** a distribution's `ffmpeg` package works when it is FFmpeg 9
@@ -172,7 +173,7 @@ What a sender needs from an encoder is there without dropping to the native laye
 
 ```bash
 dotnet tool restore --disable-parallel
-./eng/fetch-ffmpeg.ps1          # pinned FFmpeg 9 build for this machine into native/<rid>
+./eng/fetch-ffmpeg.ps1          # this repository's FFmpeg build for this machine into native/<rid>
 dotnet build FFmpeg.Interop.slnx
 dotnet test --solution FFmpeg.Interop.slnx --filter "TestCategory!=RequiresGpu"
 ./eng/test-machine.ps1          # everything this machine's GPUs can run, with coverage

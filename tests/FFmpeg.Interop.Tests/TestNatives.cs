@@ -45,9 +45,8 @@ public static class TestNatives
     }
 
     /// <summary>
-    /// Stops a test that needs a decoder the FFmpeg build lacks. The pinned Windows and Linux builds are
-    /// known to carry every decoder the tests name, so there it is a failure; Homebrew's build on macOS
-    /// is configured upstream, so there the gap is reported as inconclusive, naming the decoder.
+    /// Fails a test that needs a decoder the FFmpeg build lacks: the repository's builds carry every decoder
+    /// the tests name.
     /// </summary>
     public static void RequireDecoder(string name)
     {
@@ -56,19 +55,12 @@ public static class TestNatives
             return;
         }
 
-        string message = $"This FFmpeg build has no {name} decoder.";
-        if (OperatingSystem.IsMacOS())
-        {
-            Assert.Inconclusive(message + " Homebrew's FFmpeg is configured without it.");
-        }
-
-        Assert.Fail(message);
+        Assert.Fail($"This FFmpeg build has no {name} decoder.");
     }
 
     /// <summary>
-    /// The video API each pinned FFmpeg build compiles in for its platform: D3D11VA on Windows,
-    /// VideoToolbox on macOS, VA-API on Linux x64. BtbN's Linux arm64 builds carry no VA-API; their
-    /// hardware video path is Vulkan.
+    /// The video API the FFmpeg build has for its platform: D3D11VA on Windows,
+    /// VideoToolbox on macOS, VA-API on Linux x64 and Vulkan on Linux arm64.
     /// </summary>
     public static HardwareDeviceType PlatformVideoApi =>
         OperatingSystem.IsWindows() ? HardwareDeviceType.D3D11VA
