@@ -64,17 +64,15 @@ public sealed class HardwareTranscodeTests(TestContext context)
         )
         using (var writer = MediaWriter.Create(output))
         using (Packet input = new())
-        using (Packet encoded = new())
-        using (Frame frame = new())
         {
             Encoder? encoder = null;
             HardwareFramePool? pool = null;
             int stream = -1;
             try
             {
-                void Encode(Frame? decoded)
+                void Encode(Frame decoded)
                 {
-                    if (decoded is not null && encoder is null)
+                    if (encoder is null)
                     {
                         // The encoder is opened on the first decoded surface, sharing the decoder's pool.
                         pool = HardwareFramePool.Of(decoded);
@@ -97,17 +95,12 @@ public sealed class HardwareTranscodeTests(TestContext context)
                         writer.WriteHeader(cancellationToken: context.CancellationToken);
                     }
 
-                    if (decoded is not null)
-                    {
-                        Assert.IsTrue(
-                            decoded.IsHardwareFrame,
-                            "The decoder handed back a system-memory frame."
-                        );
-                        frames++;
-                    }
-
-                    Assert.IsNotNull(encoder, "The decoder produced nothing.");
-                    foreach (Packet packet in encoder.Encode(decoded, encoded))
+                    Assert.IsTrue(
+                        decoded.IsHardwareFrame,
+                        "The decoder handed back a system-memory frame."
+                    );
+                    frames++;
+                    foreach (Packet packet in encoder.Encode(decoded))
                     {
                         writer.Write(packet, stream, context.CancellationToken);
                     }
@@ -115,18 +108,23 @@ public sealed class HardwareTranscodeTests(TestContext context)
 
                 while (reader.TryReadPacket(input, context.CancellationToken))
                 {
-                    foreach (Frame decoded in decoder.Decode(input, frame))
+                    foreach (Frame decoded in decoder.Decode(input))
                     {
                         Encode(decoded);
                     }
                 }
 
-                foreach (Frame decoded in decoder.Decode(packet: null, frame))
+                foreach (Frame decoded in decoder.Drain())
                 {
                     Encode(decoded);
                 }
 
-                Encode(decoded: null);
+                Assert.IsNotNull(encoder, "The decoder produced nothing.");
+                foreach (Packet packet in encoder.Drain())
+                {
+                    writer.Write(packet, stream, context.CancellationToken);
+                }
+
                 writer.Complete(context.CancellationToken);
             }
             finally

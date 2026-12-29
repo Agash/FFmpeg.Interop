@@ -23,35 +23,10 @@ using var reader = MediaReader.Open(args[0]);
 MediaStream video = reader.FindBestStream(MediaType.Video)
     ?? throw new InvalidOperationException($"{args[0]} has no video.");
 using Decoder decoder = video.CreateDecoder();
-using Packet packet = new();
-using Frame decoded = new();
 
 // The first picture the decoder gives back, reading only as far as it needs.
-bool found = false;
-while (!found && reader.TryReadPacket(packet))
-{
-    if (packet.StreamIndex != video.Index)
-    {
-        continue;
-    }
-
-    foreach (Frame _ in decoder.Decode(packet, decoded))
-    {
-        found = true;
-        break;
-    }
-}
-
-if (!found)
-{
-    foreach (Frame _ in decoder.Decode(packet: null, decoded))
-    {
-        found = true;
-        break;
-    }
-}
-
-if (!found)
+using Frame? decoded = FirstPicture();
+if (decoded is null)
 {
     await Console.Error.WriteLineAsync($"{args[0]} decoded to no picture.");
     return 1;
@@ -86,14 +61,13 @@ using var png = Encoder.Create(
     }
 );
 rgb.PresentationTimestamp = 0;
-using Packet encoded = new();
 await using FileStream output = File.Create(args[1]);
-foreach (Packet image in png.Encode(rgb, encoded))
+foreach (Packet image in png.Encode(rgb))
 {
     output.Write(image.Data);
 }
 
-foreach (Packet image in png.Encode(frame: null, encoded))
+foreach (Packet image in png.Drain())
 {
     output.Write(image.Data);
 }
@@ -105,3 +79,26 @@ Console.WriteLine(
     )
 );
 return 0;
+
+Frame? FirstPicture()
+{
+    foreach (Packet packet in reader.ReadPackets())
+    {
+        if (packet.StreamIndex != video.Index)
+        {
+            continue;
+        }
+
+        foreach (Frame picture in decoder.Decode(packet))
+        {
+            return picture.Clone();
+        }
+    }
+
+    foreach (Frame picture in decoder.Drain())
+    {
+        return picture.Clone();
+    }
+
+    return null;
+}

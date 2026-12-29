@@ -64,7 +64,7 @@ public static class HardwareFrameExtensions
                 AVPixelFormat format = formats[0];
                 av_freep(&formats);
 
-                pool.Allocate(destination, frames->width, frames->height, new PixelFormat(format));
+                pool.RentTo(destination, frames->width, frames->height, new PixelFormat(format));
                 AVFrame* target = destination.NativePointer;
                 FFmpegError.ThrowIfError(av_hwframe_transfer_data(target, source, 0));
                 FFmpegError.ThrowIfError(av_frame_copy_props(target, source));
@@ -77,14 +77,19 @@ public static class HardwareFrameExtensions
         /// Maps this hardware frame into another representation without copying, for example a VA-API
         /// surface to DRM PRIME descriptors, or a hardware surface into system memory.
         /// </summary>
-        /// <param name="destination">The target, with <see cref="PixelFormat"/> set to the format to map to.</param>
+        /// <param name="format">The format to map to.</param>
+        /// <param name="destination">The frame to receive the mapping; its previous content is released.</param>
         /// <param name="access">How the mapping will be used.</param>
-        public void MapTo(Frame destination, HardwareMapAccess access)
+        public void MapTo(PixelFormat format, Frame destination, HardwareMapAccess access)
         {
             ArgumentNullException.ThrowIfNull(destination);
-            FFmpegError.ThrowIfError(
-                unsafe(av_hwframe_map(destination.NativePointer, frame.NativePointer, (int)access))
-            );
+            AVFrame* target = destination.NativePointer;
+            unsafe
+            {
+                av_frame_unref(target);
+                target->format = (int)format.Value;
+                FFmpegError.ThrowIfError(av_hwframe_map(target, frame.NativePointer, (int)access));
+            }
         }
 
         /// <summary>

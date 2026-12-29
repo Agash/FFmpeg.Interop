@@ -265,7 +265,7 @@ public static class D3D12VAExtensions
                     );
                 }
 
-                pool.GetFrame(destination);
+                pool.RentTo(destination);
                 AVD3D12VAFrame* target = (AVD3D12VAFrame*)destination.Native.data[0];
                 D3D12_RESOURCE_DESC surface = D3D12.GetDescription((nint)target->texture);
                 D3D12PoolWork work = pool.Attachment(static p => new D3D12PoolWork(DeviceOf(p)));

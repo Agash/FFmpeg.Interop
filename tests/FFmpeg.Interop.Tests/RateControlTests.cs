@@ -255,8 +255,6 @@ public sealed class RateControlTests(TestContext context)
             Options(pool?.Format ?? input, device, pool, CodecOptions(name))
         );
         using var decoder = Decoder.Create(Codec.FindDecoder(codec.Id));
-        using Packet packet = new();
-        using Frame decoded = new();
         using Frame surface = new();
         long[] bytes = new long[3];
         List<long> keyFrames = [];
@@ -285,18 +283,18 @@ public sealed class RateControlTests(TestContext context)
             }
 
             fed.PresentationTimestamp = i;
-            foreach (Packet encoded in encoder.Encode(fed, packet))
+            foreach (Packet encoded in encoder.Encode(fed))
             {
                 Take(encoded);
             }
         }
 
-        foreach (Packet encoded in encoder.Encode(frame: null, packet))
+        foreach (Packet encoded in encoder.Drain())
         {
             Take(encoded);
         }
 
-        foreach (Frame _ in decoder.Decode(packet: null, decoded))
+        foreach (Frame _ in decoder.Drain())
         {
             decodedFrames++;
         }
@@ -331,7 +329,7 @@ public sealed class RateControlTests(TestContext context)
                 keyFrames.Add(timestamp);
             }
 
-            foreach (Frame _ in decoder.Decode(encoded, decoded))
+            foreach (Frame _ in decoder.Decode(encoded))
             {
                 decodedFrames++;
             }

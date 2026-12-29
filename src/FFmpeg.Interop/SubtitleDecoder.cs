@@ -83,38 +83,19 @@ public sealed class SubtitleDecoder : CodecContext
     }
 
     /// <summary>Decodes a packet.</summary>
-    /// <param name="packet">
-    /// The packet, or null at end of stream: call until it gives null for the subtitles a decoder still holds.
-    /// </param>
+    /// <param name="packet">The packet.</param>
     /// <returns>The subtitle, or null when the packet completes none.</returns>
-    public Subtitle? Decode(Packet? packet)
+    public Subtitle? Decode(Packet packet)
     {
+        ArgumentNullException.ThrowIfNull(packet);
         AVSubtitle subtitle = default;
         int found = 0;
         unsafe
         {
-            if (packet is null)
-            {
-                // An empty packet drains the decoder.
-                using Packet empty = new();
-                FFmpegError.ThrowIfError(
-                    avcodec_decode_subtitle2(NativePointer, &subtitle, &found, empty.NativePointer),
-                    "avcodec_decode_subtitle2"
-                );
-            }
-            else
-            {
-                FFmpegError.ThrowIfError(
-                    avcodec_decode_subtitle2(
-                        NativePointer,
-                        &subtitle,
-                        &found,
-                        packet.NativePointer
-                    ),
-                    "avcodec_decode_subtitle2"
-                );
-            }
-
+            FFmpegError.ThrowIfError(
+                avcodec_decode_subtitle2(NativePointer, &subtitle, &found, packet.NativePointer),
+                "avcodec_decode_subtitle2"
+            );
             if (found == 0)
             {
                 return null;
@@ -128,6 +109,18 @@ public sealed class SubtitleDecoder : CodecContext
             {
                 avsubtitle_free(&subtitle);
             }
+        }
+    }
+
+    /// <summary>Gives the subtitles the decoder still holds at the end of the stream.</summary>
+    /// <returns>The subtitles; none for most formats.</returns>
+    public IEnumerable<Subtitle> Drain()
+    {
+        // An empty packet drains the decoder.
+        using Packet empty = new();
+        while (Decode(empty) is { } subtitle)
+        {
+            yield return subtitle;
         }
     }
 

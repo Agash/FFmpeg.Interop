@@ -26,8 +26,7 @@ public sealed class VulkanDmaBufImporterTests(TestContext context)
         using (source)
         {
             using Frame drm = new();
-            drm.PixelFormat = PixelFormat.DrmPrime;
-            source.MapTo(drm, HardwareMapAccess.Read);
+            source.MapTo(PixelFormat.DrmPrime, drm, HardwareMapAccess.Read);
             DrmPrimeImage image = TestSurfaces.SingleLayer(drm);
             Assert.Contains(image.Objects[0].Modifier, importer.SupportedModifiers);
             Assert.IsTrue(importer.Supports(image.Objects[0].Modifier));
@@ -41,7 +40,7 @@ public sealed class VulkanDmaBufImporterTests(TestContext context)
             importer.Acquire(imported);
             _ = Assert.ThrowsExactly<InvalidOperationException>(() => importer.Acquire(imported));
             using Frame copy = new();
-            pool.GetFrame(copy);
+            pool.RentTo(copy);
             imported.CopyTo(copy);
             importer.Release(imported);
 
@@ -68,8 +67,7 @@ public sealed class VulkanDmaBufImporterTests(TestContext context)
         using (source)
         {
             using Frame drm = new();
-            drm.PixelFormat = PixelFormat.DrmPrime;
-            source.MapTo(drm, HardwareMapAccess.Read);
+            source.MapTo(PixelFormat.DrmPrime, drm, HardwareMapAccess.Read);
             using Frame imported = new();
             importer.Import(TestSurfaces.SingleLayer(drm), 64, 48, imported);
 
@@ -93,7 +91,7 @@ public sealed class VulkanDmaBufImporterTests(TestContext context)
 
             importer.Acquire(imported, new DrmSyncPoint(timeline.Fd, 1));
             using Frame copy = new();
-            pool.GetFrame(copy);
+            pool.RentTo(copy);
             imported.CopyTo(copy);
             importer.Release(imported);
             Assert.AreSequenceEqual(pixels, TestSurfaces.Downloaded(copy));

@@ -31,8 +31,7 @@ public sealed class ColorTests
         TestNatives.Require();
         static byte ChromaRedAfterTheEdge(ChromaLocation location)
         {
-            using Frame source = new();
-            source.AllocateVideo(16, 2, PixelFormat.Rgb24);
+            using var source = Frame.CreateVideo(16, 2, PixelFormat.Rgb24);
             ImagePlane rgb = source.GetWritablePlane(0);
             for (int row = 0; row < 2; row++)
             {
@@ -88,8 +87,6 @@ public sealed class ColorTests
         );
         using var decoder = Decoder.Create(Codec.FindDecoder("libdav1d"));
         using Frame input = new();
-        using Packet packet = new();
-        using Frame output = new();
         Frame? decoded = null;
         for (int i = 0; i < 8; i++)
         {
@@ -104,18 +101,18 @@ public sealed class ColorTests
             }
 
             input.PresentationTimestamp = i;
-            foreach (Packet encoded in encoder.Encode(input, packet))
+            foreach (Packet encoded in encoder.Encode(input))
             {
-                foreach (Frame frame in decoder.Decode(encoded, output))
+                foreach (Frame frame in decoder.Decode(encoded))
                 {
                     decoded ??= frame.Clone();
                 }
             }
         }
 
-        foreach (Packet encoded in encoder.Encode(frame: null, packet))
+        foreach (Packet encoded in encoder.Drain())
         {
-            foreach (Frame frame in decoder.Decode(encoded, output))
+            foreach (Frame frame in decoder.Decode(encoded))
             {
                 decoded ??= frame.Clone();
             }

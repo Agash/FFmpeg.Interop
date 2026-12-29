@@ -50,7 +50,6 @@ try
         int stream = writer.AddStream(encoder);
         writer.WriteHeader();
         using Frame frame = new();
-        using Packet packet = new();
         for (int i = 0; i < Frames; i++)
         {
             frame.AllocateVideo(Width, Height, PixelFormat.Yuv420P);
@@ -64,13 +63,13 @@ try
             }
 
             frame.PresentationTimestamp = i;
-            foreach (Packet encoded in encoder.Encode(frame, packet))
+            foreach (Packet encoded in encoder.Encode(frame))
             {
                 writer.Write(encoded, stream);
             }
         }
 
-        foreach (Packet encoded in encoder.Encode(frame: null, packet))
+        foreach (Packet encoded in encoder.Drain())
         {
             writer.Write(encoded, stream);
         }
@@ -84,17 +83,15 @@ try
         MediaStream video = reader.FindBestStream(MediaType.Video)
             ?? throw new InvalidOperationException("No video stream.");
         using Decoder decoder = video.CreateDecoder();
-        using Packet packet = new();
-        using Frame frame = new();
-        while (reader.TryReadPacket(packet))
+        foreach (Packet packet in reader.ReadPackets())
         {
-            foreach (Frame _ in decoder.Decode(packet, frame))
+            foreach (Frame _ in decoder.Decode(packet))
             {
                 decoded++;
             }
         }
 
-        foreach (Frame _ in decoder.Decode(packet: null, frame))
+        foreach (Frame _ in decoder.Drain())
         {
             decoded++;
         }

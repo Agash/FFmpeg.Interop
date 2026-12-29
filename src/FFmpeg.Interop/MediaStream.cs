@@ -99,7 +99,7 @@ public sealed class MediaStream
     {
         get
         {
-            ReadOnlySpan<byte> matrix = GetSideData(AVPacketSideDataType.AV_PKT_DATA_DISPLAYMATRIX);
+            ReadOnlySpan<byte> matrix = GetSideData(PacketSideDataType.DisplayMatrix);
             if (matrix.IsEmpty)
             {
                 return 0;
@@ -121,18 +121,13 @@ public sealed class MediaStream
     public MasteringDisplay? MasteringDisplay
     {
         get =>
-            FFmpeg.Interop.MasteringDisplay.Read(
-                GetSideData(AVPacketSideDataType.AV_PKT_DATA_MASTERING_DISPLAY_METADATA)
-            );
+            FFmpeg.Interop.MasteringDisplay.Read(GetSideData(PacketSideDataType.MasteringDisplay));
     }
 
     /// <summary>How bright HDR video gets, when the container states it.</summary>
     public ContentLight? ContentLight
     {
-        get =>
-            FFmpeg.Interop.ContentLight.Read(
-                GetSideData(AVPacketSideDataType.AV_PKT_DATA_CONTENT_LIGHT_LEVEL)
-            );
+        get => FFmpeg.Interop.ContentLight.Read(GetSideData(PacketSideDataType.ContentLight));
     }
 
     /// <summary>The sample rate, for audio.</summary>
@@ -172,7 +167,7 @@ public sealed class MediaStream
     /// <summary>A piece of data the container holds beside the stream (<see cref="AVPacketSideData"/>).</summary>
     /// <param name="type">The kind of data.</param>
     /// <returns>The data, valid while the reader is open; empty when there is none.</returns>
-    public ReadOnlySpan<byte> GetSideData(AVPacketSideDataType type)
+    public ReadOnlySpan<byte> GetSideData(PacketSideDataType type)
     {
         AVCodecParameters* parameters = CodecParameters;
         unsafe
@@ -180,7 +175,7 @@ public sealed class MediaStream
             AVPacketSideData* found = LibAVCodec.av_packet_side_data_get(
                 parameters->coded_side_data,
                 parameters->nb_coded_side_data,
-                type
+                (AVPacketSideDataType)type
             );
             return found is null ? default : new(found->data, checked((int)found->size));
         }

@@ -24,8 +24,7 @@ public sealed class PacketParserTests(TestContext context)
             )
         )
         {
-            using Packet read = new();
-            while (reader.TryReadPacket(read, context.CancellationToken))
+            foreach (Packet read in reader.ReadPackets(context.CancellationToken))
             {
                 expected.Add((Hash(read), read.IsKeyFrame));
             }
@@ -33,27 +32,26 @@ public sealed class PacketParserTests(TestContext context)
 
         byte[] stream = await File.ReadAllBytesAsync(path, context.CancellationToken);
         using PacketParser parser = new(CodecId.H264);
-        using Packet packet = new();
         List<(string Hash, bool Key)> parsed = [];
         for (int offset = 0; offset < stream.Length; offset += piece)
         {
-            parser.Append(stream.AsSpan(offset, Math.Min(piece, stream.Length - offset)));
-            Drain();
-        }
-
-        parser.CompleteInput();
-        Drain();
-
-        Assert.HasCount(TestMedia.FrameCount, parsed);
-        Assert.AreSequenceEqual(expected, parsed);
-
-        void Drain()
-        {
-            while (parser.TryRead(packet))
+            foreach (
+                Packet packet in parser.Parse(
+                    stream.AsSpan(offset, Math.Min(piece, stream.Length - offset))
+                )
+            )
             {
                 parsed.Add((Hash(packet), packet.IsKeyFrame));
             }
         }
+
+        foreach (Packet packet in parser.Drain())
+        {
+            parsed.Add((Hash(packet), packet.IsKeyFrame));
+        }
+
+        Assert.HasCount(TestMedia.FrameCount, parsed);
+        Assert.AreSequenceEqual(expected, parsed);
     }
 
     [TestMethod]
@@ -69,8 +67,7 @@ public sealed class PacketParserTests(TestContext context)
             )
         )
         {
-            using Packet read = new();
-            while (reader.TryReadPacket(read, context.CancellationToken))
+            foreach (Packet read in reader.ReadPackets(context.CancellationToken))
             {
                 frames.Add(read.Data.ToArray());
             }

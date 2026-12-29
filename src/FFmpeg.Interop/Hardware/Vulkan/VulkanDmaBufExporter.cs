@@ -5,7 +5,7 @@ namespace FFmpeg.Interop;
 
 /// <summary>
 /// Shares the pictures of a Vulkan decoder (or any <see cref="PixelFormat.Vulkan"/> frames with exportable
-/// DRM-modifier images) as DMA-BUFs, as <see cref="HardwareFrameExtensions.MapTo(Frame, Frame, HardwareMapAccess)"/> to
+/// DRM-modifier images) as DMA-BUFs, as <see cref="HardwareFrameExtensions.MapTo(Frame, PixelFormat, Frame, HardwareMapAccess)"/> to
 /// <see cref="PixelFormat.DrmPrime"/> does, with one GPU submission a frame and no CPU waits.
 /// </summary>
 /// <remarks>
@@ -37,7 +37,7 @@ public sealed class VulkanDmaBufExporter : IDisposable
     /// <param name="destination">An empty frame, which receives the DRM PRIME frame.</param>
     /// <returns>
     /// False when this frame cannot be exported here (another tiling, an image owned by a queue family the
-    /// exporter does not submit on, or a picture still with the readers of an earlier export); <see cref="HardwareFrameExtensions.MapTo(Frame, Frame, HardwareMapAccess)"/> shares it then.
+    /// exporter does not submit on, or a picture still with the readers of an earlier export); <see cref="HardwareFrameExtensions.MapTo(Frame, PixelFormat, Frame, HardwareMapAccess)"/> shares it then.
     /// </returns>
     public bool Export(Frame source, Frame destination)
     {

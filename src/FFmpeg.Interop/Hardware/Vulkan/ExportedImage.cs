@@ -266,8 +266,7 @@ internal sealed class ExportedImage
     private void Describe(Frame source)
     {
         using Frame mapped = new();
-        mapped.PixelFormat = PixelFormat.DrmPrime;
-        source.MapTo(mapped, HardwareMapAccess.Read);
+        source.MapTo(PixelFormat.DrmPrime, mapped, HardwareMapAccess.Read);
 
         // SAFETY: a mapped DRM PRIME frame's data is its descriptor, which lives as long as the frame.
         ref readonly AVDRMFrameDescriptor found =

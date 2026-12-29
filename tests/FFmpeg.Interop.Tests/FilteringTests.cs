@@ -20,8 +20,7 @@ public sealed class FilteringTests
             [new VideoFilterInput(64, 32, PixelFormat.Yuv420P, new Rational(1, 30))],
             [PixelFormat.Nv12]
         );
-        using Frame input = new();
-        input.AllocateVideo(64, 32, PixelFormat.Yuv420P);
+        using var input = Frame.CreateVideo(64, 32, PixelFormat.Yuv420P);
         input.FillBlack();
         input.PresentationTimestamp = 7;
         using Frame output = new();
@@ -75,8 +74,7 @@ public sealed class FilteringTests
             [new AudioFilterInput(48000, SampleFormat.S16, ChannelLayout.Stereo)],
             [SampleFormat.Float]
         );
-        using Frame input = new();
-        input.AllocateAudio(960, SampleFormat.S16, ChannelLayout.Stereo, 48000);
+        using var input = Frame.CreateAudio(960, SampleFormat.S16, ChannelLayout.Stereo, 48000);
         input.PresentationTimestamp = 0;
         using Frame output = new();
         int samples = 0;
@@ -157,8 +155,7 @@ public sealed class FilteringTests
             [new VideoFilterOutput(), new AudioFilterOutput()]
         );
         using Frame picture = Filled(80);
-        using Frame sound = new();
-        sound.AllocateAudio(480, SampleFormat.S16, ChannelLayout.Mono, 48000);
+        using var sound = Frame.CreateAudio(480, SampleFormat.S16, ChannelLayout.Mono, 48000);
         using Frame output = new();
 
         graph.Send(picture, 0);
@@ -241,8 +238,7 @@ public sealed class FilteringTests
 
         short Loudest()
         {
-            using Frame input = new();
-            input.AllocateAudio(480, SampleFormat.S16, ChannelLayout.Mono, 48000);
+            using var input = Frame.CreateAudio(480, SampleFormat.S16, ChannelLayout.Mono, 48000);
             input.GetWritableSamples<short>().Fill(1000);
             using Frame output = new();
             graph.Send(input);
@@ -287,8 +283,7 @@ public sealed class FilteringTests
     public void AudioFifo_GivesFramesOfTheSizeAsked()
     {
         using AudioFifo fifo = new(SampleFormat.Float, ChannelLayout.Stereo, 48000);
-        using Frame input = new();
-        input.AllocateAudio(500, SampleFormat.Float, ChannelLayout.Stereo, 48000);
+        using var input = Frame.CreateAudio(500, SampleFormat.Float, ChannelLayout.Stereo, 48000);
         using Frame output = new();
 
         fifo.Write(input);
@@ -309,8 +304,7 @@ public sealed class FilteringTests
     public void AudioFifo_FrameInAnotherFormat_Throws()
     {
         using AudioFifo fifo = new(SampleFormat.Float, ChannelLayout.Stereo, 48000);
-        using Frame input = new();
-        input.AllocateAudio(10, SampleFormat.S16, ChannelLayout.Stereo, 48000);
+        using var input = Frame.CreateAudio(10, SampleFormat.S16, ChannelLayout.Stereo, 48000);
 
         _ = Assert.ThrowsExactly<ArgumentException>(() => fifo.Write(input));
     }

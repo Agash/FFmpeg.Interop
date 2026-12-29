@@ -8,13 +8,12 @@ namespace FFmpeg.Interop;
 /// HEVC, AV1, AAC and the like from a pipe, a socket or a capture card, in pieces of any size.
 /// </summary>
 /// <remarks>
-/// Append a piece, read packets until there are none, append the next. A frame ends where the next begins, so
-/// the last one comes after <see cref="CompleteInput"/>. Not thread-safe.
+/// A frame ends where the next begins, so the last one comes from <see cref="Drain"/>. Not thread-safe.
 /// </remarks>
 /// <example>
 /// <code>
-/// parser.Append(piece);
-/// while (parser.TryRead(packet)) { /* a whole frame */ }
+/// foreach (Packet packet in parser.Parse(piece)) { /* a whole frame */ }
+/// foreach (Packet packet in parser.Drain()) { /* the last one, at the end of the stream */ }
 /// </code>
 /// </example>
 public sealed class PacketParser : IDisposable
@@ -24,6 +23,8 @@ public sealed class PacketParser : IDisposable
     private readonly SafeParserHandle _parser;
     private readonly SafeCodecContextHandle _context;
     private readonly Rational? _timeBase;
+    private readonly Packet _packet = new();
+    private readonly Func<CancellationToken, bool> _next;
 
     // The piece being parsed, followed by the zero padding parsers read into.
     private byte[] _input = new byte[Packet.PaddingSize];
@@ -48,6 +49,7 @@ public sealed class PacketParser : IDisposable
 
         _parser = unsafe(SafeParserHandle.Own(parser));
         _timeBase = timeBase;
+        _next = _ => TryRead(_packet);
         try
         {
             _context = unsafe(SafeCodecContextHandle.Allocate(null));
@@ -74,7 +76,36 @@ public sealed class PacketParser : IDisposable
         }
     }
 
-    /// <summary>Gives the parser the next piece of the stream, copied.</summary>
+    /// <summary>Cuts the next piece of the stream, which is copied.</summary>
+    /// <param name="data">The bytes, from where the last piece ended.</param>
+    /// <param name="presentationTimestamp">The presentation timestamp of the first frame that starts in them.</param>
+    /// <param name="decodeTimestamp">The decode timestamp of that frame.</param>
+    /// <returns>
+    /// The frames that are whole now, for <see langword="foreach"/>, which is run to its end before the next piece. They share one
+    /// <see cref="Packet"/> of the parser's; <see cref="Packet.Clone"/> keeps one.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// The last piece is not read to its end, or the input is complete.
+    /// </exception>
+    public OutputSequence<Packet> Parse(
+        ReadOnlySpan<byte> data,
+        long? presentationTimestamp = null,
+        long? decodeTimestamp = null
+    )
+    {
+        Append(data, presentationTimestamp, decodeTimestamp);
+        return new(_packet, _next);
+    }
+
+    /// <summary>Ends the stream and gives its last frame.</summary>
+    /// <returns>The frame, as <see cref="Parse"/> gives it.</returns>
+    public OutputSequence<Packet> Drain()
+    {
+        CompleteInput();
+        return new(_packet, _next);
+    }
+
+    /// <summary>Gives the parser the next piece of the stream, copied, for <see cref="TryRead"/>.</summary>
     /// <param name="data">The bytes, from where the last piece ended.</param>
     /// <param name="presentationTimestamp">The presentation timestamp of the first frame that starts in them.</param>
     /// <param name="decodeTimestamp">The decode timestamp of that frame.</param>
@@ -183,6 +214,7 @@ public sealed class PacketParser : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
+        _packet.Dispose();
         _parser.Dispose();
         _context.Dispose();
     }

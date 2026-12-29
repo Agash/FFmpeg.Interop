@@ -130,7 +130,6 @@ public sealed class HardwareTests(TestContext context)
         Queue<Frame> kept = new();
         int decoded = 0;
         using Packet packet = new();
-        using Frame frame = new();
 
         void Keep(Frame picture)
         {
@@ -148,13 +147,13 @@ public sealed class HardwareTests(TestContext context)
         {
             while (reader.TryReadPacket(packet, context.CancellationToken))
             {
-                foreach (Frame picture in decoder.Decode(packet, frame))
+                foreach (Frame picture in decoder.Decode(packet))
                 {
                     Keep(picture);
                 }
             }
 
-            foreach (Frame picture in decoder.Decode(packet: null, frame))
+            foreach (Frame picture in decoder.Drain())
             {
                 Keep(picture);
             }
@@ -187,7 +186,6 @@ public sealed class HardwareTests(TestContext context)
                 options: new DecoderOptions { HardwareDevice = device }
             );
             using Packet packet = new();
-            using Frame frame = new();
             using Frame downloaded = new();
             using Frame planar = new();
             using Scaler scaler = new(
@@ -213,13 +211,13 @@ public sealed class HardwareTests(TestContext context)
 
             while (reader.TryReadPacket(packet, context.CancellationToken))
             {
-                foreach (Frame decoded in decoder.Decode(packet, frame))
+                foreach (Frame decoded in decoder.Decode(packet))
                 {
                     Collect(decoded);
                 }
             }
 
-            foreach (Frame decoded in decoder.Decode(packet: null, frame))
+            foreach (Frame decoded in decoder.Drain())
             {
                 Collect(decoded);
             }
@@ -258,12 +256,11 @@ public sealed class HardwareTests(TestContext context)
             64
         );
         using Frame surface = new();
-        pool.GetFrame(surface);
+        pool.RentTo(surface);
         Assert.IsTrue(surface.TryGetVaapiSurface(out _));
 
         using Frame drm = new();
-        drm.PixelFormat = PixelFormat.DrmPrime;
-        surface.MapTo(drm, HardwareMapAccess.Read);
+        surface.MapTo(PixelFormat.DrmPrime, drm, HardwareMapAccess.Read);
 
         Assert.IsTrue(drm.TryGetDrmFrame(out DrmFrameDescriptor descriptor));
         Assert.IsGreaterThanOrEqualTo(1, descriptor.ObjectCount);
@@ -336,8 +333,7 @@ public sealed class HardwareTests(TestContext context)
             Assert.AreEqual(Width, pool.Width);
             Assert.AreEqual(Height, pool.Height);
 
-            using Frame source = new();
-            source.AllocateVideo(Width, Height, PixelFormat.Nv12);
+            using var source = Frame.CreateVideo(Width, Height, PixelFormat.Nv12);
             byte[] pixels = new byte[source.GetImageSize()];
             new Random(1234).NextBytes(pixels);
             source.CopyImageFrom(pixels);

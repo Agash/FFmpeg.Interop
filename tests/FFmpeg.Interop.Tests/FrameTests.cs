@@ -11,9 +11,7 @@ public sealed class FrameTests
     [TestMethod]
     public void AllocateVideo_Yuv420P_ExposesThreePlanesWithSubsampledChroma()
     {
-        using Frame frame = new();
-
-        frame.AllocateVideo(33, 17, PixelFormat.Yuv420P);
+        using var frame = Frame.CreateVideo(33, 17, PixelFormat.Yuv420P);
 
         Assert.IsTrue(frame.HasData);
         Assert.IsTrue(frame.IsWritable);
@@ -34,8 +32,7 @@ public sealed class FrameTests
     [DataRow(ColorRange.Full, (byte)0)]
     public void FillBlack_Yuv420P_SetsBlackAtTheRangesLevel(ColorRange range, byte luma)
     {
-        using Frame frame = new();
-        frame.AllocateVideo(33, 17, PixelFormat.Yuv420P);
+        using var frame = Frame.CreateVideo(33, 17, PixelFormat.Yuv420P);
         frame.ColorRange = range;
 
         frame.FillBlack();
@@ -57,8 +54,7 @@ public sealed class FrameTests
     [TestMethod]
     public void FillBlack_OnSharedData_LeavesTheOtherReferenceAlone()
     {
-        using Frame original = new();
-        original.AllocateVideo(8, 8, PixelFormat.Rgb24);
+        using var original = Frame.CreateVideo(8, 8, PixelFormat.Rgb24);
         original.GetWritablePlane(0).GetRow(0).Fill(200);
         using Frame shared = new();
         shared.Reference(original);
@@ -80,14 +76,12 @@ public sealed class FrameTests
     [TestMethod]
     public void CopyTo_SystemMemory_CopiesThePictureAndProperties()
     {
-        using Frame source = new();
-        source.AllocateVideo(33, 17, PixelFormat.Yuv420P);
+        using var source = Frame.CreateVideo(33, 17, PixelFormat.Yuv420P);
         byte[] pixels = new byte[source.GetImageSize()];
         new Random(5).NextBytes(pixels);
         source.CopyImageFrom(pixels);
         source.PresentationTimestamp = 7;
-        using Frame copy = new();
-        copy.AllocateVideo(33, 17, PixelFormat.Yuv420P);
+        using var copy = Frame.CreateVideo(33, 17, PixelFormat.Yuv420P);
 
         source.CopyTo(copy);
 
@@ -100,12 +94,9 @@ public sealed class FrameTests
     [TestMethod]
     public void CopyTo_AnotherSizeOrFormat_Throws()
     {
-        using Frame source = new();
-        source.AllocateVideo(16, 16, PixelFormat.Yuv420P);
-        using Frame smaller = new();
-        smaller.AllocateVideo(8, 8, PixelFormat.Yuv420P);
-        using Frame rgb = new();
-        rgb.AllocateVideo(16, 16, PixelFormat.Rgb24);
+        using var source = Frame.CreateVideo(16, 16, PixelFormat.Yuv420P);
+        using var smaller = Frame.CreateVideo(8, 8, PixelFormat.Yuv420P);
+        using var rgb = Frame.CreateVideo(16, 16, PixelFormat.Rgb24);
 
         _ = Assert.ThrowsExactly<ArgumentException>(() => source.CopyTo(smaller));
         _ = Assert.ThrowsExactly<ArgumentException>(() => source.CopyTo(rgb));
@@ -116,8 +107,7 @@ public sealed class FrameTests
     [TestMethod]
     public void CopyImageFromAndTo_RoundTripsThePackedPicture()
     {
-        using Frame frame = new();
-        frame.AllocateVideo(16, 8, PixelFormat.Nv12);
+        using var frame = Frame.CreateVideo(16, 8, PixelFormat.Nv12);
         byte[] packed = new byte[frame.GetImageSize()];
         Random.Shared.NextBytes(packed);
 
@@ -136,8 +126,7 @@ public sealed class FrameTests
     [TestMethod]
     public void GetWritablePlane_OnSharedData_CopiesInsteadOfWritingThroughTheOtherReference()
     {
-        using Frame original = new();
-        original.AllocateVideo(8, 8, PixelFormat.Yuv420P);
+        using var original = Frame.CreateVideo(8, 8, PixelFormat.Yuv420P);
         original.GetWritablePlane(0).GetRow(0).Fill(10);
         using Frame shared = new();
         shared.Reference(original);
@@ -152,8 +141,7 @@ public sealed class FrameTests
     [TestMethod]
     public void ImagePlane_CopyToAndFrom_PacksRowsWithoutStridePadding()
     {
-        using Frame frame = new();
-        frame.AllocateVideo(5, 3, PixelFormat.Rgb24, alignment: 64);
+        using var frame = Frame.CreateVideo(5, 3, PixelFormat.Rgb24, alignment: 64);
         byte[] rows = [.. Enumerable.Range(0, 15 * 3).Select(i => (byte)i)];
 
         ImagePlane plane = frame.GetWritablePlane(0);
@@ -227,8 +215,7 @@ public sealed class FrameTests
     [TestMethod]
     public void MoveFromAndClone_TransferAndShareData()
     {
-        using Frame source = new();
-        source.AllocateVideo(4, 4, PixelFormat.Rgb24);
+        using var source = Frame.CreateVideo(4, 4, PixelFormat.Rgb24);
         source.PresentationTimestamp = 5;
         using Frame moved = new();
 
@@ -271,9 +258,12 @@ public sealed class FrameTests
     [TestMethod]
     public void AllocateAudio_Planar_ExposesOnePlanePerChannel()
     {
-        using Frame frame = new();
-
-        frame.AllocateAudio(480, SampleFormat.FloatPlanar, ChannelLayout.Stereo, 48000);
+        using var frame = Frame.CreateAudio(
+            480,
+            SampleFormat.FloatPlanar,
+            ChannelLayout.Stereo,
+            48000
+        );
         frame.GetWritableSamples<float>(1)[479] = 0.5f;
 
         Assert.AreEqual(480, frame.SampleCount);
@@ -310,9 +300,7 @@ public sealed class FrameTests
     [TestMethod]
     public void AllocateAudio_Interleaved_ExposesAllChannelsInOnePlane()
     {
-        using Frame frame = new();
-
-        frame.AllocateAudio(100, SampleFormat.S16, ChannelLayout.Default(6), 44100);
+        using var frame = Frame.CreateAudio(100, SampleFormat.S16, ChannelLayout.Default(6), 44100);
 
         Assert.HasCount(600, frame.GetSamples<short>());
         _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => frame.GetSamples<short>(1));
@@ -321,8 +309,7 @@ public sealed class FrameTests
     [TestMethod]
     public void VideoAccessors_OnAudioOrEmptyFrames_Throw()
     {
-        using Frame audio = new();
-        audio.AllocateAudio(10, SampleFormat.S16, ChannelLayout.Mono, 8000);
+        using var audio = Frame.CreateAudio(10, SampleFormat.S16, ChannelLayout.Mono, 8000);
         using Frame empty = new();
 
         _ = Assert.ThrowsExactly<InvalidOperationException>(() => audio.GetPlane(0));
@@ -356,8 +343,7 @@ public sealed class FrameTests
     [TestMethod]
     public void SurfaceAccessors_OnASoftwareFrame_ReturnFalse()
     {
-        using Frame frame = new();
-        frame.AllocateVideo(16, 16, PixelFormat.Nv12);
+        using var frame = Frame.CreateVideo(16, 16, PixelFormat.Nv12);
 
         Assert.IsFalse(frame.TryGetVulkanFrame(out _));
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10240))
@@ -386,13 +372,12 @@ public sealed class FrameTests
     [TestMethod]
     public void TransferTo_BetweenSoftwareFrames_FailsWithAnFFmpegError()
     {
-        using Frame source = new();
-        source.AllocateVideo(16, 16, PixelFormat.Nv12);
+        using var source = Frame.CreateVideo(16, 16, PixelFormat.Nv12);
         using Frame destination = new();
 
         _ = Assert.ThrowsExactly<FFmpegException>(() => source.TransferTo(destination));
         _ = Assert.ThrowsExactly<FFmpegException>(() =>
-            source.MapTo(destination, HardwareMapAccess.Read)
+            source.MapTo(PixelFormat.DrmPrime, destination, HardwareMapAccess.Read)
         );
     }
 
@@ -422,7 +407,7 @@ public sealed class FrameTests
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => frame.TransferTo(null!));
         // ! The missing argument is what the test is about.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
-            frame.MapTo(null!, HardwareMapAccess.Read)
+            frame.MapTo(PixelFormat.DrmPrime, null!, HardwareMapAccess.Read)
         );
     }
 }

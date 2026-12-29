@@ -26,8 +26,7 @@ public sealed class VideoToolboxSurfaceTests
             64,
             48
         );
-        using Frame source = new();
-        source.AllocateVideo(64, 48, PixelFormat.Nv12);
+        using var source = Frame.CreateVideo(64, 48, PixelFormat.Nv12);
         byte[] pixels = new byte[source.GetImageSize()];
         new Random(9).NextBytes(pixels);
         source.CopyImageFrom(pixels);
@@ -77,8 +76,7 @@ public sealed class VideoToolboxSurfaceTests
             64,
             48
         );
-        using Frame source = new();
-        source.AllocateVideo(64, 48, software);
+        using var source = Frame.CreateVideo(64, 48, software);
         byte[] pixels = new byte[source.GetImageSize()];
         new Random(11).NextBytes(pixels);
         source.CopyImageFrom(pixels);

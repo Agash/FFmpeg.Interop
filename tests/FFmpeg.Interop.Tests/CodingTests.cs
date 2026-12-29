@@ -200,7 +200,6 @@ public sealed class CodingTests(TestContext context)
             writer.WriteHeader(cancellationToken: context.CancellationToken);
 
             using Frame frame = new();
-            using Packet packet = new();
             int total = interleaved.Length / 2;
             for (int start = 0; start < total; start += encoder.FrameSize)
             {
@@ -220,13 +219,13 @@ public sealed class CodingTests(TestContext context)
                 }
 
                 frame.PresentationTimestamp = start;
-                foreach (Packet encoded in encoder.Encode(frame, packet))
+                foreach (Packet encoded in encoder.Encode(frame))
                 {
                     writer.Write(encoded, stream, context.CancellationToken);
                 }
             }
 
-            foreach (Packet encoded in encoder.Encode(frame: null, packet))
+            foreach (Packet encoded in encoder.Drain())
             {
                 writer.Write(encoded, stream, context.CancellationToken);
             }
@@ -383,24 +382,22 @@ public sealed class CodingTests(TestContext context)
         using var reader = MediaReader.Open(path);
         MediaStream stream = Checks.Required(reader.FindBestStream(MediaType.Video));
         using Decoder decoder = stream.CreateDecoder(Codec.FindDecoder(decoderName));
-        using Packet packet = new();
-        using Frame frame = new();
         List<string> md5s = [];
-        while (reader.TryReadPacket(packet))
+        foreach (Packet packet in reader.ReadPackets())
         {
             if (packet.StreamIndex != stream.Index)
             {
                 continue;
             }
 
-            foreach (Frame decoded in decoder.Decode(packet, frame))
+            foreach (Frame decoded in decoder.Decode(packet))
             {
                 Assert.AreEqual(expectedFormat, decoded.PixelFormat);
                 md5s.Add(FrameMd5.Of(decoded));
             }
         }
 
-        foreach (Frame decoded in decoder.Decode(packet: null, frame))
+        foreach (Frame decoded in decoder.Drain())
         {
             Assert.AreEqual(expectedFormat, decoded.PixelFormat);
             md5s.Add(FrameMd5.Of(decoded));
@@ -433,7 +430,6 @@ public sealed class CodingTests(TestContext context)
         writer.WriteHeader();
 
         int packets = 0;
-        using Packet packet = new();
         for (int i = 0; i < TestMedia.FrameCount; i++)
         {
             // The raw frames are handed to the encoder in place; the array stays pinned for as long as
@@ -445,7 +441,7 @@ public sealed class CodingTests(TestContext context)
                 PixelFormat.Yuv420P
             );
             frame.PresentationTimestamp = i;
-            foreach (Packet encoded in encoder.Encode(frame, packet))
+            foreach (Packet encoded in encoder.Encode(frame))
             {
                 Assert.AreEqual(encoder.TimeBase, encoded.TimeBase);
                 writer.Write(encoded, stream);
@@ -453,7 +449,7 @@ public sealed class CodingTests(TestContext context)
             }
         }
 
-        foreach (Packet encoded in encoder.Encode(frame: null, packet))
+        foreach (Packet encoded in encoder.Drain())
         {
             writer.Write(encoded, stream);
             packets++;
@@ -482,19 +478,17 @@ public sealed class CodingTests(TestContext context)
     private static int DecodeSampleCount(MediaReader reader, MediaStream stream)
     {
         using Decoder decoder = stream.CreateDecoder();
-        using Packet packet = new();
-        using Frame frame = new();
         int samples = 0;
-        while (reader.TryReadPacket(packet))
+        foreach (Packet packet in reader.ReadPackets())
         {
-            foreach (Frame decoded in decoder.Decode(packet, frame))
+            foreach (Frame decoded in decoder.Decode(packet))
             {
                 Assert.AreEqual(2, decoded.ChannelLayout.ChannelCount);
                 samples += decoded.SampleCount;
             }
         }
 
-        foreach (Frame decoded in decoder.Decode(packet: null, frame))
+        foreach (Frame decoded in decoder.Drain())
         {
             samples += decoded.SampleCount;
         }

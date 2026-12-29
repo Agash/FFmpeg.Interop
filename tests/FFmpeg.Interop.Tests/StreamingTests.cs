@@ -34,8 +34,6 @@ public sealed class StreamingTests(TestContext context)
         );
         using var decoder = Decoder.Create(Codec.FindDecoder(CodecId.H264));
         using Frame frame = new();
-        using Frame decoded = new();
-        using Packet packet = new();
         HashSet<long> keyFrames = [];
         Dictionary<long, PictureType> decodedTypes = [];
 
@@ -46,7 +44,7 @@ public sealed class StreamingTests(TestContext context)
                 _ = keyFrames.Add(Checks.Required(encoded.PresentationTimestamp));
             }
 
-            foreach (Frame picture in decoder.Decode(encoded, decoded))
+            foreach (Frame picture in decoder.Decode(encoded))
             {
                 decodedTypes[Checks.Required(picture.PresentationTimestamp)] = picture.PictureType;
             }
@@ -59,18 +57,18 @@ public sealed class StreamingTests(TestContext context)
             frame.GetWritablePlane(0).GetRow(i % 64).Fill(0xFF);
             frame.PresentationTimestamp = i;
             frame.PictureType = i is 5 or 9 ? PictureType.I : PictureType.None;
-            foreach (Packet encoded in encoder.Encode(frame, packet))
+            foreach (Packet encoded in encoder.Encode(frame))
             {
                 Received(encoded);
             }
         }
 
-        foreach (Packet encoded in encoder.Encode(frame: null, packet))
+        foreach (Packet encoded in encoder.Drain())
         {
             Received(encoded);
         }
 
-        foreach (Frame picture in decoder.Decode(packet: null, decoded))
+        foreach (Frame picture in decoder.Drain())
         {
             decodedTypes[Checks.Required(picture.PresentationTimestamp)] = picture.PictureType;
         }
@@ -184,12 +182,10 @@ public sealed class StreamingTests(TestContext context)
         );
         MediaStream video = Checks.Required(reader.FindBestStream(MediaType.Video));
         using Decoder decoder = video.CreateDecoder();
-        using Packet packet = new();
-        using Frame frame = new();
         int frames = 0;
-        while (reader.TryReadPacket(packet, context.CancellationToken))
+        foreach (Packet packet in reader.ReadPackets(context.CancellationToken))
         {
-            foreach (Frame decoded in decoder.Decode(packet, frame))
+            foreach (Frame decoded in decoder.Decode(packet))
             {
                 Assert.AreEqual(64, decoded.Width);
                 frames++;

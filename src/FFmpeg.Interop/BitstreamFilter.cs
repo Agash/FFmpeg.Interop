@@ -6,14 +6,23 @@ namespace FFmpeg.Interop;
 /// <summary>
 /// A bitstream filter (<see cref="AVBSFContext"/>): rewrites encoded packets without decoding them, such as
 /// <c>h264_mp4toannexb</c> turning MP4's length-prefixed H.264 into Annex B start codes for a raw or MPEG-TS
-/// output. Send packets, then receive what comes out, as with a codec.
+/// output.
 /// </summary>
 public sealed class BitstreamFilter : IDisposable
 {
+    private readonly SendReceiveLoop<Packet, Packet> _loop;
     private AVBSFContext* _context;
 
     /// <safety>The context is allocated, and this object becomes its owner.</safety>
-    private unsafe BitstreamFilter(AVBSFContext* context) => _context = context;
+    private unsafe BitstreamFilter(AVBSFContext* context)
+    {
+        _context = context;
+        _loop = new(
+            new(),
+            packet => unsafe(Send(packet is null ? null : packet.NativePointer)),
+            Receive
+        );
+    }
 
     /// <summary>The native context, owned by this instance and invalid after <see cref="Dispose"/>.</summary>
     public AVBSFContext* NativePointer
@@ -84,6 +93,22 @@ public sealed class BitstreamFilter : IDisposable
         }
     }
 
+    /// <summary>Filters a packet; the filter takes its data, leaving it empty.</summary>
+    /// <param name="packet">The packet, in the input's time base.</param>
+    /// <returns>
+    /// The packets that come out, in <see cref="OutputTimeBase"/>, for <see langword="foreach"/>. They share one
+    /// <see cref="Packet"/> of the filter's; <see cref="Packet.Clone"/> keeps one.
+    /// </returns>
+    public OutputSequence<Packet> Filter(Packet packet)
+    {
+        ArgumentNullException.ThrowIfNull(packet);
+        return _loop.Run(packet);
+    }
+
+    /// <summary>Ends the stream and gives the packets the filter still holds.</summary>
+    /// <returns>The packets, as <see cref="Filter"/> gives them.</returns>
+    public OutputSequence<Packet> Drain() => _loop.Run(null);
+
     /// <summary>Sends a packet; the filter takes its data, leaving it empty.</summary>
     /// <param name="packet">The packet, in the input's time base.</param>
     /// <returns>False when the filter takes nothing until its output is received.</returns>
@@ -98,6 +123,7 @@ public sealed class BitstreamFilter : IDisposable
     {
         unsafe
         {
+            // The end of the stream is never refused.
             _ = Send(null);
         }
     }
@@ -131,6 +157,7 @@ public sealed class BitstreamFilter : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
+        _loop.Dispose();
         AVBSFContext* context = _context;
         _context = null;
         if (context is not null)

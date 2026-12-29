@@ -34,14 +34,13 @@ public sealed class SubtitleTests(TestContext context)
         );
         MediaStream stream = Checks.Required(reader.FindBestStream(MediaType.Subtitle));
         using SubtitleDecoder decoder = stream.CreateSubtitleDecoder();
-        using Packet packet = new();
         List<Subtitle> subtitles = [];
-        while (reader.TryReadPacket(packet, context.CancellationToken))
+        foreach (Packet packet in reader.ReadPackets(context.CancellationToken))
         {
             subtitles.Add(Checks.Required(decoder.Decode(packet)));
         }
 
-        Assert.IsNull(decoder.Decode(packet: null), "nothing held back");
+        Assert.IsEmpty(decoder.Drain(), "nothing held back");
         Assert.HasCount(2, subtitles);
         Assert.AreEqual(TimeSpan.FromSeconds(1), subtitles[0].Start);
         Assert.AreEqual(TimeSpan.FromSeconds(2.5), subtitles[0].End);

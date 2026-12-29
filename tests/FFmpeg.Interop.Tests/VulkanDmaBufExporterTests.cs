@@ -78,7 +78,7 @@ public sealed class VulkanDmaBufExporterTests
         using Frame copy = new();
         importer.Import(TestSurfaces.SingleLayer(drm), 64, 48, imported);
         importer.Acquire(imported);
-        pool.GetFrame(copy);
+        pool.RentTo(copy);
         imported.CopyTo(copy);
         importer.Release(imported);
         return TestSurfaces.Downloaded(copy);

@@ -216,10 +216,9 @@ public sealed class HardwareEncodeTests(TestContext context)
                 HardwareFrames = pool,
             }
         );
-        using Packet packet = new();
 
         int packets = 0;
-        foreach (Packet _ in encoder.Encode(frame: null, packet))
+        foreach (Packet _ in encoder.Drain())
         {
             packets++;
         }

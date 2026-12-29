@@ -30,8 +30,7 @@ public sealed class D3D12SurfaceTests(TestContext context)
             64,
             48
         );
-        using Frame source = new();
-        source.AllocateVideo(64, 48, PixelFormat.Nv12);
+        using var source = Frame.CreateVideo(64, 48, PixelFormat.Nv12);
         byte[] pixels = new byte[source.GetImageSize()];
         new Random(7).NextBytes(pixels);
         source.CopyImageFrom(pixels);
@@ -196,8 +195,7 @@ public sealed class D3D12SurfaceTests(TestContext context)
             64,
             48
         );
-        using Frame source = new();
-        source.AllocateVideo(64, 48, PixelFormat.Nv12);
+        using var source = Frame.CreateVideo(64, 48, PixelFormat.Nv12);
         byte[] pixels = new byte[source.GetImageSize()];
         new Random(13).NextBytes(pixels);
         source.CopyImageFrom(pixels);
@@ -275,8 +273,7 @@ public sealed class D3D12SurfaceTests(TestContext context)
             64,
             48
         );
-        using Frame source = new();
-        source.AllocateVideo(64, 48, PixelFormat.Nv12);
+        using var source = Frame.CreateVideo(64, 48, PixelFormat.Nv12);
         byte[] pixels = new byte[source.GetImageSize()];
         new Random(17).NextBytes(pixels);
         source.CopyImageFrom(pixels);
@@ -344,8 +341,7 @@ public sealed class D3D12SurfaceTests(TestContext context)
             64,
             48
         );
-        using Frame source = new();
-        source.AllocateVideo(96, 64, PixelFormat.Nv12);
+        using var source = Frame.CreateVideo(96, 64, PixelFormat.Nv12);
         byte[] pixels = new byte[source.GetImageSize()];
         new Random(19).NextBytes(pixels);
         source.CopyImageFrom(pixels);
@@ -406,7 +402,7 @@ public sealed class D3D12SurfaceTests(TestContext context)
             48
         );
         using Frame rendered = new();
-        producer.GetFrame(rendered);
+        producer.RentTo(rendered);
         Assert.IsTrue(rendered.TryGetD3D12Texture(out D3D12Texture texture));
         using Frame wrapped = new();
 

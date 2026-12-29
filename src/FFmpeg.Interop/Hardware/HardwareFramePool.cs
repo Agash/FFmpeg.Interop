@@ -125,9 +125,26 @@ public sealed class HardwareFramePool : IDisposable
         return unsafe(new(SafeBufferHandle.Own(av_buffer_ref(context), "av_buffer_ref")));
     }
 
-    /// <summary>Fills <paramref name="frame"/> with a surface from the pool, replacing what it held.</summary>
+    /// <summary>Gives a new frame with a surface from the pool; disposing it returns the surface.</summary>
+    /// <returns>The frame.</returns>
+    public Frame Rent()
+    {
+        Frame frame = new();
+        try
+        {
+            RentTo(frame);
+            return frame;
+        }
+        catch
+        {
+            frame.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Gives an existing frame a surface from the pool, replacing what it held.</summary>
     /// <param name="frame">The frame.</param>
-    public void GetFrame(Frame frame)
+    public void RentTo(Frame frame)
     {
         ArgumentNullException.ThrowIfNull(frame);
         AVFrame* native = frame.NativePointer;
@@ -144,7 +161,7 @@ public sealed class HardwareFramePool : IDisposable
     public void Upload(Frame source, Frame destination)
     {
         ArgumentNullException.ThrowIfNull(source);
-        GetFrame(destination);
+        RentTo(destination);
         source.TransferTo(destination);
     }
 

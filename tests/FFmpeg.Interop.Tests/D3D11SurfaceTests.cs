@@ -73,10 +73,10 @@ public sealed class D3D11SurfaceTests(TestContext context)
                 96
             );
             using Frame application = new();
-            textures.GetFrame(application);
+            textures.RentTo(application);
             Assert.IsTrue(application.TryGetD3D11Texture(out D3D11Texture texture));
             using Frame big = new();
-            larger.GetFrame(big);
+            larger.RentTo(big);
             Assert.IsTrue(big.TryGetD3D11Texture(out D3D11Texture bigTexture));
             uint before = References(texture.Texture);
 
@@ -131,8 +131,7 @@ public sealed class D3D11SurfaceTests(TestContext context)
             64,
             48
         );
-        using Frame source = new();
-        source.AllocateVideo(64, 48, PixelFormat.Nv12);
+        using var source = Frame.CreateVideo(64, 48, PixelFormat.Nv12);
         byte[] pixels = new byte[source.GetImageSize()];
         new Random(11).NextBytes(pixels);
         source.CopyImageFrom(pixels);

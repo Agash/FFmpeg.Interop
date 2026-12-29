@@ -147,7 +147,7 @@ public sealed class Scaler : IDisposable
                     ? input->chroma_location
                     : frame->chroma_location
             );
-            _pictures.Allocate(destination, width, height, format);
+            _pictures.RentTo(destination, width, height, format);
             color.ApplyTo(frame);
             FFmpegError.ThrowIfError(sws_scale_frame(NativePointer, frame, input));
             destination.CopyPropertiesFrom(source);

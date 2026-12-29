@@ -110,8 +110,7 @@ internal static class TestSurfaces
     // A pool surface holding a random picture, and the picture's packed bytes.
     internal static (Frame Surface, byte[] Pixels) Uploaded(HardwareFramePool pool, int seed)
     {
-        using Frame picture = new();
-        picture.AllocateVideo(pool.Width, pool.Height, pool.SoftwareFormat);
+        using var picture = Frame.CreateVideo(pool.Width, pool.Height, pool.SoftwareFormat);
         byte[] pixels = new byte[picture.GetImageSize()];
         new Random(seed).NextBytes(pixels);
         picture.CopyImageFrom(pixels);

@@ -21,12 +21,32 @@ public sealed class FramePool : IDisposable
     private SafeBufferPoolHandle? _pool;
     private int _size;
 
-    /// <summary>Gives a frame a picture from the pool, releasing any it held.</summary>
+    /// <summary>Gives a new frame with a picture from the pool; disposing it returns the picture.</summary>
+    /// <param name="width">The width in pixels.</param>
+    /// <param name="height">The height in pixels.</param>
+    /// <param name="format">A system-memory pixel format.</param>
+    /// <returns>The frame.</returns>
+    public Frame Rent(int width, int height, PixelFormat format)
+    {
+        Frame frame = new();
+        try
+        {
+            RentTo(frame, width, height, format);
+            return frame;
+        }
+        catch
+        {
+            frame.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Gives an existing frame a picture from the pool, releasing any it held.</summary>
     /// <param name="frame">The frame.</param>
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
     /// <param name="format">A system-memory pixel format.</param>
-    public void Allocate(Frame frame, int width, int height, PixelFormat format)
+    public void RentTo(Frame frame, int width, int height, PixelFormat format)
     {
         ArgumentNullException.ThrowIfNull(frame);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);

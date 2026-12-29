@@ -20,8 +20,8 @@ public sealed record FilterGraphOptions
 
 /// <summary>
 /// A libavfilter graph from FFmpeg's filter syntax, between buffer sources and buffer sinks: scale, crop,
-/// overlay, deinterlace, tone-map, aresample, amix and the rest. Send frames to an input, then receive what
-/// comes out, as with a codec.
+/// overlay, deinterlace, tone-map, aresample, amix and the rest. <see cref="Filter"/> runs a graph of one input and
+/// one output; with several, send frames to each input and receive from each output.
 /// </summary>
 /// <remarks>
 /// One input is labelled <c>[in]</c>, several <c>[in0]</c>, <c>[in1]</c> and so on; one output <c>[out]</c>,
@@ -33,6 +33,7 @@ public sealed class FilterGraph : IDisposable
     // SAFETY: the graph owns its filters, so the sources and sinks are valid until it is freed.
     private readonly ImmutableArray<nint> _sources;
     private readonly ImmutableArray<nint> _sinks;
+    private readonly SendReceiveLoop<Frame, Frame> _loop;
     private AVFilterGraph* _graph;
 
     /// <safety>The graph is configured, the filters are its own, and this object becomes its owner.</safety>
@@ -45,6 +46,7 @@ public sealed class FilterGraph : IDisposable
         _graph = graph;
         _sources = sources;
         _sinks = sinks;
+        _loop = new(new(), TrySend, frame => Receive(frame));
     }
 
     /// <summary>The native graph, owned by this instance and invalid after <see cref="Dispose"/>.</summary>
@@ -138,6 +140,32 @@ public sealed class FilterGraph : IDisposable
     }
 
     /// <summary>
+    /// Filters a frame through a graph of one input and one output. The graph keeps its own reference, so the frame stays
+    /// the caller's.
+    /// </summary>
+    /// <param name="frame">The frame.</param>
+    /// <returns>
+    /// The frames that come out, with their <see cref="Frame.TimeBase"/> set, for <see langword="foreach"/>. They share one
+    /// <see cref="Frame"/> of the graph's; <see cref="Frame.Clone"/> keeps one.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">The graph has several inputs or outputs.</exception>
+    public OutputSequence<Frame> Filter(Frame frame)
+    {
+        ArgumentNullException.ThrowIfNull(frame);
+        ThrowIfNotSingle();
+        return _loop.Run(frame);
+    }
+
+    /// <summary>Ends the stream and gives the frames a graph of one input and one output still holds.</summary>
+    /// <returns>The frames, as <see cref="Filter"/> gives them.</returns>
+    /// <exception cref="InvalidOperationException">The graph has several inputs or outputs.</exception>
+    public OutputSequence<Frame> Drain()
+    {
+        ThrowIfNotSingle();
+        return _loop.Run(null);
+    }
+
+    /// <summary>
     /// Sends a frame to an input. The graph keeps its own reference, so the frame stays the caller's.
     /// </summary>
     /// <param name="frame">The frame.</param>
@@ -149,7 +177,7 @@ public sealed class FilterGraph : IDisposable
         {
             FFmpegError.ThrowIfError(
                 av_buffersrc_add_frame_flags(
-                    Filter(_sources, input),
+                    FilterAt(_sources, input),
                     frame.NativePointer,
                     AV_BUFFERSRC_FLAG_KEEP_REF
                 ),
@@ -165,7 +193,7 @@ public sealed class FilterGraph : IDisposable
         unsafe
         {
             FFmpegError.ThrowIfError(
-                av_buffersrc_add_frame_flags(Filter(_sources, input), null, 0),
+                av_buffersrc_add_frame_flags(FilterAt(_sources, input), null, 0),
                 "av_buffersrc_add_frame_flags"
             );
         }
@@ -181,7 +209,7 @@ public sealed class FilterGraph : IDisposable
     public CodecStatus Receive(Frame frame, int output = 0)
     {
         ArgumentNullException.ThrowIfNull(frame);
-        AVFilterContext* sink = Filter(_sinks, output);
+        AVFilterContext* sink = FilterAt(_sinks, output);
         AVFrame* native = frame.NativePointer;
         unsafe
         {
@@ -206,7 +234,7 @@ public sealed class FilterGraph : IDisposable
     /// <param name="output">The output, in label order.</param>
     /// <returns>The time base.</returns>
     public Rational GetOutputTimeBase(int output = 0) =>
-        unsafe(av_buffersink_get_time_base(Filter(_sinks, output)));
+        unsafe(av_buffersink_get_time_base(FilterAt(_sinks, output)));
 
     /// <summary>
     /// Changes a running filter, as <c>zmq</c> and <c>sendcmd</c> do: the volume, a text, a crop position.
@@ -252,6 +280,7 @@ public sealed class FilterGraph : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
+        _loop.Dispose();
         AVFilterGraph* graph = _graph;
         _graph = null;
         if (graph is not null)
@@ -263,7 +292,7 @@ public sealed class FilterGraph : IDisposable
         }
     }
 
-    private AVFilterContext* Filter(ImmutableArray<nint> filters, int index)
+    private AVFilterContext* FilterAt(ImmutableArray<nint> filters, int index)
     {
         ObjectDisposedException.ThrowIf(_graph is null, this);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(
@@ -272,5 +301,30 @@ public sealed class FilterGraph : IDisposable
             nameof(index)
         );
         return (AVFilterContext*)filters[index];
+    }
+
+    private void ThrowIfNotSingle()
+    {
+        if (InputCount != 1 || OutputCount != 1)
+        {
+            throw new InvalidOperationException(
+                "With several inputs or outputs, frames are sent to one and received from one."
+            );
+        }
+    }
+
+    // A graph takes every frame.
+    private bool TrySend(Frame? frame)
+    {
+        if (frame is null)
+        {
+            SendEndOfStream();
+        }
+        else
+        {
+            Send(frame);
+        }
+
+        return true;
     }
 }

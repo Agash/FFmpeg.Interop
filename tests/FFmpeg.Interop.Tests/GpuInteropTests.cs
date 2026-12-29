@@ -52,7 +52,7 @@ public sealed class GpuInteropTests
             32
         );
         using Frame surface = new();
-        pool.GetFrame(surface);
+        pool.RentTo(surface);
 
         Assert.IsTrue(surface.TryGetCudaPlane(0, out nint luma, out int pitch));
         Assert.IsTrue(surface.TryGetCudaPlane(1, out nint chroma, out _));
@@ -103,8 +103,7 @@ public sealed class GpuInteropTests
             64,
             48
         );
-        using Frame source = new();
-        source.AllocateVideo(64, 48, PixelFormat.Nv12);
+        using var source = Frame.CreateVideo(64, 48, PixelFormat.Nv12);
         byte[] pixels = new byte[source.GetImageSize()];
         new Random(5).NextBytes(pixels);
         source.CopyImageFrom(pixels);
@@ -112,8 +111,7 @@ public sealed class GpuInteropTests
         pool.Upload(source, producer);
 
         using Frame exported = new();
-        exported.PixelFormat = PixelFormat.DrmPrime;
-        producer.MapTo(exported, HardwareMapAccess.Read);
+        producer.MapTo(PixelFormat.DrmPrime, exported, HardwareMapAccess.Read);
         Assert.IsTrue(exported.TryGetDrmFrame(out DrmFrameDescriptor descriptor));
         // The descriptor view is a ref struct over FFmpeg's memory, so it is read with plain loops.
         List<DrmObject> objects = [];

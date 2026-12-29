@@ -217,18 +217,13 @@ public sealed class Frame : IDisposable
     public MasteringDisplay? MasteringDisplay
     {
         get =>
-            FFmpeg.Interop.MasteringDisplay.Read(
-                GetSideData(AVFrameSideDataType.AV_FRAME_DATA_MASTERING_DISPLAY_METADATA)
-            );
+            FFmpeg.Interop.MasteringDisplay.Read(GetSideData(FrameSideDataType.MasteringDisplay));
         set
         {
             AVFrame* frame = NativePointer;
             unsafe
             {
-                av_frame_remove_side_data(
-                    frame,
-                    AVFrameSideDataType.AV_FRAME_DATA_MASTERING_DISPLAY_METADATA
-                );
+                SetSideData(FrameSideDataType.MasteringDisplay, []);
                 if (value is null)
                 {
                     return;
@@ -250,19 +245,13 @@ public sealed class Frame : IDisposable
     /// <summary>How bright HDR video gets, when the frame states it.</summary>
     public ContentLight? ContentLight
     {
-        get =>
-            FFmpeg.Interop.ContentLight.Read(
-                GetSideData(AVFrameSideDataType.AV_FRAME_DATA_CONTENT_LIGHT_LEVEL)
-            );
+        get => FFmpeg.Interop.ContentLight.Read(GetSideData(FrameSideDataType.ContentLight));
         set
         {
             AVFrame* frame = NativePointer;
             unsafe
             {
-                av_frame_remove_side_data(
-                    frame,
-                    AVFrameSideDataType.AV_FRAME_DATA_CONTENT_LIGHT_LEVEL
-                );
+                SetSideData(FrameSideDataType.ContentLight, []);
                 if (value is not { } light)
                 {
                     return;
@@ -285,11 +274,14 @@ public sealed class Frame : IDisposable
     /// </summary>
     /// <param name="type">The kind of data.</param>
     /// <returns>The data, valid as long as the frame's own; empty when there is none.</returns>
-    public ReadOnlySpan<byte> GetSideData(AVFrameSideDataType type)
+    public ReadOnlySpan<byte> GetSideData(FrameSideDataType type)
     {
         unsafe
         {
-            AVFrameSideData* found = av_frame_get_side_data(NativePointer, type);
+            AVFrameSideData* found = av_frame_get_side_data(
+                NativePointer,
+                (AVFrameSideDataType)type
+            );
             return found is null ? default : new(found->data, checked((int)found->size));
         }
     }
@@ -297,18 +289,22 @@ public sealed class Frame : IDisposable
     /// <summary>Attaches a copy of a piece of data to the frame, replacing what it had of the kind.</summary>
     /// <param name="type">The kind of data.</param>
     /// <param name="data">The data, laid out as FFmpeg documents for the kind; empty removes it.</param>
-    public void SetSideData(AVFrameSideDataType type, ReadOnlySpan<byte> data)
+    public void SetSideData(FrameSideDataType type, ReadOnlySpan<byte> data)
     {
         AVFrame* frame = NativePointer;
         unsafe
         {
-            av_frame_remove_side_data(frame, type);
+            av_frame_remove_side_data(frame, (AVFrameSideDataType)type);
             if (data.IsEmpty)
             {
                 return;
             }
 
-            AVFrameSideData* added = av_frame_new_side_data(frame, type, (nuint)data.Length);
+            AVFrameSideData* added = av_frame_new_side_data(
+                frame,
+                (AVFrameSideDataType)type,
+                (nuint)data.Length
+            );
             if (added is null)
             {
                 FFmpegError.ThrowOutOfMemory("av_frame_new_side_data");
@@ -326,6 +322,53 @@ public sealed class Frame : IDisposable
 
     /// <summary>Whether the frame's data is in a hardware surface rather than system memory.</summary>
     public bool IsHardwareFrame => Native.hw_frames_ctx is not null;
+
+    /// <summary>Creates a frame with picture buffers, whose contents are undefined until written.</summary>
+    /// <param name="width">The width in pixels.</param>
+    /// <param name="height">The height in pixels.</param>
+    /// <param name="format">A system-memory pixel format.</param>
+    /// <param name="alignment">The row alignment in bytes, or 0 for the best for this CPU.</param>
+    /// <returns>The frame.</returns>
+    public static Frame CreateVideo(int width, int height, PixelFormat format, int alignment = 0)
+    {
+        Frame frame = new();
+        try
+        {
+            frame.AllocateVideo(width, height, format, alignment);
+            return frame;
+        }
+        catch
+        {
+            frame.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Creates a frame with sample buffers, whose contents are undefined until written.</summary>
+    /// <param name="sampleCount">The number of samples per channel.</param>
+    /// <param name="format">The sample format.</param>
+    /// <param name="layout">The channel layout.</param>
+    /// <param name="sampleRate">The sample rate.</param>
+    /// <returns>The frame.</returns>
+    public static Frame CreateAudio(
+        int sampleCount,
+        SampleFormat format,
+        ChannelLayout layout,
+        int sampleRate
+    )
+    {
+        Frame frame = new();
+        try
+        {
+            frame.AllocateAudio(sampleCount, format, layout, sampleRate);
+            return frame;
+        }
+        catch
+        {
+            frame.Dispose();
+            throw;
+        }
+    }
 
     /// <summary>
     /// Allocates new picture buffers, releasing any the frame held. Their contents are undefined until

@@ -38,8 +38,7 @@ internal sealed class DmaBufFeed : PoolFeed
         _produced.Add(surface);
         _surfaces.Upload(picture, surface);
         using Frame drm = new();
-        drm.PixelFormat = PixelFormat.DrmPrime;
-        surface.MapTo(drm, HardwareMapAccess.Read);
+        surface.MapTo(PixelFormat.DrmPrime, drm, HardwareMapAccess.Read);
         DrmPrimeImage image = TestSurfaces.SingleLayer(drm);
         Assert.IsTrue(
             _importer.Supports(image.Objects[0].Modifier),

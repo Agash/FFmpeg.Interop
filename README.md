@@ -44,30 +44,32 @@ MediaStream video =
     reader.FindBestStream(MediaType.Video)
     ?? throw new InvalidDataException("clip.mkv has no video.");
 using Decoder decoder = video.CreateDecoder();
-using Packet packet = new();
-using Frame frame = new();
 
-while (reader.TryReadPacket(packet))
+foreach (Packet packet in reader.ReadPackets())
 {
-    foreach (Frame decoded in decoder.Decode(packet, frame))
+    foreach (Frame frame in decoder.Decode(packet))
     {
-        Show(decoded);
+        Show(frame);
     }
 }
 
 // The decoder still holds the last pictures.
-foreach (Frame decoded in decoder.Decode(packet: null, frame))
+foreach (Frame frame in decoder.Drain())
 {
-    Show(decoded);
+    Show(frame);
 }
 
-static void Show(Frame decoded)
+static void Show(Frame frame)
 {
     // A row is a ReadOnlySpan<byte> into FFmpeg's buffer.
-    ReadOnlySpan<byte> firstRow = decoded.GetPlane(0).GetRow(0);
+    ReadOnlySpan<byte> firstRow = frame.GetPlane(0).GetRow(0);
     Console.WriteLine(firstRow[0]);
 }
 ```
+
+Every `foreach` gives its frames or packets in one object that is filled again and again, so a loop allocates
+nothing; `Clone` keeps one, sharing its data. `TrySend` and `Receive` are the calls underneath, for code that
+brings its own frames and packets.
 
 ## Remuxing and tags
 
@@ -81,8 +83,7 @@ int[] streams = [.. reader.Streams.Select(writer.AddStream)];
 writer.SetMetadata("title", "Remuxed");
 writer.WriteHeader();
 
-using Packet packet = new();
-while (reader.TryReadPacket(packet))
+foreach (Packet packet in reader.ReadPackets())
 {
     writer.Write(packet, streams[packet.StreamIndex]);
 }
@@ -95,7 +96,7 @@ writer.Complete();
 before a time, counted from the start of the input. `Chapters` and `Programs` list what the container has of them,
 and `MediaWriter.AddChapter` writes chapters. `BitstreamFilter` rewrites packets on the way (`h264_mp4toannexb` for
 a raw or MPEG-TS output), `AudioFifo` turns any frame sizes into the fixed size an encoder takes, and
-`PacketParser` cuts a raw stream, such as H.264 from a socket, into the packets a decoder takes.
+`PacketParser.Parse` cuts a raw stream, such as H.264 from a socket, into the packets a decoder takes.
 
 ## Subtitles
 
@@ -120,8 +121,7 @@ if (decoder.Decode(packet) is { } subtitle)
 
 ## Filtering
 
-`FilterGraph` runs FFmpeg's filter syntax between buffer sources and a buffer sink, converting into the
-formats the sink is given:
+`FilterGraph` runs FFmpeg's filter syntax and converts into the formats it is given:
 
 ```csharp
 using var graph = FilterGraph.Video(
@@ -130,17 +130,17 @@ using var graph = FilterGraph.Video(
     [PixelFormat.Nv12]
 );
 
-graph.Send(decoded);
-while (graph.Receive(scaled) == CodecStatus.Available)
+foreach (Frame scaled in graph.Filter(decoded))
 {
     // scaled is deinterlaced 1280x720 NV12, timed in its own TimeBase.
+    Console.WriteLine(scaled.PresentationTimestamp);
 }
 ```
 
-Several inputs are labelled `[in0]`, `[in1]` and so on, as in `[in0][in1]overlay=8:8`; `FilterGraph.Audio`
-does the same for `aresample`, `amix` and the other audio filters. `FilterGraph.Create` takes graphs of any shape,
-with several outputs (`[out0]`, `[out1]`) and with video and audio together, and `SendCommand` changes a running
-filter.
+Several inputs are labelled `[in0]`, `[in1]` and so on, as in `[in0][in1]overlay=8:8`; `Send` and `Receive` name the
+input and the output then. `FilterGraph.Audio` does the same for `aresample`, `amix` and the other audio filters.
+`FilterGraph.Create` takes graphs of any shape, with several outputs (`[out0]`, `[out1]`) and with video and audio
+together, and `SendCommand` changes a running filter.
 
 With a `HardwareDevice` a graph runs on the GPU, uploads and downloads included:
 

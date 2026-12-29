@@ -206,7 +206,6 @@ public sealed class HardwareDecodeTests(TestContext context)
                 )
         )
         using (Packet packet = new())
-        using (Frame frame = new())
         using (Frame downloaded = new())
         using (Frame planar = new())
         using (
@@ -241,8 +240,7 @@ public sealed class HardwareDecodeTests(TestContext context)
                     }
                     else
                     {
-                        drm.PixelFormat = PixelFormat.DrmPrime;
-                        decoded.MapTo(drm, HardwareMapAccess.Read);
+                        decoded.MapTo(PixelFormat.DrmPrime, drm, HardwareMapAccess.Read);
                     }
 
                     DrmPrimeImage image = TestSurfaces.SingleLayer(drm);
@@ -266,13 +264,13 @@ public sealed class HardwareDecodeTests(TestContext context)
 
             while (reader.TryReadPacket(packet, context.CancellationToken))
             {
-                foreach (Frame decoded in hardwareDecoder.Decode(packet, frame))
+                foreach (Frame decoded in hardwareDecoder.Decode(packet))
                 {
                     Collect(decoded);
                 }
             }
 
-            foreach (Frame decoded in hardwareDecoder.Decode(packet: null, frame))
+            foreach (Frame decoded in hardwareDecoder.Drain())
             {
                 Collect(decoded);
             }

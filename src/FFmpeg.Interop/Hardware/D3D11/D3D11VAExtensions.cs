@@ -204,7 +204,7 @@ public static class D3D11VAExtensions
             {
                 AVD3D11VADeviceContext* device = (AVD3D11VADeviceContext*)
                     pool.Context->device_ctx->hwctx;
-                pool.GetFrame(destination);
+                pool.RentTo(destination);
                 if (!destination.TryGetD3D11Texture(out D3D11Texture surface))
                 {
                     throw new InvalidOperationException(

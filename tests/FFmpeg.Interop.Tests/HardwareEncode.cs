@@ -117,7 +117,6 @@ internal static class HardwareEncode
                 GlobalHeader = writer.RequiresGlobalHeader,
             }
         );
-        using Packet packet = new();
         int stream = writer.AddStream(encoder);
         writer.WriteHeader(cancellationToken: cancellationToken);
         for (int i = 0; i < TestMedia.FrameCount; i++)
@@ -130,13 +129,13 @@ internal static class HardwareEncode
             );
             Frame fed = feed.Feed(picture);
             fed.PresentationTimestamp = i;
-            foreach (Packet encoded in encoder.Encode(fed, packet))
+            foreach (Packet encoded in encoder.Encode(fed))
             {
                 writer.Write(encoded, stream, cancellationToken);
             }
         }
 
-        foreach (Packet encoded in encoder.Encode(frame: null, packet))
+        foreach (Packet encoded in encoder.Drain())
         {
             writer.Write(encoded, stream, cancellationToken);
         }

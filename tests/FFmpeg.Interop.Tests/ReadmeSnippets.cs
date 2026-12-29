@@ -10,27 +10,25 @@ internal static class ReadmeSnippets
         MediaStream video = reader.FindBestStream(MediaType.Video)
             ?? throw new InvalidDataException("clip.mkv has no video.");
         using Decoder decoder = video.CreateDecoder();
-        using Packet packet = new();
-        using Frame frame = new();
 
-        while (reader.TryReadPacket(packet))
+        foreach (Packet packet in reader.ReadPackets())
         {
-            foreach (Frame decoded in decoder.Decode(packet, frame))
+            foreach (Frame frame in decoder.Decode(packet))
             {
-                Show(decoded);
+                Show(frame);
             }
         }
 
         // The decoder still holds the last pictures.
-        foreach (Frame decoded in decoder.Decode(packet: null, frame))
+        foreach (Frame frame in decoder.Drain())
         {
-            Show(decoded);
+            Show(frame);
         }
 
-        static void Show(Frame decoded)
+        static void Show(Frame frame)
         {
             // A row is a ReadOnlySpan<byte> into FFmpeg's buffer.
-            ReadOnlySpan<byte> firstRow = decoded.GetPlane(0).GetRow(0);
+            ReadOnlySpan<byte> firstRow = frame.GetPlane(0).GetRow(0);
             Console.WriteLine(firstRow[0]);
         }
     }
@@ -53,8 +51,7 @@ internal static class ReadmeSnippets
         writer.SetMetadata("title", "Remuxed");
         writer.WriteHeader();
 
-        using Packet packet = new();
-        while (reader.TryReadPacket(packet))
+        foreach (Packet packet in reader.ReadPackets())
         {
             writer.Write(packet, streams[packet.StreamIndex]);
         }
@@ -62,7 +59,7 @@ internal static class ReadmeSnippets
         writer.Complete();
     }
 
-    public static void Filtering(Frame decoded, Frame scaled)
+    public static void Filtering(Frame decoded)
     {
         using var graph = FilterGraph.Video(
             "yadif,scale=1280:720",
@@ -70,10 +67,10 @@ internal static class ReadmeSnippets
             [PixelFormat.Nv12]
         );
 
-        graph.Send(decoded);
-        while (graph.Receive(scaled) == CodecStatus.Available)
+        foreach (Frame scaled in graph.Filter(decoded))
         {
             // scaled is deinterlaced 1280x720 NV12, timed in its own TimeBase.
+            Console.WriteLine(scaled.PresentationTimestamp);
         }
     }
 

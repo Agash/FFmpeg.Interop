@@ -29,7 +29,7 @@ public sealed class VulkanFrameCopierTests
         using (source)
         {
             using Frame copy = new();
-            pool.GetFrame(copy);
+            pool.RentTo(copy);
             source.PresentationTimestamp = 42;
 
             source.CopyTo(copy);
@@ -67,7 +67,7 @@ public sealed class VulkanFrameCopierTests
         using (second)
         {
             using Frame copy = new();
-            pool.GetFrame(copy);
+            pool.RentTo(copy);
             second.PresentationTimestamp = 7;
 
             ulong a = copier.Copy(first, copy);
@@ -155,12 +155,11 @@ public sealed class VulkanFrameCopierTests
         using (source)
         {
             using Frame drm = new();
-            drm.PixelFormat = PixelFormat.DrmPrime;
-            source.MapTo(drm, HardwareMapAccess.Read);
+            source.MapTo(PixelFormat.DrmPrime, drm, HardwareMapAccess.Read);
             using Frame imported = new();
             importer.Import(TestSurfaces.SingleLayer(drm), 64, 48, imported);
             using Frame copy = new();
-            encoder.GetFrame(copy);
+            encoder.RentTo(copy);
 
             importer.Acquire(imported);
             ulong done = copier.Copy(imported, copy);
@@ -200,12 +199,11 @@ public sealed class VulkanFrameCopierTests
         using (source)
         {
             using Frame drm = new();
-            drm.PixelFormat = PixelFormat.DrmPrime;
-            source.MapTo(drm, HardwareMapAccess.Read);
+            source.MapTo(PixelFormat.DrmPrime, drm, HardwareMapAccess.Read);
             using Frame mapped = new();
             drm.MapTo(imports, mapped, HardwareMapAccess.Read);
             using Frame copy = new();
-            pool.GetFrame(copy);
+            pool.RentTo(copy);
 
             mapped.CopyTo(copy);
 
@@ -233,11 +231,10 @@ public sealed class VulkanFrameCopierTests
             96
         );
         using Frame from = new();
-        small.GetFrame(from);
+        small.RentTo(from);
         using Frame to = new();
-        large.GetFrame(to);
-        using Frame system = new();
-        system.AllocateVideo(64, 48, PixelFormat.Nv12);
+        large.RentTo(to);
+        using var system = Frame.CreateVideo(64, 48, PixelFormat.Nv12);
 
         _ = Assert.ThrowsExactly<ArgumentException>(() => from.CopyTo(to));
         _ = Assert.ThrowsExactly<NotSupportedException>(() => from.CopyTo(system));

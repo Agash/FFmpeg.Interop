@@ -84,7 +84,6 @@ public sealed class SurfaceViewTests
 
         if (OperatingSystem.IsLinux())
         {
-            frame.PixelFormat = PixelFormat.DrmPrime;
             Assert.IsFalse(frame.TryGetDrmFrame(out _));
         }
 
@@ -160,7 +159,6 @@ public sealed class SurfaceViewTests
             try
             {
                 native->data[0] = (byte*)&descriptor;
-                frame.PixelFormat = PixelFormat.DrmPrime;
 
                 // The descriptor view is plain data and is checked everywhere; reaching it from a frame is Linux only.
                 DrmFrameDescriptor view = new(&descriptor);

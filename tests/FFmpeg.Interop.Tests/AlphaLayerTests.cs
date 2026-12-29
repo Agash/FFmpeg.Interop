@@ -30,11 +30,10 @@ public sealed class AlphaLayerTests
         }
 
         using var decoder = Decoder.Create(Codec.FindDecoder(CodecId.Hevc));
-        using Frame decoded = new();
         Frame? last = null;
         foreach (Packet packet in packets)
         {
-            foreach (Frame frame in decoder.Decode(packet, decoded))
+            foreach (Frame frame in decoder.Decode(packet))
             {
                 last?.Dispose();
                 last = frame.Clone();
@@ -43,7 +42,7 @@ public sealed class AlphaLayerTests
             packet.Dispose();
         }
 
-        foreach (Frame frame in decoder.Decode(packet: null, decoded))
+        foreach (Frame frame in decoder.Drain())
         {
             last?.Dispose();
             last = frame.Clone();
@@ -84,7 +83,6 @@ public sealed class AlphaLayerTests
         );
         List<Packet> packets = [];
         using Frame frame = new();
-        using Packet packet = new();
         for (int i = 0; i < 6; i++)
         {
             frame.AllocateVideo(Width, Height, PixelFormat.Ayuv);
@@ -102,13 +100,13 @@ public sealed class AlphaLayerTests
             }
 
             frame.PresentationTimestamp = i;
-            foreach (Packet encoded in encoder.Encode(frame, packet))
+            foreach (Packet encoded in encoder.Encode(frame))
             {
                 packets.Add(encoded.Clone());
             }
         }
 
-        foreach (Packet encoded in encoder.Encode(frame: null, packet))
+        foreach (Packet encoded in encoder.Drain())
         {
             packets.Add(encoded.Clone());
         }

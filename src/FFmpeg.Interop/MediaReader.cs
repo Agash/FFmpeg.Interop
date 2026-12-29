@@ -11,6 +11,8 @@ public sealed class MediaReader : IDisposable
     private readonly SafeInputFormatHandle _handle;
     private readonly Interruption _interruption;
     private readonly StreamIO? _io;
+    private Packet? _packet;
+    private Func<CancellationToken, bool>? _next;
 
     private MediaReader(SafeInputFormatHandle handle, Interruption interruption, StreamIO? io)
     {
@@ -376,6 +378,18 @@ public sealed class MediaReader : IDisposable
         return index < 0 ? null : Streams[index];
     }
 
+    /// <summary>Reads the packets of every stream to the end of the input.</summary>
+    /// <param name="cancellationToken">Ends a read that blocks on a network input.</param>
+    /// <returns>
+    /// The packets, with their time base set to their stream's, for <see langword="foreach"/>. They share one <see cref="Packet"/>
+    /// of the reader's; <see cref="Packet.Clone"/> keeps one.
+    /// </returns>
+    public OutputSequence<Packet> ReadPackets(CancellationToken cancellationToken = default)
+    {
+        Packet packet = _packet ??= new();
+        return new(packet, _next ??= token => TryReadPacket(packet, token), cancellationToken);
+    }
+
     /// <summary>Reads the next packet of any stream.</summary>
     /// <param name="packet">The packet to fill, with its time base set to its stream's.</param>
     /// <param name="cancellationToken">Ends a read that blocks on a network input.</param>
@@ -451,6 +465,7 @@ public sealed class MediaReader : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
+        _packet?.Dispose();
         _handle.Dispose();
         _io?.Dispose();
         _interruption.Dispose();

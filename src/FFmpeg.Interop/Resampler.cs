@@ -106,11 +106,11 @@ public sealed class Resampler : IDisposable
 
     /// <summary>
     /// Converts interleaved samples. Both formats must be interleaved; planar audio goes through
-    /// <see cref="Convert(Frame?, Frame)"/>.
+    /// <see cref="Convert(Frame, Frame)"/>.
     /// </summary>
     /// <typeparam name="TIn">The input sample type, matching <see cref="InputFormat"/>.</typeparam>
     /// <typeparam name="TOut">The output sample type, matching <see cref="OutputFormat"/>.</typeparam>
-    /// <param name="input">The input, all channels interleaved; empty to drain the buffered samples.</param>
+    /// <param name="input">The input, all channels interleaved.</param>
     /// <param name="output">The output buffer.</param>
     /// <returns>The number of output samples written per channel.</returns>
     public int Convert<TIn, TOut>(ReadOnlySpan<TIn> input, Span<TOut> output)
@@ -121,6 +121,13 @@ public sealed class Resampler : IDisposable
         CheckInterleaved<TOut>(OutputFormat, nameof(output));
         int inputSamples = input.Length / InputChannels;
         int outputCapacity = output.Length / OutputChannels;
+
+        // Without input libswresample would end the stream.
+        if (inputSamples == 0)
+        {
+            return 0;
+        }
+
         unsafe
         {
             fixed (TIn* source = input)
@@ -129,28 +136,65 @@ public sealed class Resampler : IDisposable
                 byte* inPlane = (byte*)source;
                 byte* outPlane = (byte*)target;
                 return FFmpegError.ThrowIfError(
-                    swr_convert(
-                        NativePointer,
-                        &outPlane,
-                        outputCapacity,
-                        inputSamples == 0 ? null : &inPlane,
-                        inputSamples
-                    )
+                    swr_convert(NativePointer, &outPlane, outputCapacity, &inPlane, inputSamples)
+                );
+            }
+        }
+    }
+
+    /// <summary>Ends the stream and gives the interleaved samples still held back for the filter.</summary>
+    /// <typeparam name="TOut">The output sample type, matching <see cref="OutputFormat"/>.</typeparam>
+    /// <param name="output">The output buffer.</param>
+    /// <returns>The number of output samples written per channel; what did not fit comes with the next call.</returns>
+    public int Drain<TOut>(Span<TOut> output)
+        where TOut : unmanaged
+    {
+        CheckInterleaved<TOut>(OutputFormat, nameof(output));
+        unsafe
+        {
+            fixed (TOut* target = output)
+            {
+                byte* outPlane = (byte*)target;
+                return FFmpegError.ThrowIfError(
+                    swr_convert(NativePointer, &outPlane, output.Length / OutputChannels, null, 0)
                 );
             }
         }
     }
 
     /// <summary>
-    /// Converts a frame, or drains buffered samples when <paramref name="source"/> is null. The
-    /// destination's previous data is released; it receives new buffers in the output format, layout
+    /// Converts a frame. The destination's previous data is released; it receives new buffers in the output format, layout
     /// and rate, sized for what the conversion produces.
     /// </summary>
-    /// <param name="source">The input frame, or null to drain.</param>
+    /// <param name="source">The input frame.</param>
     /// <param name="destination">The output frame.</param>
-    public void Convert(Frame? source, Frame destination)
+    public void Convert(Frame source, Frame destination)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(destination);
+        unsafe
+        {
+            ConvertFrame(source.NativePointer, destination);
+        }
+    }
+
+    /// <summary>Ends the stream and gives the samples still held back for the filter.</summary>
+    /// <param name="destination">The output frame, which gets new buffers as <see cref="Convert(Frame, Frame)"/> gives it.</param>
+    public void Drain(Frame destination)
     {
         ArgumentNullException.ThrowIfNull(destination);
+        unsafe
+        {
+            ConvertFrame(null, destination);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void Dispose() => _handle.Dispose();
+
+    /// <safety>The source is null or valid.</safety>
+    private unsafe void ConvertFrame(AVFrame* source, Frame destination)
+    {
         AVFrame* output = destination.NativePointer;
         unsafe
         {
@@ -158,18 +202,9 @@ public sealed class Resampler : IDisposable
             output->format = (int)OutputFormat.Value;
             output->sample_rate = OutputRate;
             output->ch_layout = _outputLayout;
-            FFmpegError.ThrowIfError(
-                swr_convert_frame(
-                    NativePointer,
-                    output,
-                    source is null ? null : source.NativePointer
-                )
-            );
+            FFmpegError.ThrowIfError(swr_convert_frame(NativePointer, output, source));
         }
     }
-
-    /// <inheritdoc/>
-    public void Dispose() => _handle.Dispose();
 
     private static void CheckInterleaved<T>(SampleFormat format, string parameter)
         where T : unmanaged

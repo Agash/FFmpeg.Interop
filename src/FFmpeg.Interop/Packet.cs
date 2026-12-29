@@ -165,12 +165,12 @@ public sealed class Packet : IDisposable
     /// </summary>
     /// <param name="type">The kind of data.</param>
     /// <returns>The data, valid as long as the packet's own; empty when there is none.</returns>
-    public ReadOnlySpan<byte> GetSideData(AVPacketSideDataType type)
+    public ReadOnlySpan<byte> GetSideData(PacketSideDataType type)
     {
         nuint size = 0;
         unsafe
         {
-            byte* data = av_packet_get_side_data(NativePointer, type, &size);
+            byte* data = av_packet_get_side_data(NativePointer, (AVPacketSideDataType)type, &size);
             return data is null ? default : new(data, checked((int)size));
         }
     }
@@ -178,11 +178,15 @@ public sealed class Packet : IDisposable
     /// <summary>Attaches a copy of a piece of data to the packet, replacing what it had of the kind.</summary>
     /// <param name="type">The kind of data.</param>
     /// <param name="data">The data, laid out as FFmpeg documents for the kind.</param>
-    public void SetSideData(AVPacketSideDataType type, ReadOnlySpan<byte> data)
+    public void SetSideData(PacketSideDataType type, ReadOnlySpan<byte> data)
     {
         unsafe
         {
-            byte* added = av_packet_new_side_data(NativePointer, type, (nuint)data.Length);
+            byte* added = av_packet_new_side_data(
+                NativePointer,
+                (AVPacketSideDataType)type,
+                (nuint)data.Length
+            );
             if (added is null)
             {
                 FFmpegError.ThrowOutOfMemory("av_packet_new_side_data");

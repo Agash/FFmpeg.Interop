@@ -53,17 +53,15 @@ public sealed class CodecApiTests(TestContext context)
         Assert.AreSequenceEqual(extraData, decoder.ExtraData.ToArray());
 
         List<string> actual = [];
-        using Packet packet = new();
-        using Frame frame = new();
-        while (reader.TryReadPacket(packet, context.CancellationToken))
+        foreach (Packet packet in reader.ReadPackets(context.CancellationToken))
         {
-            foreach (Frame decoded in decoder.Decode(packet, frame))
+            foreach (Frame decoded in decoder.Decode(packet))
             {
                 actual.Add(FrameMd5.Of(decoded));
             }
         }
 
-        foreach (Frame decoded in decoder.Decode(packet: null, frame))
+        foreach (Frame decoded in decoder.Drain())
         {
             actual.Add(FrameMd5.Of(decoded));
         }
@@ -151,7 +149,7 @@ public sealed class CodecApiTests(TestContext context)
         using Packet packet = new();
 
         int packets = 0;
-        foreach (Packet _ in encoder.Encode(frame: null, packet))
+        foreach (Packet _ in encoder.Drain())
         {
             packets++;
         }
@@ -182,8 +180,7 @@ public sealed class CodecApiTests(TestContext context)
         Assert.AreEqual(new Rational(1, 30), encoder.TimeBase);
         Assert.AreEqual(0, encoder.FrameSize, "Video encoders take any frame.");
 
-        using Frame frame = new();
-        frame.AllocateVideo(64, 64, PixelFormat.Yuv420P);
+        using var frame = Frame.CreateVideo(64, 64, PixelFormat.Yuv420P);
         frame.FillBlack();
         using Packet packet = new();
         int packets = 0;

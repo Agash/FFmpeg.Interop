@@ -124,8 +124,15 @@ public sealed class Encoder : CodecContext
     private bool _fed;
     private bool _endedUnfed;
 
+    private readonly SendReceiveLoop<Frame, Packet> _loop;
+
     private Encoder(Codec codec)
-        : base(codec) { }
+        : base(codec) =>
+        _loop = new(
+            new(),
+            frame => unsafe(Send(frame is null ? null : frame.NativePointer)),
+            Receive
+        );
 
     /// <summary>
     /// The number of samples per channel every audio frame but the last must have, or 0 when the
@@ -351,11 +358,12 @@ public sealed class Encoder : CodecContext
     }
 
     /// <summary>Signals end of stream, so the encoder outputs the packets it still holds.</summary>
+    /// <exception cref="InvalidOperationException">Output waits to be received first.</exception>
     public void SendEndOfStream()
     {
-        unsafe
+        if (!unsafe(Send(null)))
         {
-            _ = Send(null);
+            throw new InvalidOperationException("Receive the packets that wait first.");
         }
     }
 
@@ -386,18 +394,25 @@ public sealed class Encoder : CodecContext
         }
     }
 
-    /// <summary>
-    /// Sends a frame and enumerates the packets that become available, reusing <paramref name="packet"/>
-    /// for each. Pass null at end of stream to drain the remaining packets.
-    /// </summary>
-    /// <param name="frame">The frame, or null for end of stream.</param>
-    /// <param name="packet">The packet each result is written into; valid until the next iteration.</param>
-    /// <returns>An allocation-free enumerable of the encoded packets.</returns>
-    public EncodeEnumerable Encode(Frame? frame, Packet packet)
+    /// <summary>Encodes a frame.</summary>
+    /// <param name="frame">The frame, with a timestamp in the encoder's <see cref="CodecContext.TimeBase"/>.</param>
+    /// <returns>
+    /// The packets that are complete now, for <see langword="foreach"/>: none, one or several, which may belong to earlier frames.
+    /// They share one <see cref="Packet"/> of the encoder's; <see cref="Packet.Clone"/> keeps one.
+    /// </returns>
+    public OutputSequence<Packet> Encode(Frame frame)
     {
-        ArgumentNullException.ThrowIfNull(packet);
-        return new(this, frame, packet);
+        ArgumentNullException.ThrowIfNull(frame);
+        return _loop.Run(frame);
     }
+
+    /// <summary>Ends the stream and gives the packets the encoder still holds.</summary>
+    /// <returns>The packets, as <see cref="Encode"/> gives them.</returns>
+    public OutputSequence<Packet> Drain() => _loop.Run(null);
+
+    private protected override void ResetOutput() => _loop.Reset();
+
+    private protected override void DisposeOutput() => _loop.Dispose();
 
     // Data of the whole stream, which the encoder reads when it is opened. The struct sizes are libavutil's to
     // say, so a caller asks for them.
@@ -514,59 +529,4 @@ public sealed class Encoder : CodecContext
     }
 
     private delegate void ConfigureContext(AVCodecContext* context);
-
-    /// <summary>The packets produced by one <see cref="Encode"/> call.</summary>
-    public ref struct EncodeEnumerable
-    {
-        private readonly Encoder _encoder;
-        private readonly Frame? _frame;
-        private readonly Packet _packet;
-        private bool _sent;
-
-        internal EncodeEnumerable(Encoder encoder, Frame? frame, Packet packet)
-        {
-            _encoder = encoder;
-            _frame = frame;
-            _packet = packet;
-        }
-
-        /// <summary>The current packet.</summary>
-        public readonly Packet Current => _packet;
-
-        /// <summary>Returns this instance; the enumerable is its own enumerator.</summary>
-        /// <returns>The enumerator.</returns>
-        public readonly EncodeEnumerable GetEnumerator() => this;
-
-        /// <summary>Advances to the next packet.</summary>
-        /// <returns>Whether a packet is available.</returns>
-        public bool MoveNext()
-        {
-            unsafe
-            {
-                while (true)
-                {
-                    if (!_sent)
-                    {
-                        _sent = _frame is null
-                            ? _encoder.Send(null)
-                            : _encoder.Send(_frame.NativePointer);
-                    }
-
-                    switch (_encoder.Receive(_packet))
-                    {
-                        case CodecStatus.Available:
-                            return true;
-                        case CodecStatus.EndOfStream:
-                            return false;
-                        case CodecStatus.NeedsInput when _sent:
-                            return false;
-                        default:
-                            throw new InvalidOperationException(
-                                "The encoder neither accepted input nor produced output."
-                            );
-                    }
-                }
-            }
-        }
-    }
 }

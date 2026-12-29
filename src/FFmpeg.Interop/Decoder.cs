@@ -11,7 +11,7 @@ public sealed record DecoderOptions
 {
     /// <summary>
     /// Decode on this device. The decoder outputs hardware frames in the device's format; use
-    /// <see cref="HardwareFrameExtensions.TransferTo"/> or <see cref="HardwareFrameExtensions.MapTo(Frame, Frame, HardwareMapAccess)"/> to get at the pixels.
+    /// <see cref="HardwareFrameExtensions.TransferTo"/> or <see cref="HardwareFrameExtensions.MapTo(Frame, PixelFormat, Frame, HardwareMapAccess)"/> to get at the pixels.
     /// </summary>
     public HardwareDevice? HardwareDevice { get; init; }
 
@@ -57,7 +57,7 @@ public sealed record DecoderOptions
 
     /// <summary>
     /// On a <see cref="HardwareDeviceType.Vulkan"/> device (Linux), DRM format modifiers to decode into,
-    /// on memory that can be exported, so <see cref="HardwareFrameExtensions.MapTo(Frame, Frame, HardwareMapAccess)"/> to
+    /// on memory that can be exported, so <see cref="HardwareFrameExtensions.MapTo(Frame, PixelFormat, Frame, HardwareMapAccess)"/> to
     /// <see cref="PixelFormat.DrmPrime"/> shares each picture as a DMA-BUF without a copy. The driver picks
     /// among those of them it can decode into, and a stream none of them suits fails to decode. Empty
     /// keeps FFmpeg's own surfaces, which stay on the device.
@@ -69,17 +69,23 @@ public sealed record DecoderOptions
 /// <example>
 /// <code>
 /// using Decoder decoder = Decoder.Create(Codec.FindDecoder(CodecId.Av1));
-/// using Frame frame = new();
-/// foreach (Frame decoded in decoder.Decode(packet, frame)) { /* use decoded */ }
-/// foreach (Frame decoded in decoder.Decode(null, frame)) { /* drain at end of stream */ }
+/// foreach (Frame frame in decoder.Decode(packet)) { /* use it before the next */ }
+/// foreach (Frame frame in decoder.Drain()) { /* at the end, what the decoder still holds */ }
 /// </code>
 /// </example>
 public sealed class Decoder : CodecContext
 {
     // SAFETY: the handle keeps the codec context for as long as the decoder is not disposed, and what FFmpeg
     // returns is read before the next call into it.
+    private readonly SendReceiveLoop<Packet, Frame> _loop;
+
     private Decoder(Codec codec)
-        : base(codec) { }
+        : base(codec) =>
+        _loop = new(
+            new(),
+            packet => unsafe(Send(packet is null ? null : packet.NativePointer)),
+            Receive
+        );
 
     /// <summary>Opens a decoder.</summary>
     /// <param name="codec">A decoder implementation.</param>
@@ -204,6 +210,7 @@ public sealed class Decoder : CodecContext
     {
         unsafe
         {
+            // The end of the stream is never refused.
             _ = Send(null);
         }
     }
@@ -220,18 +227,28 @@ public sealed class Decoder : CodecContext
         ));
     }
 
-    /// <summary>
-    /// Sends a packet and enumerates the frames that become available, reusing <paramref name="frame"/>
-    /// for each. Pass null at end of stream to drain the remaining frames.
-    /// </summary>
-    /// <param name="packet">The packet, or null for end of stream.</param>
-    /// <param name="frame">The frame each result is written into; valid until the next iteration.</param>
-    /// <returns>An allocation-free enumerable of the decoded frames.</returns>
-    public DecodeEnumerable Decode(Packet? packet, Frame frame)
+    /// <summary>Decodes a packet.</summary>
+    /// <param name="packet">The packet.</param>
+    /// <returns>
+    /// The frames that are complete now, for <see langword="foreach"/>: none, one or several, which may belong to earlier packets.
+    /// They share one <see cref="Frame"/> of the decoder's; <see cref="Frame.Clone"/> keeps one.
+    /// </returns>
+    public OutputSequence<Frame> Decode(Packet packet)
     {
-        ArgumentNullException.ThrowIfNull(frame);
-        return new(this, packet, frame);
+        ArgumentNullException.ThrowIfNull(packet);
+        return _loop.Run(packet);
     }
+
+    /// <summary>
+    /// Ends the stream and gives the frames the decoder still holds. <see cref="CodecContext.Flush"/> makes it ready for
+    /// another stream.
+    /// </summary>
+    /// <returns>The frames, as <see cref="Decode"/> gives them.</returns>
+    public OutputSequence<Frame> Drain() => _loop.Run(null);
+
+    private protected override void ResetOutput() => _loop.Reset();
+
+    private protected override void DisposeOutput() => _loop.Dispose();
 
     /// <safety>The packet is null or valid.</safety>
     private unsafe bool Send(AVPacket* packet)
@@ -399,63 +416,6 @@ public sealed class Decoder : CodecContext
 
             static int Align(int value, int alignment) =>
                 (value + alignment - 1) & ~(alignment - 1);
-        }
-    }
-
-    /// <summary>The frames produced by one <see cref="Decode"/> call.</summary>
-    public ref struct DecodeEnumerable
-    {
-        private readonly Decoder _decoder;
-        private readonly Packet? _packet;
-        private readonly Frame _frame;
-        private bool _sent;
-
-        internal DecodeEnumerable(Decoder decoder, Packet? packet, Frame frame)
-        {
-            _decoder = decoder;
-            _packet = packet;
-            _frame = frame;
-        }
-
-        /// <summary>The current frame.</summary>
-        public readonly Frame Current => _frame;
-
-        /// <summary>Returns this instance; the enumerable is its own enumerator.</summary>
-        /// <returns>The enumerator.</returns>
-        public readonly DecodeEnumerable GetEnumerator() => this;
-
-        /// <summary>Advances to the next frame.</summary>
-        /// <returns>Whether a frame is available.</returns>
-        public bool MoveNext()
-        {
-            unsafe
-            {
-                while (true)
-                {
-                    if (!_sent)
-                    {
-                        _sent = _packet is null
-                            ? _decoder.Send(null)
-                            : _decoder.Send(_packet.NativePointer);
-                    }
-
-                    switch (_decoder.Receive(_frame))
-                    {
-                        case CodecStatus.Available:
-                            return true;
-                        case CodecStatus.EndOfStream:
-                            return false;
-                        case CodecStatus.NeedsInput when _sent:
-                            return false;
-                        default:
-                            // The decoder refused the packet because output was pending, yet has none to
-                            // give: FFmpeg's send/receive contract rules this out.
-                            throw new InvalidOperationException(
-                                "The decoder neither accepted input nor produced output."
-                            );
-                    }
-                }
-            }
         }
     }
 }

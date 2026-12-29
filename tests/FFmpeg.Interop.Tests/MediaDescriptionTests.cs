@@ -97,9 +97,8 @@ public sealed class MediaDescriptionTests(TestContext context) : IDisposable
         video.IsIgnored = true;
         Assert.IsTrue(video.IsIgnored);
 
-        using Packet packet = new();
         int packets = 0;
-        while (reader.TryReadPacket(packet, context.CancellationToken))
+        foreach (Packet packet in reader.ReadPackets(context.CancellationToken))
         {
             // What was read to probe the streams is queued already.
             packets += packet.StreamIndex == video.Index ? 1 : 0;
@@ -146,9 +145,8 @@ public sealed class MediaDescriptionTests(TestContext context) : IDisposable
         Assert.HasCount(1, reader.Streams, "the sound is not there yet");
         MediaStream first = reader.Streams[0];
 
-        using Packet packet = new();
         HashSet<int> seen = [];
-        while (reader.TryReadPacket(packet, context.CancellationToken))
+        foreach (Packet packet in reader.ReadPackets(context.CancellationToken))
         {
             seen.Add(packet.StreamIndex);
             Assert.AreEqual(reader.Streams[packet.StreamIndex].TimeBase, packet.TimeBase);
@@ -212,17 +210,15 @@ public sealed class MediaDescriptionTests(TestContext context) : IDisposable
             );
             int stream = writer.AddStream(encoder);
             writer.WriteHeader(cancellationToken: context.CancellationToken);
-            using Frame frame = new();
-            frame.AllocateVideo(128, 128, PixelFormat.Yuv420P10);
+            using var frame = Frame.CreateVideo(128, 128, PixelFormat.Yuv420P10);
             frame.FillBlack();
             frame.PresentationTimestamp = 0;
-            using Packet packet = new();
-            foreach (Packet encoded in encoder.Encode(frame, packet))
+            foreach (Packet encoded in encoder.Encode(frame))
             {
                 writer.Write(encoded, stream, context.CancellationToken);
             }
 
-            foreach (Packet encoded in encoder.Encode(frame: null, packet))
+            foreach (Packet encoded in encoder.Drain())
             {
                 writer.Write(encoded, stream, context.CancellationToken);
             }
@@ -241,20 +237,26 @@ public sealed class MediaDescriptionTests(TestContext context) : IDisposable
 
         using Decoder decoder = video.CreateDecoder();
         using Packet read = new();
-        using Frame picture = new();
         Assert.IsTrue(reader.TryReadPacket(read, context.CancellationToken));
         int pictures = 0;
-        foreach (Packet? next in new[] { read, null })
+        foreach (Frame decoded in decoder.Decode(read))
         {
-            foreach (Frame decoded in decoder.Decode(next, picture))
-            {
-                AssertSame(display, decoded.MasteringDisplay);
-                Assert.AreEqual(light, decoded.ContentLight);
-                pictures++;
-            }
+            Check(decoded);
+        }
+
+        foreach (Frame decoded in decoder.Drain())
+        {
+            Check(decoded);
         }
 
         Assert.AreEqual(1, pictures);
+
+        void Check(Frame decoded)
+        {
+            AssertSame(display, decoded.MasteringDisplay);
+            Assert.AreEqual(light, decoded.ContentLight);
+            pictures++;
+        }
     }
 
     [TestMethod]
@@ -276,12 +278,15 @@ public sealed class MediaDescriptionTests(TestContext context) : IDisposable
             writer.AddChapter(new(TimeSpan.Zero, TimeSpan.FromSeconds(1), "Opening"));
             writer.AddChapter(new(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2.5), "Rest"));
             writer.WriteHeader(cancellationToken: context.CancellationToken);
-            using Frame silence = new();
-            silence.AllocateAudio(20000, SampleFormat.S16, ChannelLayout.Mono, 8000);
+            using var silence = Frame.CreateAudio(
+                20000,
+                SampleFormat.S16,
+                ChannelLayout.Mono,
+                8000
+            );
             silence.GetWritableSamples<short>().Clear();
             silence.PresentationTimestamp = 0;
-            using Packet packet = new();
-            foreach (Packet encoded in encoder.Encode(silence, packet))
+            foreach (Packet encoded in encoder.Encode(silence))
             {
                 writer.Write(encoded, stream, context.CancellationToken);
             }
@@ -332,22 +337,19 @@ public sealed class MediaDescriptionTests(TestContext context) : IDisposable
     public void SideData_OfFramesAndPackets_IsKeptUntilRemoved()
     {
         byte[] captions = [1, 2, 3, 4];
-        using Frame frame = new();
-        frame.AllocateVideo(16, 16, PixelFormat.Yuv420P);
-        frame.SetSideData(Native.AVFrameSideDataType.AV_FRAME_DATA_A53_CC, [9]);
-        frame.SetSideData(Native.AVFrameSideDataType.AV_FRAME_DATA_A53_CC, captions);
+        using var frame = Frame.CreateVideo(16, 16, PixelFormat.Yuv420P);
+        frame.SetSideData(FrameSideDataType.ClosedCaptions, [9]);
+        frame.SetSideData(FrameSideDataType.ClosedCaptions, captions);
         frame.IsInterlaced = true;
         frame.IsTopFieldFirst = true;
         using Frame copy = frame.Clone();
 
         Assert.IsTrue(
-            captions
-                .AsSpan()
-                .SequenceEqual(copy.GetSideData(Native.AVFrameSideDataType.AV_FRAME_DATA_A53_CC))
+            captions.AsSpan().SequenceEqual(copy.GetSideData(FrameSideDataType.ClosedCaptions))
         );
         Assert.IsTrue(copy.IsInterlaced && copy.IsTopFieldFirst);
-        frame.SetSideData(Native.AVFrameSideDataType.AV_FRAME_DATA_A53_CC, []);
-        Assert.IsTrue(frame.GetSideData(Native.AVFrameSideDataType.AV_FRAME_DATA_A53_CC).IsEmpty);
+        frame.SetSideData(FrameSideDataType.ClosedCaptions, []);
+        Assert.IsTrue(frame.GetSideData(FrameSideDataType.ClosedCaptions).IsEmpty);
         frame.ContentLight = new(1000, 400);
         Assert.AreEqual(new ContentLight(1000, 400), frame.ContentLight);
         frame.ContentLight = null;
@@ -363,12 +365,10 @@ public sealed class MediaDescriptionTests(TestContext context) : IDisposable
 
         using Packet packet = new();
         packet.CopyFrom([0]);
-        Assert.IsTrue(packet.GetSideData(Native.AVPacketSideDataType.AV_PKT_DATA_A53_CC).IsEmpty);
-        packet.SetSideData(Native.AVPacketSideDataType.AV_PKT_DATA_A53_CC, captions);
+        Assert.IsTrue(packet.GetSideData(PacketSideDataType.ClosedCaptions).IsEmpty);
+        packet.SetSideData(PacketSideDataType.ClosedCaptions, captions);
         Assert.IsTrue(
-            captions
-                .AsSpan()
-                .SequenceEqual(packet.GetSideData(Native.AVPacketSideDataType.AV_PKT_DATA_A53_CC))
+            captions.AsSpan().SequenceEqual(packet.GetSideData(PacketSideDataType.ClosedCaptions))
         );
     }
 

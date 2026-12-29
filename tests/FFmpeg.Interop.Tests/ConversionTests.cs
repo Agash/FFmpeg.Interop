@@ -95,8 +95,7 @@ public sealed class ConversionTests(TestContext context)
     {
         TestNatives.Require();
         using Scaler scaler = new();
-        using Frame source = new();
-        source.AllocateVideo(64, 64, PixelFormat.Yuv420P);
+        using var source = Frame.CreateVideo(64, 64, PixelFormat.Yuv420P);
         source.FillBlack();
         using Frame destination = new();
 
@@ -125,8 +124,7 @@ public sealed class ConversionTests(TestContext context)
     {
         TestNatives.Require();
         using Scaler scaler = new();
-        using Frame source = new();
-        source.AllocateVideo(64, 64, PixelFormat.Yuv420P);
+        using var source = Frame.CreateVideo(64, 64, PixelFormat.Yuv420P);
         source.ColorRange = ColorRange.Limited;
         source.FillBlack();
         source.ColorSpace = ColorSpace.Bt709;
@@ -241,14 +239,13 @@ public sealed class ConversionTests(TestContext context)
             SampleFormat.FloatPlanar,
             24000
         );
-        using Frame input = new();
-        input.AllocateAudio(960, SampleFormat.S16, ChannelLayout.Stereo, 48000);
+        using var input = Frame.CreateAudio(960, SampleFormat.S16, ChannelLayout.Stereo, 48000);
         input.GetWritableSamples<short>().Fill(16384);
         using Frame output = new();
 
         resampler.Convert(input, output);
         int produced = output.SampleCount;
-        resampler.Convert(source: null, output);
+        resampler.Drain(output);
         produced += output.SampleCount;
 
         Assert.AreEqual(SampleFormat.FloatPlanar, output.SampleFormat);

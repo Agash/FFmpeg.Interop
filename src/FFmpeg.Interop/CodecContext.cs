@@ -81,14 +81,23 @@ public abstract class CodecContext : IDisposable
         {
             avcodec_flush_buffers(NativePointer);
         }
+
+        ResetOutput();
     }
 
     /// <inheritdoc/>
     public void Dispose()
     {
+        DisposeOutput();
         _handle.Dispose();
         GC.SuppressFinalize(this);
     }
+
+    /// <summary>Forgets what an unfinished loop over the output left to do.</summary>
+    private protected virtual void ResetOutput() { }
+
+    /// <summary>Disposes what the codec gives its output in.</summary>
+    private protected virtual void DisposeOutput() { }
 
     // Gives the context state for its callbacks: native memory from NativeMemory, freed with the context.
     /// <safety>The state stays valid for as long as the context calls back.</safety>
