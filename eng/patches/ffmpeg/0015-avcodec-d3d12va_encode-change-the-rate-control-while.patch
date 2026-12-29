@@ -1,0 +1,228 @@
+From e1b7f0901b2ec7f8b54f1069f44d996943fc3f62 Mon Sep 17 00:00:00 2001
+From: Agash <Agash@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 13:42:12 +0100
+Subject: [PATCH 05/11] avcodec/d3d12va_encode: change the rate control while
+ encoding
+
+Implement avcodec_encode_reconfigure() for the rate options, where the
+driver reports RATE_CONTROL_RECONFIGURATION_AVAILABLE: the new
+configuration takes effect from the frame it is passed with, so neither
+a new encoder nor an IDR frame is needed.
+---
+ libavcodec/d3d12va_encode.c      | 50 ++++++++++++++++++++++++++++++++
+ libavcodec/d3d12va_encode.h      | 12 ++++++++
+ libavcodec/d3d12va_encode_av1.c  | 10 +++++--
+ libavcodec/d3d12va_encode_h264.c | 10 +++++--
+ libavcodec/d3d12va_encode_hevc.c | 10 +++++--
+ 5 files changed, 86 insertions(+), 6 deletions(-)
+
+diff --git a/libavcodec/d3d12va_encode.c b/libavcodec/d3d12va_encode.c
+index 19a6901..49d5b03 100644
+--- a/libavcodec/d3d12va_encode.c
++++ b/libavcodec/d3d12va_encode.c
+@@ -342,6 +342,10 @@ static int d3d12va_encode_issue(AVCodecContext *avctx,
+         seq_flags |= D3D12_VIDEO_ENCODER_SEQUENCE_CONTROL_FLAG_REQUEST_INTRA_REFRESH;
+     }
+ 
++    // A session's first frame carries its initial configuration without the flag.
++    if (ctx->rc_changed && base_pic->encode_order > 0)
++        seq_flags |= D3D12_VIDEO_ENCODER_SEQUENCE_CONTROL_FLAG_RATE_CONTROL_CHANGE;
++
+     D3D12_VIDEO_ENCODER_ENCODEFRAME_INPUT_ARGUMENTS input_args = {
+         .SequenceControlDesc = {
+             .Flags = seq_flags,
+@@ -672,6 +676,7 @@ static int d3d12va_encode_issue(AVCodecContext *avctx,
+     }
+ 
+     ID3D12CommandQueue_ExecuteCommandLists(ctx->command_queue, 1, (ID3D12CommandList **)&ctx->command_list);
++    ctx->rc_changed = 0;
+ 
+     hr = ID3D12CommandQueue_Signal(ctx->command_queue, pic->input_surface->sync_ctx.fence,
+                                    ++pic->input_surface->sync_ctx.fence_value);
+@@ -1961,3 +1966,48 @@ int ff_d3d12va_encode_close(AVCodecContext *avctx)
+ 
+     return 0;
+ }
++
++int ff_d3d12va_encode_reconf(AVCodecContext *avctx, AVDictionary **dict)
++{
++    D3D12VAEncodeContext *ctx = avctx->priv_data;
++    const D3D12_VIDEO_ENCODER_RATE_CONTROL old_rc = ctx->rc;
++    const int64_t old_bit_rate       = avctx->bit_rate;
++    const int64_t old_rc_max_rate    = avctx->rc_max_rate;
++    const int     old_rc_buffer_size = avctx->rc_buffer_size;
++    const int     old_occupancy      = avctx->rc_initial_buffer_occupancy;
++    D3D12_VIDEO_ENCODER_RATE_CONTROL new_rc;
++    int err;
++
++    if (!ctx->rc_reconf_supported || ctx->rc.Mode == D3D12_VIDEO_ENCODER_RATE_CONTROL_MODE_CQP)
++        return AVERROR(ENOSYS);
++
++    err = ff_encode_reconf_parse_dict(avctx, dict);
++    if (err < 0)
++        return err;
++
++    memset(&ctx->rc, 0, sizeof(ctx->rc));
++    err = d3d12va_encode_init_rate_control(avctx);
++    if (err >= 0 && ctx->rc.Mode != old_rc.Mode) {
++        av_log(avctx, AV_LOG_ERROR, "The new rate needs another RC mode, "
++               "which cannot change while encoding.\n");
++        err = AVERROR(EINVAL);
++    }
++
++    if (err < 0) {
++        d3d12va_encode_free_rc_params(avctx);
++        ctx->rc = old_rc;
++        avctx->bit_rate       = old_bit_rate;
++        avctx->rc_max_rate    = old_rc_max_rate;
++        avctx->rc_buffer_size = old_rc_buffer_size;
++        avctx->rc_initial_buffer_occupancy = old_occupancy;
++        return err;
++    }
++
++    new_rc  = ctx->rc;
++    ctx->rc = old_rc;
++    d3d12va_encode_free_rc_params(avctx);
++    ctx->rc = new_rc;
++    ctx->rc_changed = 1;
++
++    return 0;
++}
+diff --git a/libavcodec/d3d12va_encode.h b/libavcodec/d3d12va_encode.h
+index bfc5dd5..4fc3215 100644
+--- a/libavcodec/d3d12va_encode.h
++++ b/libavcodec/d3d12va_encode.h
+@@ -270,6 +270,16 @@ typedef struct D3D12VAEncodeContext {
+ 
+     D3D12_VIDEO_ENCODER_RATE_CONTROL rc;
+ 
++    /**
++     * Whether the driver takes a new rate control configuration while encoding.
++     */
++    int rc_reconf_supported;
++
++    /**
++     * Whether rc differs from what the previous frame was encoded with.
++     */
++    int rc_changed;
++
+     D3D12_VIDEO_ENCODER_SEQUENCE_GOP_STRUCTURE gop;
+ 
+     D3D12_VIDEO_ENCODER_LEVEL_SETTING level;
+@@ -380,6 +390,8 @@ int ff_d3d12va_encode_receive_packet(AVCodecContext *avctx, AVPacket *pkt);
+ int ff_d3d12va_encode_init(AVCodecContext *avctx);
+ int ff_d3d12va_encode_close(AVCodecContext *avctx);
+ 
++int ff_d3d12va_encode_reconf(AVCodecContext *avctx, AVDictionary **dict);
++
+ void ff_d3d12va_encode_check_encoder_feature_flags(void *log_ctx,
+                                                    D3D12_VIDEO_ENCODER_VALIDATION_FLAGS flags);
+ 
+diff --git a/libavcodec/d3d12va_encode_av1.c b/libavcodec/d3d12va_encode_av1.c
+index 0b89c02..9e7391a 100644
+--- a/libavcodec/d3d12va_encode_av1.c
++++ b/libavcodec/d3d12va_encode_av1.c
+@@ -786,6 +786,9 @@ static int d3d12va_encode_av1_init_sequence_params(AVCodecContext *avctx)
+         return AVERROR(EINVAL);
+     }
+ 
++    ctx->rc_reconf_supported =
++        !!(support.SupportFlags & D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RATE_CONTROL_RECONFIGURATION_AVAILABLE);
++
+     if (support.SupportFlags & D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RECONSTRUCTED_FRAMES_REQUIRE_TEXTURE_ARRAYS) {
+         ctx->is_texture_array = 1;
+         av_log(avctx, AV_LOG_DEBUG, "D3D12 video encode on this device uses texture array mode.\n");
+@@ -1577,7 +1580,9 @@ static const AVOption d3d12va_encode_av1_options[] = {
+ };
+ 
+ static const FFCodecDefault d3d12va_encode_av1_defaults[] = {
+-    { "b",              "0"   },
++    { "b", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "maxrate", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "bufsize", "0", AV_OPT_FLAG_RUNTIME_PARAM },
+     { "bf",             "2"   },
+     { "g",              "120" },
+     { "i_qfactor",      "1"   },
+@@ -1606,8 +1611,9 @@ const FFCodec ff_av1_d3d12va_encoder = {
+     .init           = &d3d12va_encode_av1_init,
+     FF_CODEC_RECEIVE_PACKET_CB(&ff_d3d12va_encode_receive_packet),
+     .close          = &d3d12va_encode_av1_close,
++    .reconf         = ff_d3d12va_encode_reconf,
+     .p.priv_class   = &d3d12va_encode_av1_class,
+-    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_HARDWARE |
++    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_ENCODER_RECONF | AV_CODEC_CAP_HARDWARE |
+                       AV_CODEC_CAP_DR1 | AV_CODEC_CAP_ENCODER_REORDERED_OPAQUE,
+     .caps_internal  = FF_CODEC_CAP_NOT_INIT_THREADSAFE |
+                       FF_CODEC_CAP_INIT_CLEANUP,
+diff --git a/libavcodec/d3d12va_encode_h264.c b/libavcodec/d3d12va_encode_h264.c
+index 55ed249..d89900d 100644
+--- a/libavcodec/d3d12va_encode_h264.c
++++ b/libavcodec/d3d12va_encode_h264.c
+@@ -209,6 +209,9 @@ static int d3d12va_encode_h264_init_sequence_params(AVCodecContext *avctx)
+         return AVERROR(EINVAL);
+     }
+ 
++    ctx->rc_reconf_supported =
++        !!(support.SupportFlags & D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RATE_CONTROL_RECONFIGURATION_AVAILABLE);
++
+     if (support.SupportFlags & D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RECONSTRUCTED_FRAMES_REQUIRE_TEXTURE_ARRAYS) {
+         ctx->is_texture_array = 1;
+         av_log(avctx, AV_LOG_DEBUG, "D3D12 video encode on this device uses texture array mode.\n");
+@@ -672,7 +675,9 @@ static const AVOption d3d12va_encode_h264_options[] = {
+ };
+ 
+ static const FFCodecDefault d3d12va_encode_h264_defaults[] = {
+-    { "b",              "0"   },
++    { "b", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "maxrate", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "bufsize", "0", AV_OPT_FLAG_RUNTIME_PARAM },
+     { "bf",             "2"   },
+     { "g",              "120" },
+     { "qmin",           "-1"  },
+@@ -696,8 +701,9 @@ const FFCodec ff_h264_d3d12va_encoder = {
+     .init           = &d3d12va_encode_h264_init,
+     FF_CODEC_RECEIVE_PACKET_CB(&ff_d3d12va_encode_receive_packet),
+     .close          = &d3d12va_encode_h264_close,
++    .reconf         = ff_d3d12va_encode_reconf,
+     .p.priv_class   = &d3d12va_encode_h264_class,
+-    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_HARDWARE |
++    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_ENCODER_RECONF | AV_CODEC_CAP_HARDWARE |
+                       AV_CODEC_CAP_DR1 | AV_CODEC_CAP_ENCODER_REORDERED_OPAQUE,
+     .caps_internal  = FF_CODEC_CAP_NOT_INIT_THREADSAFE |
+                       FF_CODEC_CAP_INIT_CLEANUP,
+diff --git a/libavcodec/d3d12va_encode_hevc.c b/libavcodec/d3d12va_encode_hevc.c
+index d2a862a..e468f78 100644
+--- a/libavcodec/d3d12va_encode_hevc.c
++++ b/libavcodec/d3d12va_encode_hevc.c
+@@ -280,6 +280,9 @@ static int d3d12va_encode_hevc_init_sequence_params(AVCodecContext *avctx)
+         return AVERROR(EINVAL);
+     }
+ 
++    ctx->rc_reconf_supported =
++        !!(support.SupportFlags & D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RATE_CONTROL_RECONFIGURATION_AVAILABLE);
++
+     if (support.SupportFlags & D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RECONSTRUCTED_FRAMES_REQUIRE_TEXTURE_ARRAYS) {
+         ctx->is_texture_array = 1;
+         av_log(avctx, AV_LOG_DEBUG, "D3D12 video encode on this device uses texture array mode.\n");
+@@ -800,7 +803,9 @@ static const AVOption d3d12va_encode_hevc_options[] = {
+ };
+ 
+ static const FFCodecDefault d3d12va_encode_hevc_defaults[] = {
+-    { "b",              "0"   },
++    { "b", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "maxrate", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "bufsize", "0", AV_OPT_FLAG_RUNTIME_PARAM },
+     { "bf",             "2"   },
+     { "g",              "120" },
+     { "i_qfactor",      "1"   },
+@@ -829,8 +834,9 @@ const FFCodec ff_hevc_d3d12va_encoder = {
+     .init           = &d3d12va_encode_hevc_init,
+     FF_CODEC_RECEIVE_PACKET_CB(&ff_d3d12va_encode_receive_packet),
+     .close          = &d3d12va_encode_hevc_close,
++    .reconf         = ff_d3d12va_encode_reconf,
+     .p.priv_class   = &d3d12va_encode_hevc_class,
+-    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_HARDWARE |
++    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_ENCODER_RECONF | AV_CODEC_CAP_HARDWARE |
+                       AV_CODEC_CAP_DR1 | AV_CODEC_CAP_ENCODER_REORDERED_OPAQUE,
+     .caps_internal  = FF_CODEC_CAP_NOT_INIT_THREADSAFE |
+                       FF_CODEC_CAP_INIT_CLEANUP,

@@ -74,7 +74,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $coverageDir = Join-Path $root 'artifacts/coverage'
 New-Item -ItemType Directory -Force $coverageDir | Out-Null
 $arguments = @(
-    'test', '--solution', 'FFmpeg.Interop.slnx', '--no-build', '-c', $Configuration, '--settings', 'tests.runsettings',
+    'test', '--solution', 'FFmpeg.Interop.slnx', '--no-build', '-c', $Configuration,
     '--coverage', '--coverage-settings', 'coverage.settings.xml', '--coverage-output-format', 'cobertura',
     '--coverage-output', 'machine.cobertura.xml'
 )

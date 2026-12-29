@@ -1,0 +1,152 @@
+From 4527a00d8a385e5cefe7a97a0fdcaa191b90a736 Mon Sep 17 00:00:00 2001
+From: Agash <Agash@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 13:42:12 +0100
+Subject: [PATCH 04/11] avcodec/nvenc: change the bitrate without an IDR frame
+
+Implement avcodec_encode_reconfigure() for the rate options, and no
+longer reset the encoder for a new rate: NvEncReconfigureEncoder()
+applies it to the running rate control.
+---
+ libavcodec/nvenc.c      | 17 ++++++++++++++---
+ libavcodec/nvenc.h      |  2 ++
+ libavcodec/nvenc_av1.c  |  7 +++++--
+ libavcodec/nvenc_h264.c |  7 +++++--
+ libavcodec/nvenc_hevc.c |  7 +++++--
+ 5 files changed, 31 insertions(+), 9 deletions(-)
+
+diff --git a/libavcodec/nvenc.c b/libavcodec/nvenc.c
+index 6e73314..2c48ff5 100644
+--- a/libavcodec/nvenc.c
++++ b/libavcodec/nvenc.c
+@@ -2901,9 +2901,9 @@ static void reconfig_encoder(AVCodecContext *avctx, const AVFrame *frame)
+         }
+ 
+         if (reconfig_bitrate) {
+-            params.resetEncoder = 1;
+-            params.forceIDR = 1;
+-
++            /* The rate control takes the new rate as it is. resetEncoder would discard
++             * its state and make the next picture an IDR, which a rate that follows the
++             * network cannot afford. */
+             needs_encode_config = 1;
+             needs_reconfig = 1;
+         }
+@@ -3237,3 +3237,14 @@ av_cold void ff_nvenc_encode_flush(AVCodecContext *avctx)
+     ctx->output_frame_num = 0;
+     ctx->initial_delay_time = 0;
+ }
++
++av_cold int ff_nvenc_encode_reconf(AVCodecContext *avctx, AVDictionary **dict)
++{
++    NvencContext *ctx = avctx->priv_data;
++
++    if (ctx->rc == NV_ENC_PARAMS_RC_CONSTQP || !ctx->support_dyn_bitrate)
++        return AVERROR(ENOSYS);
++
++    /* reconfig_encoder() applies the new values ahead of the next frame. */
++    return ff_encode_reconf_parse_dict(avctx, dict);
++}
+diff --git a/libavcodec/nvenc.h b/libavcodec/nvenc.h
+index acde2a4..6cbde11 100644
+--- a/libavcodec/nvenc.h
++++ b/libavcodec/nvenc.h
+@@ -286,6 +286,8 @@ int ff_nvenc_receive_packet(AVCodecContext *avctx, AVPacket *pkt);
+ 
+ void ff_nvenc_encode_flush(AVCodecContext *avctx);
+ 
++int ff_nvenc_encode_reconf(AVCodecContext *avctx, AVDictionary **dict);
++
+ extern const enum AVPixelFormat ff_nvenc_pix_fmts[];
+ extern const AVCodecHWConfigInternal *const ff_nvenc_hw_configs[];
+ 
+diff --git a/libavcodec/nvenc_av1.c b/libavcodec/nvenc_av1.c
+index b687260..962000c 100644
+--- a/libavcodec/nvenc_av1.c
++++ b/libavcodec/nvenc_av1.c
+@@ -194,7 +194,9 @@ static const AVOption options[] = {
+ };
+ 
+ static const FFCodecDefault defaults[] = {
+-    { "b", "2M" },
++    { "b", "2M", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "maxrate", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "bufsize", "0", AV_OPT_FLAG_RUNTIME_PARAM },
+     { "qmin", "-1" },
+     { "qmax", "-1" },
+     { "qdiff", "-1" },
+@@ -221,13 +223,14 @@ const FFCodec ff_av1_nvenc_encoder = {
+     .init           = ff_nvenc_encode_init,
+     FF_CODEC_RECEIVE_PACKET_CB(ff_nvenc_receive_packet),
+     .close          = ff_nvenc_encode_close,
++    .reconf         = ff_nvenc_encode_reconf,
+     .flush          = ff_nvenc_encode_flush,
+     .priv_data_size = sizeof(NvencContext),
+     .p.priv_class   = &av1_nvenc_class,
+     .defaults       = defaults,
+     CODEC_PIXFMTS_ARRAY(ff_nvenc_pix_fmts),
+     .color_ranges   = AVCOL_RANGE_MPEG | AVCOL_RANGE_JPEG,
+-    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_HARDWARE |
++    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_ENCODER_RECONF | AV_CODEC_CAP_HARDWARE |
+                       AV_CODEC_CAP_ENCODER_FLUSH | AV_CODEC_CAP_DR1 |
+                       AV_CODEC_CAP_ENCODER_REORDERED_OPAQUE,
+     .caps_internal  = FF_CODEC_CAP_NOT_INIT_THREADSAFE |
+diff --git a/libavcodec/nvenc_h264.c b/libavcodec/nvenc_h264.c
+index 103c9a9..1c3eb15 100644
+--- a/libavcodec/nvenc_h264.c
++++ b/libavcodec/nvenc_h264.c
+@@ -195,7 +195,9 @@ static const AVOption options[] = {
+ };
+ 
+ static const FFCodecDefault defaults[] = {
+-    { "b", "2M" },
++    { "b", "2M", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "maxrate", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "bufsize", "0", AV_OPT_FLAG_RUNTIME_PARAM },
+     { "qmin", "-1" },
+     { "qmax", "-1" },
+     { "qdiff", "-1" },
+@@ -222,11 +224,12 @@ const FFCodec ff_h264_nvenc_encoder = {
+     .init           = ff_nvenc_encode_init,
+     FF_CODEC_RECEIVE_PACKET_CB(ff_nvenc_receive_packet),
+     .close          = ff_nvenc_encode_close,
++    .reconf         = ff_nvenc_encode_reconf,
+     .flush          = ff_nvenc_encode_flush,
+     .priv_data_size = sizeof(NvencContext),
+     .p.priv_class   = &h264_nvenc_class,
+     .defaults       = defaults,
+-    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_HARDWARE |
++    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_ENCODER_RECONF | AV_CODEC_CAP_HARDWARE |
+                       AV_CODEC_CAP_ENCODER_FLUSH | AV_CODEC_CAP_DR1 |
+                       AV_CODEC_CAP_ENCODER_REORDERED_OPAQUE,
+     .caps_internal  = FF_CODEC_CAP_NOT_INIT_THREADSAFE |
+diff --git a/libavcodec/nvenc_hevc.c b/libavcodec/nvenc_hevc.c
+index 94ba34c..3d0b113 100644
+--- a/libavcodec/nvenc_hevc.c
++++ b/libavcodec/nvenc_hevc.c
+@@ -195,7 +195,9 @@ static const AVOption options[] = {
+ };
+ 
+ static const FFCodecDefault defaults[] = {
+-    { "b", "2M" },
++    { "b", "2M", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "maxrate", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "bufsize", "0", AV_OPT_FLAG_RUNTIME_PARAM },
+     { "qmin", "-1" },
+     { "qmax", "-1" },
+     { "qdiff", "-1" },
+@@ -222,13 +224,14 @@ const FFCodec ff_hevc_nvenc_encoder = {
+     .init           = ff_nvenc_encode_init,
+     FF_CODEC_RECEIVE_PACKET_CB(ff_nvenc_receive_packet),
+     .close          = ff_nvenc_encode_close,
++    .reconf         = ff_nvenc_encode_reconf,
+     .flush          = ff_nvenc_encode_flush,
+     .priv_data_size = sizeof(NvencContext),
+     .p.priv_class   = &hevc_nvenc_class,
+     .defaults       = defaults,
+     CODEC_PIXFMTS_ARRAY(ff_nvenc_pix_fmts),
+     .color_ranges   = AVCOL_RANGE_MPEG | AVCOL_RANGE_JPEG,
+-    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_HARDWARE |
++    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_ENCODER_RECONF | AV_CODEC_CAP_HARDWARE |
+                       AV_CODEC_CAP_ENCODER_FLUSH | AV_CODEC_CAP_DR1 |
+                       AV_CODEC_CAP_ENCODER_REORDERED_OPAQUE,
+     .caps_internal  = FF_CODEC_CAP_NOT_INIT_THREADSAFE |

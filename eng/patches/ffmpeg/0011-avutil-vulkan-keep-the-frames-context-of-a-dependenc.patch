@@ -1,0 +1,75 @@
+From 21f25ce1cc87d0141876d66daeaa07a14eb44539 Mon Sep 17 00:00:00 2001
+From: Marcos Ashton Iglesias <marcosashiglesias@gmail.com>
+Date: Thu, 8 Oct 2026 17:44:08 +0100
+Subject: [PATCH] avutil/vulkan: keep the frames context of a dependency frame
+ alive
+
+ff_vk_exec_add_dep_frame() only referenced the frame's buffer. Exec
+contexts keep their dependencies until their pool is next used or
+freed, so after a resolution change one could hold the last reference
+to a frame whose frames context was already freed, and the buffer pool
+then freed the frame through it. Decoding vp90-2-05-resize.ivf with
+-hwaccel vulkan -hwaccel_output_format vulkan crashed in
+vulkan_frame_free() when the decoder was closed.
+
+Reference the frames context too, except from the exec pools that
+hwcontext_vulkan keeps in the frames context itself, which would then
+never be freed.
+
+Signed-off-by: Marcos Ashton Iglesias <marcosashiglesias@gmail.com>
+---
+ libavutil/hwcontext_vulkan.c |  4 ++++
+ libavutil/vulkan.c           | 10 ++++++++++
+ libavutil/vulkan.h           |  3 +++
+ 3 files changed, 17 insertions(+)
+
+diff --git a/libavutil/hwcontext_vulkan.c b/libavutil/hwcontext_vulkan.c
+index 5c2bb410c935c..2d17b14972939 100644
+--- a/libavutil/hwcontext_vulkan.c
++++ b/libavutil/hwcontext_vulkan.c
+@@ -3420,6 +3420,10 @@ static int vulkan_frames_init(AVHWFramesContext *hwfc)
+     if (err)
+         return err;
+ 
++    fp->compute_exec.owner  = hwfc;
++    fp->upload_exec.owner   = hwfc;
++    fp->download_exec.owner = hwfc;
++
+     /* Test to see if allocation will fail */
+     err = create_frame(hwfc, &f, hwctx->tiling, hwctx->usage, hwctx->img_flags,
+                        hwctx->nb_layers, hwctx->create_pnext);
+diff --git a/libavutil/vulkan.c b/libavutil/vulkan.c
+index dc760df0ced46..a0ab594afcaf4 100644
+--- a/libavutil/vulkan.c
++++ b/libavutil/vulkan.c
+@@ -913,6 +913,16 @@ int ff_vk_exec_add_dep_frame(FFVulkanContext *s, FFVkExecContext *e, AVFrame *f,
+         if (!e->buf_deps[e->nb_buf_deps])
+             return AVERROR(ENOMEM);
+         e->nb_buf_deps++;
++
++        /* Freeing the frame needs its frames context, so hold that after it
++         * (deps are released in order), unless this pool belongs to it */
++        if (e->parent->owner != hwfc) {
++            av_assert1(e->nb_buf_deps < FF_VK_EXEC_MAX_BUF_DEPS);
++            e->buf_deps[e->nb_buf_deps] = av_buffer_ref(f->hw_frames_ctx);
++            if (!e->buf_deps[e->nb_buf_deps])
++                return AVERROR(ENOMEM);
++            e->nb_buf_deps++;
++        }
+     }
+ 
+     e->frame_deps[e->nb_frame_deps] = f;
+diff --git a/libavutil/vulkan.h b/libavutil/vulkan.h
+index 24d26e78e916e..7b3f380a620c7 100644
+--- a/libavutil/vulkan.h
++++ b/libavutil/vulkan.h
+@@ -287,6 +287,9 @@ typedef struct FFVkExecPool {
+     /* Registered shaders' data */
+     FFVulkanShaderData reg_shd[FF_VK_MAX_SHADERS];
+     int nb_reg_shd;
++
++    /* Frames context the pool belongs to, if any */
++    const AVHWFramesContext *owner;
+ } FFVkExecPool;
+ 
+ typedef struct FFVulkanContext {

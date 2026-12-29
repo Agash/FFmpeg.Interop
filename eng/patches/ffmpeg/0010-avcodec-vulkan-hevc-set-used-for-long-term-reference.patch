@@ -1,0 +1,28 @@
+From 089a43bc9dfdc39e9badda62c2466ebbda85dac2 Mon Sep 17 00:00:00 2001
+From: Marcos Ashton Iglesias <marcosashiglesias@gmail.com>
+Date: Thu, 8 Oct 2026 17:44:08 +0100
+Subject: [PATCH] avcodec/vulkan_hevc: set used_for_long_term_reference
+
+HEVC_FRAME_FLAG_LONG_REF is 4, which doesn't fit in the 1 bit field, so
+long-term references were always marked short-term. Together with the
+previous commit this fixes RPS_D_ericsson_5, RPS_D_ericsson_6,
+RPS_E_qualcomm_5 and LTRPSPS_A_Qualcomm_1 on NVIDIA.
+
+Signed-off-by: Marcos Ashton Iglesias <marcosashiglesias@gmail.com>
+---
+ libavcodec/vulkan_hevc.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/libavcodec/vulkan_hevc.c b/libavcodec/vulkan_hevc.c
+index e80193397f3c0..ad0b199fc3643 100644
+--- a/libavcodec/vulkan_hevc.c
++++ b/libavcodec/vulkan_hevc.c
+@@ -152,7 +152,7 @@ static int vk_hevc_fill_pict(AVCodecContext *avctx, HEVCFrame **ref_src,
+ 
+     *h265_ref = (StdVideoDecodeH265ReferenceInfo) {
+         .flags = (StdVideoDecodeH265ReferenceInfoFlags) {
+-            .used_for_long_term_reference = pic->flags & HEVC_FRAME_FLAG_LONG_REF,
++            .used_for_long_term_reference = !!(pic->flags & HEVC_FRAME_FLAG_LONG_REF),
+             .unused_for_reference = 0,
+         },
+         .PicOrderCntVal = pic->poc,

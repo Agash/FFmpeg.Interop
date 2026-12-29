@@ -1,0 +1,177 @@
+From aa49d5fbc1b84009e887f5bfb32fafe293f8fcde Mon Sep 17 00:00:00 2001
+From: Agash <Agash@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 13:42:13 +0100
+Subject: [PATCH 08/11] avcodec/amfenc: change the bitrate while encoding
+
+Implement avcodec_encode_reconfigure() for the rate options, which are
+dynamic properties in AMF.
+---
+ libavcodec/amfenc.c      | 54 ++++++++++++++++++++++++++++++++++++++++
+ libavcodec/amfenc.h      |  2 ++
+ libavcodec/amfenc_av1.c  |  7 ++++--
+ libavcodec/amfenc_h264.c |  7 ++++--
+ libavcodec/amfenc_hevc.c |  7 ++++--
+ 5 files changed, 71 insertions(+), 6 deletions(-)
+
+diff --git a/libavcodec/amfenc.c b/libavcodec/amfenc.c
+index 20bc22d..b483b6b 100644
+--- a/libavcodec/amfenc.c
++++ b/libavcodec/amfenc.c
+@@ -717,6 +717,60 @@ int ff_amf_receive_packet(AVCodecContext *avctx, AVPacket *avpkt)
+     return ret;
+ }
+ 
++av_cold int ff_amf_encode_reconf(AVCodecContext *avctx, AVDictionary **dict)
++{
++    AMFEncoderContext *ctx = avctx->priv_data;
++    const wchar_t *target, *peak, *buffer;
++    int64_t peak_rate;
++    int cqp, ret;
++    AMF_RESULT res;
++
++    switch (avctx->codec->id) {
++    case AV_CODEC_ID_H264:
++        target = AMF_VIDEO_ENCODER_TARGET_BITRATE;
++        peak   = AMF_VIDEO_ENCODER_PEAK_BITRATE;
++        buffer = AMF_VIDEO_ENCODER_VBV_BUFFER_SIZE;
++        cqp    = AMF_VIDEO_ENCODER_RATE_CONTROL_METHOD_CONSTANT_QP;
++        break;
++    case AV_CODEC_ID_HEVC:
++        target = AMF_VIDEO_ENCODER_HEVC_TARGET_BITRATE;
++        peak   = AMF_VIDEO_ENCODER_HEVC_PEAK_BITRATE;
++        buffer = AMF_VIDEO_ENCODER_HEVC_VBV_BUFFER_SIZE;
++        cqp    = AMF_VIDEO_ENCODER_HEVC_RATE_CONTROL_METHOD_CONSTANT_QP;
++        break;
++    case AV_CODEC_ID_AV1:
++        target = AMF_VIDEO_ENCODER_AV1_TARGET_BITRATE;
++        peak   = AMF_VIDEO_ENCODER_AV1_PEAK_BITRATE;
++        buffer = AMF_VIDEO_ENCODER_AV1_VBV_BUFFER_SIZE;
++        cqp    = AMF_VIDEO_ENCODER_AV1_RATE_CONTROL_METHOD_CONSTANT_QP;
++        break;
++    default:
++        return AVERROR(ENOSYS);
++    }
++
++    if (ctx->rate_control_mode == cqp)
++        return AVERROR(ENOSYS);
++
++    ret = ff_encode_reconf_parse_dict(avctx, dict);
++    if (ret < 0)
++        return ret;
++
++    // Dynamic properties: the encoder takes them with the next submitted surface.
++    AMF_ASSIGN_PROPERTY_INT64(res, ctx->encoder, target, avctx->bit_rate);
++    AMF_RETURN_IF_FALSE(ctx, res == AMF_OK, AVERROR_EXTERNAL, "Changing the target bitrate failed with error %d\n", res);
++
++    peak_rate = avctx->rc_max_rate ? avctx->rc_max_rate : avctx->bit_rate;
++    AMF_ASSIGN_PROPERTY_INT64(res, ctx->encoder, peak, peak_rate);
++    AMF_RETURN_IF_FALSE(ctx, res == AMF_OK, AVERROR_EXTERNAL, "Changing the peak bitrate failed with error %d\n", res);
++
++    if (avctx->rc_buffer_size) {
++        AMF_ASSIGN_PROPERTY_INT64(res, ctx->encoder, buffer, avctx->rc_buffer_size);
++        AMF_RETURN_IF_FALSE(ctx, res == AMF_OK, AVERROR_EXTERNAL, "Changing the VBV buffer size failed with error %d\n", res);
++    }
++
++    return 0;
++}
++
+ const AVCodecHWConfigInternal *const ff_amfenc_hw_configs[] = {
+ #if CONFIG_D3D11VA
+     HW_CONFIG_ENCODER_FRAMES(D3D11, D3D11VA),
+diff --git a/libavcodec/amfenc.h b/libavcodec/amfenc.h
+index 6a38020..53f6c83 100644
+--- a/libavcodec/amfenc.h
++++ b/libavcodec/amfenc.h
+@@ -154,6 +154,8 @@ int ff_amf_encode_init(AVCodecContext *avctx);
+ */
+ int ff_amf_encode_close(AVCodecContext *avctx);
+ 
++int ff_amf_encode_reconf(AVCodecContext *avctx, AVDictionary **dict);
++
+ /**
+ * Ecoding one frame - common function for all AMF encoders
+ */
+diff --git a/libavcodec/amfenc_av1.c b/libavcodec/amfenc_av1.c
+index a572d43..3f0a1e4 100644
+--- a/libavcodec/amfenc_av1.c
++++ b/libavcodec/amfenc_av1.c
+@@ -724,7 +724,9 @@ static av_cold int amf_encode_init_av1(AVCodecContext* avctx)
+ static const FFCodecDefault defaults[] = {
+     { "refs",       "-1"  },
+     { "aspect",     "0"   },
+-    { "b",          "0"   },
++    { "b", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "maxrate", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "bufsize", "0", AV_OPT_FLAG_RUNTIME_PARAM },
+     { "g",          "-1"  },
+     { "qmin",       "-1"  },
+     { "qmax",       "-1"  },
+@@ -746,10 +748,11 @@ const FFCodec ff_av1_amf_encoder = {
+     .init           = amf_encode_init_av1,
+     FF_CODEC_RECEIVE_PACKET_CB(ff_amf_receive_packet),
+     .close          = ff_amf_encode_close,
++    .reconf         = ff_amf_encode_reconf,
+     .priv_data_size = sizeof(AMFEncoderContext),
+     .p.priv_class     = &av1_amf_class,
+     .defaults       = defaults,
+-    .p.capabilities   = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_HARDWARE |
++    .p.capabilities   = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_ENCODER_RECONF | AV_CODEC_CAP_HARDWARE |
+                       AV_CODEC_CAP_DR1,
+     .caps_internal  = FF_CODEC_CAP_INIT_CLEANUP,
+     CODEC_PIXFMTS_ARRAY(ff_amf_pix_fmts),
+diff --git a/libavcodec/amfenc_h264.c b/libavcodec/amfenc_h264.c
+index 214fac6..cc1894b 100644
+--- a/libavcodec/amfenc_h264.c
++++ b/libavcodec/amfenc_h264.c
+@@ -635,7 +635,9 @@ static const FFCodecDefault defaults[] = {
+     { "aspect",     "0"   },
+     { "qmin",       "-1"  },
+     { "qmax",       "-1"  },
+-    { "b",          "0"   },
++    { "b", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "maxrate", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "bufsize", "0", AV_OPT_FLAG_RUNTIME_PARAM },
+     { "g",          "-1"  },
+     { "slices",     "1"   },
+     { "flags",      "+loop"},
+@@ -657,10 +659,11 @@ const FFCodec ff_h264_amf_encoder = {
+     .init           = amf_encode_init_h264,
+     FF_CODEC_RECEIVE_PACKET_CB(ff_amf_receive_packet),
+     .close          = ff_amf_encode_close,
++    .reconf         = ff_amf_encode_reconf,
+     .priv_data_size = sizeof(AMFEncoderContext),
+     .p.priv_class   = &h264_amf_class,
+     .defaults       = defaults,
+-    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_HARDWARE |
++    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_ENCODER_RECONF | AV_CODEC_CAP_HARDWARE |
+                       AV_CODEC_CAP_DR1,
+     .caps_internal  = FF_CODEC_CAP_NOT_INIT_THREADSAFE |
+                       FF_CODEC_CAP_INIT_CLEANUP,
+diff --git a/libavcodec/amfenc_hevc.c b/libavcodec/amfenc_hevc.c
+index 4e280fc..a30ec8f 100644
+--- a/libavcodec/amfenc_hevc.c
++++ b/libavcodec/amfenc_hevc.c
+@@ -561,7 +561,9 @@ static av_cold int amf_encode_init_hevc(AVCodecContext *avctx)
+ static const FFCodecDefault defaults[] = {
+     { "refs",       "-1"  },
+     { "aspect",     "0"   },
+-    { "b",          "0"   },
++    { "b", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "maxrate", "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "bufsize", "0", AV_OPT_FLAG_RUNTIME_PARAM },
+     { "g",          "-1"  },
+     { "slices",     "1"   },
+     { "qmin",       "-1"  },
+@@ -584,10 +586,11 @@ const FFCodec ff_hevc_amf_encoder = {
+     .init           = amf_encode_init_hevc,
+     FF_CODEC_RECEIVE_PACKET_CB(ff_amf_receive_packet),
+     .close          = ff_amf_encode_close,
++    .reconf         = ff_amf_encode_reconf,
+     .priv_data_size = sizeof(AMFEncoderContext),
+     .p.priv_class   = &hevc_amf_class,
+     .defaults       = defaults,
+-    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_HARDWARE |
++    .p.capabilities = AV_CODEC_CAP_DELAY | AV_CODEC_CAP_ENCODER_RECONF | AV_CODEC_CAP_HARDWARE |
+                       AV_CODEC_CAP_DR1,
+     .caps_internal  = FF_CODEC_CAP_NOT_INIT_THREADSAFE |
+                       FF_CODEC_CAP_INIT_CLEANUP,

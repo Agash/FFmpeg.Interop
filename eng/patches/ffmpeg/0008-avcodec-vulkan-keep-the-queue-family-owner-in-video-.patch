@@ -1,0 +1,130 @@
+From 0626785fdd1aab61d9102ca54413493b69479380 Mon Sep 17 00:00:00 2001
+From: lusoris <lusoris@proton.me>
+Date: Tue, 3 Nov 2026 10:48:16 +0100
+Subject: [PATCH] avcodec/vulkan: keep the queue family owner in video barriers
+
+The video decode output and reference barriers and the video encode
+source barrier copy the frame's tracked queue family into
+srcQueueFamilyIndex and pass VK_QUEUE_FAMILY_IGNORED as the destination.
+When the image queues collapse to a single family, hwcontext_vulkan
+creates the frames with VK_SHARING_MODE_EXCLUSIVE and tracks that family
+as their owner, so these barriers request a transfer to
+VK_QUEUE_FAMILY_IGNORED, which an exclusive image does not allow
+(VUID-VkImageMemoryBarrier2-image-09118), and
+ff_vk_exec_update_frame() then records VK_QUEUE_FAMILY_IGNORED as the
+owner.
+
+Move the rule that ff_vk_frame_barrier() already applies into
+ff_vk_barrier_dst_qf() and use it for these three barriers as well: a
+request for no particular family keeps a concrete owner. Frames tracked
+as VK_QUEUE_FAMILY_IGNORED, which covers frames allocated by FFmpeg with
+concurrent sharing, and frames owned by the external or foreign queue
+family get the same barriers as before. The other image fields of these
+barriers are unchanged.
+
+Signed-off-by: lusoris <lusoris@proton.me>
+---
+ libavcodec/vulkan_decode.c |  6 ++++--
+ libavcodec/vulkan_encode.c |  3 ++-
+ libavutil/vulkan.c         | 16 ++--------------
+ libavutil/vulkan.h         | 15 +++++++++++++++
+ 4 files changed, 23 insertions(+), 17 deletions(-)
+
+diff --git a/libavcodec/vulkan_decode.c b/libavcodec/vulkan_decode.c
+index 5e649e7dc5486..7cf3a4eeaad6b 100644
+--- a/libavcodec/vulkan_decode.c
++++ b/libavcodec/vulkan_decode.c
+@@ -539,7 +539,8 @@ int ff_vk_decode_frame(AVCodecContext *avctx,
+                      VK_IMAGE_LAYOUT_VIDEO_DECODE_DST_KHR :
+                      VK_IMAGE_LAYOUT_VIDEO_DECODE_DPB_KHR, /* Spec, 07252 utter madness */
+         .srcQueueFamilyIndex = vkf->queue_family[0],
+-        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
++        .dstQueueFamilyIndex = ff_vk_barrier_dst_qf(vkf->queue_family[0],
++                                                    VK_QUEUE_FAMILY_IGNORED),
+         .image = vkf->img[0],
+         .subresourceRange = (VkImageSubresourceRange) {
+             .aspectMask = vp->view.aspect,
+@@ -612,7 +613,8 @@ int ff_vk_decode_frame(AVCodecContext *avctx,
+                     .oldLayout = rvkf->layout[0],
+                     .newLayout = VK_IMAGE_LAYOUT_VIDEO_DECODE_DPB_KHR,
+                     .srcQueueFamilyIndex = rvkf->queue_family[0],
+-                    .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
++                    .dstQueueFamilyIndex = ff_vk_barrier_dst_qf(rvkf->queue_family[0],
++                                                                VK_QUEUE_FAMILY_IGNORED),
+                     .image = rvkf->img[0],
+                     .subresourceRange = (VkImageSubresourceRange) {
+                         .aspectMask = rvp->view.aspect_ref,
+diff --git a/libavcodec/vulkan_encode.c b/libavcodec/vulkan_encode.c
+index 53028a81165e9..38627c31a2c2d 100644
+--- a/libavcodec/vulkan_encode.c
++++ b/libavcodec/vulkan_encode.c
+@@ -384,7 +384,8 @@ static int vulkan_encode_issue(AVCodecContext *avctx,
+         .oldLayout = vkf->layout[0],
+         .newLayout = VK_IMAGE_LAYOUT_VIDEO_ENCODE_SRC_KHR,
+         .srcQueueFamilyIndex = vkf->queue_family[0],
+-        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
++        .dstQueueFamilyIndex = ff_vk_barrier_dst_qf(vkf->queue_family[0],
++                                                    VK_QUEUE_FAMILY_IGNORED),
+         .image = vkf->img[0],
+         .subresourceRange = (VkImageSubresourceRange) {
+             .aspectMask = vp->in.aspect,
+diff --git a/libavutil/vulkan.c b/libavutil/vulkan.c
+index d44d6a3b52820..dc760df0ced46 100644
+--- a/libavutil/vulkan.c
++++ b/libavutil/vulkan.c
+@@ -2245,7 +2245,7 @@ void ff_vk_frame_barrier(FFVulkanContext *s, FFVkExecContext *e,
+                          uint32_t              new_qf)
+ {
+     int found = -1;
+-    uint32_t src_qf, dst_qf = new_qf;
++    uint32_t src_qf, dst_qf;
+     AVVkFrame *vkf = (AVVkFrame *)pic->data[0];
+     const int nb_images = ff_vk_count_images(vkf);
+     for (int i = 0; i < e->nb_frame_deps; i++)
+@@ -2256,19 +2256,7 @@ void ff_vk_frame_barrier(FFVulkanContext *s, FFVkExecContext *e,
+         }
+ 
+     src_qf = found >= 0 ? e->queue_family_dst[found] : vkf->queue_family[0];
+-
+-    /* Unequal queue family indices define a queue family ownership transfer,
+-     * and an exclusive image can only be transferred to a queue family that
+-     * exists (or to the external or foreign one), never to
+-     * VK_QUEUE_FAMILY_IGNORED (VUID-VkImageMemoryBarrier2-image-09118).
+-     * Frames on a device with a single queue family are tracked as owned by
+-     * that family, so a caller that asks for no particular family keeps the
+-     * current owner: equal indices mean no transfer. */
+-    if (new_qf == VK_QUEUE_FAMILY_IGNORED &&
+-        src_qf != VK_QUEUE_FAMILY_IGNORED &&
+-        src_qf != VK_QUEUE_FAMILY_EXTERNAL &&
+-        src_qf != VK_QUEUE_FAMILY_FOREIGN_EXT)
+-        dst_qf = src_qf;
++    dst_qf = ff_vk_barrier_dst_qf(src_qf, new_qf);
+ 
+     /* Earlier submissions are ordered by the frame's semaphore, which makes
+      * their writes available and visible, so only accesses recorded in this
+diff --git a/libavutil/vulkan.h b/libavutil/vulkan.h
+index 1b92e6a4b2e0e..24d26e78e916e 100644
+--- a/libavutil/vulkan.h
++++ b/libavutil/vulkan.h
+@@ -363,6 +363,21 @@ static inline int ff_vk_count_images(AVVkFrame *f)
+     return cnt;
+ }
+ 
++/**
++ * If new_qf is VK_QUEUE_FAMILY_IGNORED and src_qf is a local queue family,
++ * return src_qf to keep the current owner. Otherwise return new_qf.
++ */
++static inline uint32_t ff_vk_barrier_dst_qf(uint32_t src_qf, uint32_t new_qf)
++{
++    if (new_qf == VK_QUEUE_FAMILY_IGNORED &&
++        src_qf != VK_QUEUE_FAMILY_IGNORED &&
++        src_qf != VK_QUEUE_FAMILY_EXTERNAL &&
++        src_qf != VK_QUEUE_FAMILY_FOREIGN_EXT)
++        return src_qf;
++
++    return new_qf;
++}
++
+ static inline const void *ff_vk_find_struct(const void *chain, VkStructureType stype)
+ {
+     const VkBaseInStructure *in = chain;

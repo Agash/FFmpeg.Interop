@@ -1,0 +1,72 @@
+From bef117dd0cc6a86233dbb3f9191bb44ded6f37f1 Mon Sep 17 00:00:00 2001
+From: Agash <Agash@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 13:42:13 +0100
+Subject: [PATCH 10/11] avcodec/libopenh264enc: change the bitrate while
+ encoding
+
+Implement avcodec_encode_reconfigure() for the bitrate and its maximum.
+---
+ libavcodec/libopenh264enc.c | 38 +++++++++++++++++++++++++++++++++++--
+ 1 file changed, 36 insertions(+), 2 deletions(-)
+
+diff --git a/libavcodec/libopenh264enc.c b/libavcodec/libopenh264enc.c
+index 6f6f264..1f5cde9 100644
+--- a/libavcodec/libopenh264enc.c
++++ b/libavcodec/libopenh264enc.c
+@@ -415,8 +415,40 @@ static int svc_encode_frame(AVCodecContext *avctx, AVPacket *avpkt,
+     return 0;
+ }
+ 
++static av_cold int svc_encode_reconf(AVCodecContext *avctx, AVDictionary **dict)
++{
++    SVCContext *s = avctx->priv_data;
++    const int64_t old_bit_rate = avctx->bit_rate;
++    SBitrateInfo target = { SPATIAL_LAYER_ALL };
++    /* Set for all layers, the maximum does not reach the one it is checked on */
++    SBitrateInfo max    = { SPATIAL_LAYER_0 };
++    int ret;
++
++    if (s->rc_mode == RC_OFF_MODE)
++        return AVERROR(ENOSYS);
++
++    ret = ff_encode_reconf_parse_dict(avctx, dict);
++    if (ret < 0)
++        return ret;
++
++    target.iBitrate = avctx->bit_rate > 0 ? avctx->bit_rate : TARGET_BITRATE_DEFAULT;
++    max.iBitrate    = FFMAX(avctx->rc_max_rate, target.iBitrate);
++
++    /* The target may not exceed the maximum at any point */
++    if (avctx->bit_rate > old_bit_rate)
++        ret = (*s->encoder)->SetOption(s->encoder, ENCODER_OPTION_MAX_BITRATE, &max) ||
++              (*s->encoder)->SetOption(s->encoder, ENCODER_OPTION_BITRATE, &target);
++    else
++        ret = (*s->encoder)->SetOption(s->encoder, ENCODER_OPTION_BITRATE, &target) ||
++              (*s->encoder)->SetOption(s->encoder, ENCODER_OPTION_MAX_BITRATE, &max);
++
++    return ret ? AVERROR_EXTERNAL : 0;
++}
++
+ static const FFCodecDefault svc_enc_defaults[] = {
+-    { "b",         "0"     },
++    { "b",         "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "maxrate",   "0", AV_OPT_FLAG_RUNTIME_PARAM },
++    { "bufsize",   "0", AV_OPT_FLAG_RUNTIME_PARAM },
+     { "g",         "-1"    },
+     { "qmin",      "-1"    },
+     { "qmax",      "-1"    },
+@@ -429,11 +461,13 @@ const FFCodec ff_libopenh264_encoder = {
+     .p.type         = AVMEDIA_TYPE_VIDEO,
+     .p.id           = AV_CODEC_ID_H264,
+     .p.capabilities = AV_CODEC_CAP_DR1 | AV_CODEC_CAP_OTHER_THREADS |
+-                      AV_CODEC_CAP_ENCODER_REORDERED_OPAQUE,
++                      AV_CODEC_CAP_ENCODER_REORDERED_OPAQUE |
++                      AV_CODEC_CAP_ENCODER_RECONF,
+     .priv_data_size = sizeof(SVCContext),
+     .init           = svc_encode_init,
+     FF_CODEC_ENCODE_CB(svc_encode_frame),
+     .close          = svc_encode_close,
++    .reconf         = svc_encode_reconf,
+     .caps_internal  = FF_CODEC_CAP_INIT_CLEANUP |
+                       FF_CODEC_CAP_AUTO_THREADS,
+     CODEC_PIXFMTS(AV_PIX_FMT_YUV420P, AV_PIX_FMT_YUVJ420P),

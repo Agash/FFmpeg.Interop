@@ -1,0 +1,35 @@
+From 031fa23fb743bd9c06fa5e16a72a675427000d83 Mon Sep 17 00:00:00 2001
+From: Agash <Agash@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 11:46:41 +0100
+Subject: [PATCH] avfilter/vf_scale_d3d11: give each output picture its own
+ texture
+
+The output pool was an array of ten textures that are both render target
+and encoder input, which the NVIDIA and AMD drivers refuse to create, so
+the filter failed to configure. The output view and the frame's index
+name the first slice whatever the picture, which an array would break.
+---
+ libavfilter/vf_scale_d3d11.c | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/libavfilter/vf_scale_d3d11.c b/libavfilter/vf_scale_d3d11.c
+index 1203111..ac88ca6 100644
+--- a/libavfilter/vf_scale_d3d11.c
++++ b/libavfilter/vf_scale_d3d11.c
+@@ -373,10 +373,10 @@ static int scale_d3d11_config_props(AVFilterLink *outlink)
+     frames_ctx->sw_format = s->format;
+     frames_ctx->width = s->width;
+     frames_ctx->height = s->height;
+-    frames_ctx->initial_pool_size = 10;
+ 
+-    if (ctx->extra_hw_frames > 0)
+-        frames_ctx->initial_pool_size += ctx->extra_hw_frames;
++    ///< A texture of its own for each picture: drivers do not create arrays that are both render target
++    ///< and encoder input, and the output view and the frame's index name the first slice.
++    frames_ctx->initial_pool_size = 0;
+ 
+     AVD3D11VAFramesContext *frames_hwctx = frames_ctx->hwctx;
+     frames_hwctx->MiscFlags = 0;
+-- 
+2.56.1.windows.2
+

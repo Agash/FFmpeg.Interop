@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Installs what eng/build-ffmpeg.sh needs on Ubuntu 24.04, the image the Linux libraries are built in:
-# glibc 2.39 and libva 2.20, which set the oldest systems they load on. The CI job runs it in that image;
-# locally:
+# glibc 2.39 and libva 2.20, which set the oldest systems they load on. FFmpeg takes its VA-API features,
+# AV1 encoding among them, from the libva it is compiled against, and the system's libva then has to have
+# them, so an older base would build with fewer codecs. The CI job runs it in that image; locally:
 #
 #   docker run --rm -v "$PWD:/src" -w /src ubuntu:24.04 bash -c \
 #     'eng/linux-build-image.sh && eng/build-ffmpeg.sh'

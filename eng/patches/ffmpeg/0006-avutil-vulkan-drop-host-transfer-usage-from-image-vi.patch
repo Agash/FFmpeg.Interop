@@ -1,0 +1,35 @@
+From 2cf107efd048746d6ae0ce85a2de750935ac5e84 Mon Sep 17 00:00:00 2001
+From: Lynne <dev@lynne.ee>
+Date: Sat, 5 Dec 2026 16:13:07 +0800
+Subject: [PATCH] avutil/vulkan: drop host transfer usage from image views
+
+Views are never used for host transfers, and images not created by us
+may not have the usage, making view creation invalid.
+---
+ libavutil/vulkan.c | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/libavutil/vulkan.c b/libavutil/vulkan.c
+index 4bc22ee3f6bd0..d44d6a3b52820 100644
+--- a/libavutil/vulkan.c
++++ b/libavutil/vulkan.c
+@@ -2115,7 +2115,8 @@ int ff_vk_create_imageview(FFVulkanContext *s,
+         .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO,
+         .usage = vkfc->usage &
+                  (~(VK_IMAGE_USAGE_VIDEO_ENCODE_SRC_BIT_KHR |
+-                    VK_IMAGE_USAGE_VIDEO_DECODE_DST_BIT_KHR)),
++                    VK_IMAGE_USAGE_VIDEO_DECODE_DST_BIT_KHR |
++                    VK_IMAGE_USAGE_HOST_TRANSFER_BIT_EXT)),
+     };
+     VkImageViewCreateInfo view_create_info = {
+         .sType      = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
+@@ -2170,7 +2171,8 @@ int ff_vk_create_imageviews_fmt(FFVulkanContext *s, FFVkExecContext *e,
+             .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO,
+             .usage = vkfc->usage &
+                      (~(VK_IMAGE_USAGE_VIDEO_ENCODE_SRC_BIT_KHR |
+-                        VK_IMAGE_USAGE_VIDEO_DECODE_DST_BIT_KHR)),
++                        VK_IMAGE_USAGE_VIDEO_DECODE_DST_BIT_KHR |
++                        VK_IMAGE_USAGE_HOST_TRANSFER_BIT_EXT)),
+         };
+         VkImageViewCreateInfo view_create_info = {
+             .sType      = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,

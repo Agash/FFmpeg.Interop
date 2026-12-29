@@ -1,0 +1,292 @@
+From abe912eecdb110496c87211713007186437decf2 Mon Sep 17 00:00:00 2001
+From: Agash <Agash@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 13:42:13 +0100
+Subject: [PATCH 09/11] avcodec/videotoolboxenc: change the bitrate while
+ encoding
+
+Implement avcodec_encode_reconfigure() for the bitrate and its maximum,
+which a running compression session takes as properties.
+---
+ libavcodec/videotoolboxenc.c | 210 ++++++++++++++++++++++-------------
+ 1 file changed, 131 insertions(+), 79 deletions(-)
+
+diff --git a/libavcodec/videotoolboxenc.c b/libavcodec/videotoolboxenc.c
+index 36a08d0..b24aed3 100644
+--- a/libavcodec/videotoolboxenc.c
++++ b/libavcodec/videotoolboxenc.c
+@@ -1247,25 +1247,115 @@ static int set_encoder_int_property_or_log(AVCodecContext* avctx,
+     return 0;
+ }
+ 
+-static int vtenc_create_encoder(AVCodecContext   *avctx,
+-                                CMVideoCodecType codec_type,
+-                                CFStringRef      profile_level,
+-                                CFNumberRef      gamma_level,
+-                                CFDictionaryRef  enc_info,
+-                                CFDictionaryRef  pixel_buffer_info,
+-                                bool constant_bit_rate,
+-                                VTCompressionSessionRef *session)
++static int vtenc_set_bit_rate(AVCodecContext *avctx, bool constant_bit_rate)
+ {
+     VTEncContext *vtctx = avctx->priv_data;
+     SInt32       bit_rate = avctx->bit_rate;
+-    SInt32       max_rate = avctx->rc_max_rate;
+     CFNumberRef  bit_rate_num;
++    int status;
++
++    bit_rate_num = CFNumberCreate(kCFAllocatorDefault,
++                                  kCFNumberSInt32Type,
++                                  &bit_rate);
++    if (!bit_rate_num) return AVERROR(ENOMEM);
++
++    if (constant_bit_rate) {
++        status = VTSessionSetProperty(vtctx->session,
++                                      compat_keys.kVTCompressionPropertyKey_ConstantBitRate,
++                                      bit_rate_num);
++        if (status == kVTPropertyNotSupportedErr) {
++            av_log(avctx, AV_LOG_ERROR, "-constant_bit_rate true is not supported by the encoder.\n");
++            CFRelease(bit_rate_num);
++            return AVERROR_EXTERNAL;
++        }
++    } else {
++        status = VTSessionSetProperty(vtctx->session,
++                                      kVTCompressionPropertyKey_AverageBitRate,
++                                      bit_rate_num);
++    }
++
++    CFRelease(bit_rate_num);
++
++    if (status) {
++        av_log(avctx, AV_LOG_ERROR, "Error setting bitrate property: %d\n", status);
++        return AVERROR_EXTERNAL;
++    }
++
++    return 0;
++}
++
++static int vtenc_set_max_rate(AVCodecContext *avctx)
++{
++    VTEncContext *vtctx = avctx->priv_data;
++    SInt32       max_rate = avctx->rc_max_rate;
+     CFNumberRef  bytes_per_second;
+     CFNumberRef  one_second;
+     CFArrayRef   data_rate_limits;
+     int64_t      bytes_per_second_value = 0;
+     int64_t      one_second_value = 0;
+     void         *nums[2];
++    int status;
++
++    if ((vtctx->codec_id == AV_CODEC_ID_H264 || vtctx->codec_id == AV_CODEC_ID_HEVC)
++            && max_rate > 0) {
++        bytes_per_second_value = max_rate >> 3;
++        bytes_per_second = CFNumberCreate(kCFAllocatorDefault,
++                                          kCFNumberSInt64Type,
++                                          &bytes_per_second_value);
++        if (!bytes_per_second) {
++            return AVERROR(ENOMEM);
++        }
++        one_second_value = 1;
++        one_second = CFNumberCreate(kCFAllocatorDefault,
++                                    kCFNumberSInt64Type,
++                                    &one_second_value);
++        if (!one_second) {
++            CFRelease(bytes_per_second);
++            return AVERROR(ENOMEM);
++        }
++        nums[0] = (void *)bytes_per_second;
++        nums[1] = (void *)one_second;
++        data_rate_limits = CFArrayCreate(kCFAllocatorDefault,
++                                         (const void **)nums,
++                                         2,
++                                         &kCFTypeArrayCallBacks);
++
++        if (!data_rate_limits) {
++            CFRelease(bytes_per_second);
++            CFRelease(one_second);
++            return AVERROR(ENOMEM);
++        }
++        status = VTSessionSetProperty(vtctx->session,
++                                      kVTCompressionPropertyKey_DataRateLimits,
++                                      data_rate_limits);
++
++        CFRelease(bytes_per_second);
++        CFRelease(one_second);
++        CFRelease(data_rate_limits);
++
++        if (status) {
++            av_log(avctx, AV_LOG_ERROR, "Error setting max bitrate property: %d\n", status);
++            // kVTCompressionPropertyKey_DataRateLimits is available for HEVC
++            // now but not on old release. There is no document about since
++            // when. So ignore the error if it failed for hevc.
++            if (vtctx->codec_id != AV_CODEC_ID_HEVC)
++                return AVERROR_EXTERNAL;
++        }
++    }
++
++    return 0;
++}
++
++static int vtenc_create_encoder(AVCodecContext   *avctx,
++                                CMVideoCodecType codec_type,
++                                CFStringRef      profile_level,
++                                CFNumberRef      gamma_level,
++                                CFDictionaryRef  enc_info,
++                                CFDictionaryRef  pixel_buffer_info,
++                                bool constant_bit_rate,
++                                VTCompressionSessionRef *session)
++{
++    VTEncContext *vtctx = avctx->priv_data;
+ 
+     int status = VTCompressionSessionCreate(kCFAllocatorDefault,
+                                             avctx->width,
+@@ -1333,27 +1423,9 @@ static int vtenc_create_encoder(AVCodecContext   *avctx,
+                                       quality_num);
+         CFRelease(quality_num);
+     } else if (avctx->codec_id != AV_CODEC_ID_PRORES) {
+-        bit_rate_num = CFNumberCreate(kCFAllocatorDefault,
+-                                      kCFNumberSInt32Type,
+-                                      &bit_rate);
+-        if (!bit_rate_num) return AVERROR(ENOMEM);
+-
+-        if (constant_bit_rate) {
+-            status = VTSessionSetProperty(vtctx->session,
+-                                          compat_keys.kVTCompressionPropertyKey_ConstantBitRate,
+-                                          bit_rate_num);
+-            if (status == kVTPropertyNotSupportedErr) {
+-                av_log(avctx, AV_LOG_ERROR, "-constant_bit_rate true is not supported by the encoder.\n");
+-                CFRelease(bit_rate_num);
+-                return AVERROR_EXTERNAL;
+-            }
+-        } else {
+-            status = VTSessionSetProperty(vtctx->session,
+-                                          kVTCompressionPropertyKey_AverageBitRate,
+-                                          bit_rate_num);
+-        }
+-
+-        CFRelease(bit_rate_num);
++        status = vtenc_set_bit_rate(avctx, constant_bit_rate);
++        if (status < 0)
++            return status;
+     }
+ 
+     if (status) {
+@@ -1370,52 +1442,9 @@ static int vtenc_create_encoder(AVCodecContext   *avctx,
+         }
+     }
+ 
+-    if ((vtctx->codec_id == AV_CODEC_ID_H264 || vtctx->codec_id == AV_CODEC_ID_HEVC)
+-            && max_rate > 0) {
+-        bytes_per_second_value = max_rate >> 3;
+-        bytes_per_second = CFNumberCreate(kCFAllocatorDefault,
+-                                          kCFNumberSInt64Type,
+-                                          &bytes_per_second_value);
+-        if (!bytes_per_second) {
+-            return AVERROR(ENOMEM);
+-        }
+-        one_second_value = 1;
+-        one_second = CFNumberCreate(kCFAllocatorDefault,
+-                                    kCFNumberSInt64Type,
+-                                    &one_second_value);
+-        if (!one_second) {
+-            CFRelease(bytes_per_second);
+-            return AVERROR(ENOMEM);
+-        }
+-        nums[0] = (void *)bytes_per_second;
+-        nums[1] = (void *)one_second;
+-        data_rate_limits = CFArrayCreate(kCFAllocatorDefault,
+-                                         (const void **)nums,
+-                                         2,
+-                                         &kCFTypeArrayCallBacks);
+-
+-        if (!data_rate_limits) {
+-            CFRelease(bytes_per_second);
+-            CFRelease(one_second);
+-            return AVERROR(ENOMEM);
+-        }
+-        status = VTSessionSetProperty(vtctx->session,
+-                                      kVTCompressionPropertyKey_DataRateLimits,
+-                                      data_rate_limits);
+-
+-        CFRelease(bytes_per_second);
+-        CFRelease(one_second);
+-        CFRelease(data_rate_limits);
+-
+-        if (status) {
+-            av_log(avctx, AV_LOG_ERROR, "Error setting max bitrate property: %d\n", status);
+-            // kVTCompressionPropertyKey_DataRateLimits is available for HEVC
+-            // now but not on old release. There is no document about since
+-            // when. So ignore the error if it failed for hevc.
+-            if (vtctx->codec_id != AV_CODEC_ID_HEVC)
+-                return AVERROR_EXTERNAL;
+-        }
+-    }
++    status = vtenc_set_max_rate(avctx);
++    if (status < 0)
++        return status;
+ 
+     if (vtctx->codec_id == AV_CODEC_ID_HEVC && vtctx->alpha_quality > 0.0) {
+         const AVPixFmtDescriptor *descriptor = av_pix_fmt_desc_get(avctx->pix_fmt);
+@@ -2920,8 +2949,29 @@ static const AVOption h264_options[] = {
+     { NULL },
+ };
+ 
++static av_cold int vtenc_reconf(AVCodecContext *avctx, AVDictionary **dict)
++{
++    VTEncContext *vtctx = avctx->priv_data;
++    int status;
++
++    if (!vtctx->session || avctx->flags & AV_CODEC_FLAG_QSCALE || avctx->global_quality > 0)
++        return AVERROR(ENOSYS);
++
++    status = ff_encode_reconf_parse_dict(avctx, dict);
++    if (status < 0)
++        return status;
++
++    status = vtenc_set_bit_rate(avctx, vtctx->constant_bit_rate);
++    if (status < 0)
++        return status;
++
++    return vtenc_set_max_rate(avctx);
++}
++
+ static const FFCodecDefault vt_defaults[] = {
+-        {"b",    "0"},
++        {"b",       "0", AV_OPT_FLAG_RUNTIME_PARAM},
++        {"maxrate", "0", AV_OPT_FLAG_RUNTIME_PARAM},
++        {"bufsize", "0", AV_OPT_FLAG_RUNTIME_PARAM},
+         {"qmin", "-1"},
+         {"qmax", "-1"},
+         {NULL},
+@@ -2940,13 +2990,14 @@ const FFCodec ff_h264_videotoolbox_encoder = {
+     .p.type           = AVMEDIA_TYPE_VIDEO,
+     .p.id             = AV_CODEC_ID_H264,
+     .p.capabilities   = AV_CODEC_CAP_DR1 | AV_CODEC_CAP_DELAY |
+-                        AV_CODEC_CAP_HYBRID,
++                        AV_CODEC_CAP_HYBRID | AV_CODEC_CAP_ENCODER_RECONF,
+     .priv_data_size   = sizeof(VTEncContext),
+     CODEC_PIXFMTS_ARRAY(avc_pix_fmts),
+     .defaults         = vt_defaults,
+     .init             = vtenc_init,
+     FF_CODEC_ENCODE_CB(vtenc_frame),
+     .close            = vtenc_close,
++    .reconf           = vtenc_reconf,
+     .p.priv_class     = &h264_videotoolbox_class,
+     .caps_internal    = FF_CODEC_CAP_INIT_CLEANUP,
+     .p.wrapper_name   = "videotoolbox",
+@@ -2981,7 +3032,7 @@ const FFCodec ff_hevc_videotoolbox_encoder = {
+     .p.type           = AVMEDIA_TYPE_VIDEO,
+     .p.id             = AV_CODEC_ID_HEVC,
+     .p.capabilities   = AV_CODEC_CAP_DR1 | AV_CODEC_CAP_DELAY |
+-                        AV_CODEC_CAP_HYBRID,
++                        AV_CODEC_CAP_HYBRID | AV_CODEC_CAP_ENCODER_RECONF,
+     .priv_data_size   = sizeof(VTEncContext),
+     CODEC_PIXFMTS_ARRAY(hevc_pix_fmts),
+     .defaults         = vt_defaults,
+@@ -2989,6 +3040,7 @@ const FFCodec ff_hevc_videotoolbox_encoder = {
+     .init             = vtenc_init,
+     FF_CODEC_ENCODE_CB(vtenc_frame),
+     .close            = vtenc_close,
++    .reconf           = vtenc_reconf,
+     .p.priv_class     = &hevc_videotoolbox_class,
+     .caps_internal    = FF_CODEC_CAP_INIT_CLEANUP,
+     .p.wrapper_name   = "videotoolbox",

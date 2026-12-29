@@ -13,9 +13,9 @@
 # LGPL 2.1, except linux-arm64, which Rockchip's MPP makes LGPL 3: no GPL or non-free component is enabled.
 #
 # Linux builds are meant for the current LTS generation (the CI builds in Ubuntu 24.04, glibc 2.39)
-# with current kernel interfaces: the DMA-BUF header comes from Linux 6.12, so FFmpeg's DMA-BUF synchronisation is compiled in. Windows
-# builds are cross-compiled on Linux with llvm-mingw against the UCRT. macOS builds use Xcode's clang,
-# for macOS 14 and later, either architecture from either.
+# with current kernel interfaces: the DMA-BUF header comes from Linux 6.12, so FFmpeg's DMA-BUF
+# synchronisation is compiled in. Windows builds are cross-compiled on Linux with llvm-mingw against the
+# UCRT. macOS builds use Xcode's clang, for macOS 14 and later, either architecture from either.
 #
 # Needs a C/C++ toolchain, nasm, cmake, meson, ninja, make, autotools, pkg-config, python3, curl and git,
 # and patchelf for Linux (eng/*-build-image.sh install them).
@@ -325,7 +325,8 @@ if [[ $os != osx ]]; then
   # zlib's CMake names its static archive libzs on Windows; FFmpeg links -lz.
   if [[ -f "$prefix/lib/libzs.a" ]]; then cp "$prefix/lib/libzs.a" "$prefix/lib/libz.a"; fi
 fi
-# OpenSSL for TLS, DTLS and HTTPS outside Windows, static and without its tools.
+# OpenSSL for TLS, DTLS and HTTPS outside Windows, static and without its tools. 3.5 is the long-term support
+# release: a linked-in TLS library needs security fixes for as long as a build is in use.
 if [[ $os != win && ! -f "$work/openssl.done" ]]; then
   case "$rid" in
     linux-x64) ssltarget=linux-x86_64 ;;
@@ -394,10 +395,55 @@ rm -rf "$work/ffmpeg" "$work/install" "$out" && mkdir -p "$work/ffmpeg" "$out"
 make -C "$work/ffmpeg" -j"$jobs" >>"$log" 2>&1
 make -C "$work/ffmpeg" install >>"$log" 2>&1
 
-# The licence the build is under: LGPL 3 where MPP is in, 2.1 elsewhere.
+# The licence the build is under, LGPL 3 where MPP is in and 2.1 elsewhere, and in licenses/ those of
+# everything linked into it, which ask to be passed on with binaries.
 licence="$ffmpeg/COPYING.LGPLv2.1"
 if [[ $rid == linux-arm64 ]]; then licence="$ffmpeg/COPYING.LGPLv3"; fi
 cp "$licence" "$out/LICENSE.ffmpeg.txt"
+mkdir -p "$out/licenses"
+notice() { # <name> <directory> <files...>: a library's licence texts, in one file
+  local name=$1 dir=$2 file; shift 2
+  for file in "$@"; do printf '%s\n\n' "=== $name: $file ==="; cat "$dir/$file"; printf '\n\n'; done > "$out/licenses/$name.txt"
+}
+header_notice() { # <name> <header>: the licence a header-only interface carries in its first comment
+  sed '/\*\//q' "$2" > "$out/licenses/$1.txt"
+}
+notice ffmpeg "$ffmpeg" LICENSE.md COPYING.LGPLv2.1
+notice dav1d "$(fetch "$native" dav1d)" COPYING
+notice openh264 "$(fetch "$native" openh264)" LICENSE
+notice kvazaar "$(fetch "$native" kvazaar)" LICENSE src/threadwrapper/LICENSE
+notice libvpx "$(fetch "$native" libvpx)" LICENSE PATENTS third_party/{x86inc,nalloc}/LICENSE
+notice svtav1 "$(fetch "$native" svtav1)" LICENSE.md LICENSE-BSD2.md PATENTS.md third_party/{fastfeat,safestringlib}/LICENSE
+notice aom "$(fetch "$native" aom)" LICENSE PATENTS third_party/{fastfeat,vector,x86inc}/LICENSE third_party/highway/LICENSE-BSD3
+notice opus "$(fetch "$native" opus)" COPYING
+notice lame "$(fetch "$native" lame)" LICENSE COPYING
+if [[ $os != osx ]]; then
+  notice zlib "$(fetch "$native" zlib)" LICENSE
+  header_notice nv-codec-headers "$prefix/include/ffnvcodec/dynlink_loader.h"
+  header_notice amf "$prefix/include/AMF/core/Factory.h"
+fi
+if [[ $os != win ]]; then notice openssl "$(fetch "$native" openssl)" LICENSE.txt; fi
+if [[ $os == win ]]; then
+  notice llvm-mingw "$toolchain" LICENSE.TXT "$triple"/share/mingw32/COPYING{.MinGW-w64-runtime,.winpthreads}.txt
+fi
+if [[ $arch == x86_64 && $os != osx ]]; then
+  notice libvpl "$(fetch "$native" libvpl)" LICENSE third-party-programs.txt
+fi
+if [[ $rid == linux-arm64 ]]; then notice mpp "$(fetch "$native" mpp)" LICENSES/Apache-2.0 LICENSES/MIT; fi
+
+# The exact source, which the LGPL asks for: every pin, every patch, the scripts, and the configure line.
+mkdir -p "$out/source/eng" "$out/source/generate"
+cp -r "$root/eng/patches" "$root/eng/native-inputs.json" "$root/eng/"{build,check}-ffmpeg.sh "$root/eng/"*-build-image.sh \
+  "$out/source/eng/"
+cp "$generator" "$out/source/generate/"
+{
+  echo "FFmpeg $(input "$generator" ffmpeg version) for $rid"
+  echo
+  echo "Built with eng/build-ffmpeg.sh $rid from the archives eng/native-inputs.json and generate/inputs.json name,"
+  echo "with the patches in eng/patches. Repository: https://github.com/Agash/FFmpeg.Interop"
+  echo
+  echo "configure ${common[*]} ${platform[*]}" | sed "s|$root/||g"
+} > "$out/source/README.txt"
 case $os in
   win)
     # Windows finds DLLs beside the executable, so the libraries and tools share bin/.
