@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace FFmpeg.Interop.Tests;
 
 // HEVC with an auxiliary alpha layer, as VideoToolbox encodes it, decodes back with its alpha in software
@@ -14,7 +16,19 @@ public sealed class AlphaLayerTests
     public void VideoToolboxAlphaLayer_DecodesBackTheAlphaInSoftware()
     {
         TestNatives.Require();
-        List<Packet> packets = Encode();
+        List<Packet> packets;
+        try
+        {
+            packets = Encode();
+        }
+        catch (FFmpegException exception)
+            when (RuntimeInformation.ProcessArchitecture == Architecture.X64)
+        {
+            // Every Apple silicon Mac encodes HEVC with alpha; an Intel one may have no hardware encoder for it.
+            Assert.Inconclusive($"This Mac encodes no HEVC with alpha: {exception.Message}");
+            return;
+        }
+
         using var decoder = Decoder.Create(Codec.FindDecoder(CodecId.Hevc));
         using Frame decoded = new();
         Frame? last = null;
