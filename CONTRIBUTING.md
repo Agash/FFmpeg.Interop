@@ -51,7 +51,8 @@ a bug fix needs a test that fails before the fix.
 - Warnings are errors. Fix the diagnostic rather than suppressing it; a suppression needs a comment
   saying why the rule does not apply.
 - C# 15's memory safety rules are on. A native call is `safe` or `unsafe` and says under `<safety>` what
-  its caller has to keep; an `unsafe` block has a `// SAFETY:` comment saying why that holds there.
+  its caller has to keep. A `// SAFETY:` comment says why that holds: on the `unsafe` block, or on the type
+  where one reason covers all of its blocks.
 - Formatting is CSharpier's: `dotnet csharpier format .` before committing. CI checks it.
 - The library is Native AOT compatible. CI publishes and runs `samples/FFmpeg.Interop.Smoke` with
   `PublishAot`.

@@ -20,6 +20,7 @@ internal partial struct ID3D11DeviceContext4
     [return: NativeTypeName("HRESULT")]
     public unsafe int Signal(ID3D11Fence* pFence, [NativeTypeName("UINT64")] ulong Value)
     {
+        // SAFETY: the caller keeps to the obligation above.
         return unsafe(((delegate* unmanaged[Stdcall]<ID3D11DeviceContext4*, ID3D11Fence*, ulong, int>)(lpVtbl[147]))((ID3D11DeviceContext4*)Unsafe.AsPointer(ref this), pFence, Value));
     }
 
@@ -28,6 +29,7 @@ internal partial struct ID3D11DeviceContext4
     [return: NativeTypeName("HRESULT")]
     public unsafe int Wait(ID3D11Fence* pFence, [NativeTypeName("UINT64")] ulong Value)
     {
+        // SAFETY: the caller keeps to the obligation above.
         return unsafe(((delegate* unmanaged[Stdcall]<ID3D11DeviceContext4*, ID3D11Fence*, ulong, int>)(lpVtbl[148]))((ID3D11DeviceContext4*)Unsafe.AsPointer(ref this), pFence, Value));
     }
 }

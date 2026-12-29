@@ -86,6 +86,7 @@ public sealed class HardwareTests(TestContext context)
             _ = vulkan.Layout(0);
             _ = vulkan.SemaphoreValue(0);
             _ = vulkan.Tiling;
+            // SAFETY: the pointer is compared and never read.
             unsafe
             {
                 Assert.IsTrue(vulkan.NativePointer is not null);
@@ -120,6 +121,7 @@ public sealed class HardwareTests(TestContext context)
             .CreateDecoder(
                 options: new DecoderOptions { HardwareDevice = device, ExtraHardwareFrames = Kept }
             );
+        // SAFETY: the native object belongs to the wrapper above, which is alive.
         unsafe
         {
             Assert.AreEqual(Kept, decoder.NativePointer->extra_hw_frames);
@@ -281,6 +283,7 @@ public sealed class HardwareTests(TestContext context)
     internal static unsafe void UseAsDecoderTarget(HardwareFramePool pool)
     {
         const uint D3D11BindDecoder = 0x200;
+        // SAFETY: a D3D11 pool's hwctx is this structure, and the pool is not initialised yet.
         unsafe
         {
             ((Native.AVD3D11VAFramesContext*)pool.Context->hwctx)->BindFlags = D3D11BindDecoder;
@@ -316,6 +319,7 @@ public sealed class HardwareTests(TestContext context)
     {
         const int Width = 64;
         const int Height = 48;
+        // SAFETY: the callback writes only the frames context it is given.
         unsafe
         {
             using var pool = HardwareFramePool.Create(
@@ -381,6 +385,7 @@ public sealed class HardwareTests(TestContext context)
         }
     }
 
+    // SAFETY: the frame holds a picture, so its first buffer is set.
     private static unsafe nint PictureBuffer(Frame frame) =>
         unsafe((nint)frame.NativePointer->buf.e0->data);
 }

@@ -24,6 +24,7 @@ public sealed class D3D11SurfaceTests(TestContext context)
             TestGpus.Adapter(GpuVendor.Nvidia)
         );
         Assert.IsTrue(opened.TryGetD3D11(out D3D11Device application));
+        // SAFETY: the device is held by the wrapper that opened it.
         unsafe
         {
             using var wrapped = HardwareDevice.FromD3D11Device(application.Device);
@@ -45,6 +46,7 @@ public sealed class D3D11SurfaceTests(TestContext context)
     public void WrapD3D11Texture_HoldsTheTextureWhileTheFrameDoes()
     {
         using var device = HardwareDevice.Create(HardwareDeviceType.D3D11VA);
+        // SAFETY: the textures wrapped belong to pictures that are alive when they are wrapped.
         unsafe
         {
             using var pool = HardwareFramePool.Create(
@@ -96,6 +98,7 @@ public sealed class D3D11SurfaceTests(TestContext context)
 
         static uint References(nint unknown)
         {
+            // SAFETY: the caller's object is alive; the reference added is given back at once.
             unsafe
             {
                 _ = Marshal.AddRef(unknown);
@@ -138,6 +141,7 @@ public sealed class D3D11SurfaceTests(TestContext context)
         Assert.IsTrue(captured.TryGetD3D11Texture(out D3D11Texture texture));
 
         using Frame copy = new();
+        // SAFETY: the texture belongs to the picture above, which is alive.
         unsafe
         {
             encoderPool.CopyFromD3D11Texture(texture.Texture, texture.ArraySlice, copy);
@@ -163,6 +167,7 @@ public sealed class D3D11SurfaceTests(TestContext context)
         );
         _ = Assert.ThrowsExactly<ArgumentException>(() =>
         {
+            // SAFETY: the texture belongs to the picture above, which is alive.
             unsafe
             {
                 otherGpu.CopyFromD3D11Texture(texture.Texture, texture.ArraySlice, copy);
@@ -186,6 +191,7 @@ public sealed class D3D11SurfaceTests(TestContext context)
         );
         _ = Assert.ThrowsExactly<ArgumentException>(() =>
         {
+            // SAFETY: the texture belongs to the picture above, which is alive.
             unsafe
             {
                 p010.CopyFromD3D11Texture(texture.Texture, texture.ArraySlice, copy);
@@ -193,6 +199,7 @@ public sealed class D3D11SurfaceTests(TestContext context)
         });
         _ = Assert.ThrowsExactly<ArgumentException>(() =>
         {
+            // SAFETY: the texture belongs to the picture above, which is alive.
             unsafe
             {
                 larger.CopyFromD3D11Texture(texture.Texture, texture.ArraySlice, copy);
@@ -200,6 +207,7 @@ public sealed class D3D11SurfaceTests(TestContext context)
         });
         _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
         {
+            // SAFETY: a null texture is refused before it is used.
             unsafe
             {
                 encoderPool.CopyFromD3D11Texture(0, 0, copy);

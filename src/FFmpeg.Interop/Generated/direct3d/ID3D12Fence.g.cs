@@ -20,6 +20,7 @@ internal partial struct ID3D12Fence
     [return: NativeTypeName("UINT64")]
     public unsafe ulong GetCompletedValue()
     {
+        // SAFETY: the caller keeps to the obligation above.
         return unsafe(((delegate* unmanaged[Stdcall]<ID3D12Fence*, ulong>)(lpVtbl[8]))((ID3D12Fence*)Unsafe.AsPointer(ref this)));
     }
 
@@ -28,6 +29,7 @@ internal partial struct ID3D12Fence
     [return: NativeTypeName("HRESULT")]
     public unsafe int SetEventOnCompletion([NativeTypeName("UINT64")] ulong Value, [NativeTypeName("HANDLE")] void* hEvent)
     {
+        // SAFETY: the caller keeps to the obligation above.
         return unsafe(((delegate* unmanaged[Stdcall]<ID3D12Fence*, ulong, void*, int>)(lpVtbl[9]))((ID3D12Fence*)Unsafe.AsPointer(ref this), Value, hEvent));
     }
 
@@ -36,6 +38,7 @@ internal partial struct ID3D12Fence
     [return: NativeTypeName("HRESULT")]
     public unsafe int Signal([NativeTypeName("UINT64")] ulong Value)
     {
+        // SAFETY: the caller keeps to the obligation above.
         return unsafe(((delegate* unmanaged[Stdcall]<ID3D12Fence*, ulong, int>)(lpVtbl[10]))((ID3D12Fence*)Unsafe.AsPointer(ref this), Value));
     }
 }

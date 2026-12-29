@@ -13,6 +13,7 @@ internal readonly struct Utf8(string value) : IDisposable
 
     public void Dispose()
     {
+        // SAFETY: allocated by the constructor with the same allocator.
         unsafe
         {
             Marshal.FreeCoTaskMem(_pointer);

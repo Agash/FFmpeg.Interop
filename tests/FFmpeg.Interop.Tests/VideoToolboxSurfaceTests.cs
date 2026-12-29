@@ -36,6 +36,7 @@ public sealed class VideoToolboxSurfaceTests
         Assert.IsTrue(producer.TryGetCVPixelBuffer(out nint pixelBuffer));
 
         using Frame wrapped = new();
+        // SAFETY: the pixel buffer belongs to the picture above, which is alive.
         unsafe
         {
             pool.WrapCVPixelBuffer(pixelBuffer, wrapped);
@@ -84,6 +85,7 @@ public sealed class VideoToolboxSurfaceTests
         using Frame producer = new();
         pool.Upload(source, producer);
         Assert.IsTrue(producer.TryGetCVPixelBuffer(out nint pixelBuffer));
+        // SAFETY: the pixel buffer belongs to the picture above, which is alive.
         unsafe
         {
             nint surface = CVPixelBufferGetIOSurface(pixelBuffer);
@@ -121,6 +123,7 @@ public sealed class VideoToolboxSurfaceTests
         }
     }
 
+    /// <safety>The pixel buffer is alive.</safety>
     [System.Runtime.InteropServices.DllImport(
         "/System/Library/Frameworks/CoreVideo.framework/CoreVideo"
     )]

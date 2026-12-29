@@ -118,6 +118,7 @@ public sealed class SubtitleTests(TestContext context)
         int y
     )
     {
+        // SAFETY: FFmpeg's objects are checked when made and freed once, at the end.
         unsafe
         {
             using Utf8 name = new("dvdsub");

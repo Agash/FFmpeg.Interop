@@ -17,6 +17,7 @@ public sealed class FormatTests
         Assert.AreEqual(sizeof(AVSampleFormat), sizeof(SampleFormat));
         Assert.AreEqual(sizeof(AVRational), sizeof(Rational));
         Rational value = new(3, 7);
+        // SAFETY: both types are two ints, numerator first.
         AVRational native = unsafe(*(AVRational*)&value);
         Assert.AreEqual(3, native.num);
         Assert.AreEqual(7, native.den);
@@ -157,6 +158,7 @@ public sealed class FormatTests
             order = AVChannelOrder.AV_CHANNEL_ORDER_UNSPEC,
             nb_channels = 3,
         };
+        // SAFETY: the layout is a local, read during the call.
         unsafe
         {
             var layout = ChannelLayout.FromNative(&unspecified);

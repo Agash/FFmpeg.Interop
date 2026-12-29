@@ -19,6 +19,7 @@ internal partial struct ID3D11Texture2D
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public unsafe void GetDesc(D3D11_TEXTURE2D_DESC* pDesc)
     {
+        // SAFETY: the caller keeps to the obligation above.
         unsafe
         {
             ((delegate* unmanaged[Stdcall]<ID3D11Texture2D*, D3D11_TEXTURE2D_DESC*, void>)(lpVtbl[10]))((ID3D11Texture2D*)Unsafe.AsPointer(ref this), pDesc);

@@ -62,5 +62,6 @@ internal static class Checks
         return value;
     }
 
+    // SAFETY: FFmpeg's strings are zero-terminated and outlive the call.
     public static string? String(sbyte* value) => unsafe(Marshal.PtrToStringUTF8((nint)value));
 }

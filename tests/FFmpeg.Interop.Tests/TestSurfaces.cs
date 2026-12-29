@@ -11,6 +11,7 @@ internal static class TestSurfaces
 
     // The list a DMA-BUF producer's pool allocates from: linear, which every importer reads. Lives as long
     // as the process, as the pools that point at it allocate lazily.
+    // SAFETY: made once and never freed, so every pool may point to it.
     private static readonly unsafe VkImageDrmFormatModifierListCreateInfoEXT* _linearOnly =
         unsafe(Linear());
 
@@ -29,6 +30,7 @@ internal static class TestSurfaces
             height,
             configure: static pool =>
             {
+                // SAFETY: a Vulkan pool's hwctx is this structure, and the pool is not initialised yet.
                 unsafe
                 {
                     var frames = (AVVulkanFramesContext*)pool.Context->hwctx;
@@ -57,6 +59,7 @@ internal static class TestSurfaces
             height,
             configure: static pool =>
             {
+                // SAFETY: a Vulkan pool's hwctx is this structure, and the pool is not initialised yet.
                 unsafe
                 {
                     ((AVVulkanFramesContext*)pool.Context->hwctx)->usage =
@@ -134,6 +137,7 @@ internal static class TestSurfaces
             System.Runtime.InteropServices.NativeMemory.AllocZeroed(
                 (nuint)sizeof(VkImageDrmFormatModifierListCreateInfoEXT)
             );
+        // SAFETY: the memory was allocated above for exactly these structures.
         unsafe
         {
             list->sType =

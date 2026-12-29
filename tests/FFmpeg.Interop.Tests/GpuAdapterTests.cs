@@ -239,9 +239,11 @@ public sealed class GpuAdapterTests(TestContext context)
     [System.Runtime.Versioning.SupportedOSPlatform("windows10.0.10240")]
     private static void WrapNullDeviceThrows()
     {
+        // SAFETY: a null device is refused before it is used.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
             unsafe(HardwareDevice.FromD3D11Device(0))
         );
+        // SAFETY: a null device is refused before it is used.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
             unsafe(HardwareDevice.FromD3D12Device(0))
         );

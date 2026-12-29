@@ -34,6 +34,7 @@ public sealed class HardwareDeviceTests
         original.Dispose();
 
         Assert.IsTrue(shared.Context == context, "both references hold the same device");
+        // SAFETY: the context is held by both devices.
         unsafe
         {
             Assert.AreEqual(new HardwareDeviceType(context->type), shared.Type);

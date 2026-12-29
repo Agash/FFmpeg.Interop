@@ -20,6 +20,7 @@ internal partial struct ID3D12DeviceChild
     [return: NativeTypeName("HRESULT")]
     public unsafe int GetDevice([NativeTypeName("const IID &")] Guid* riid, void** ppvDevice)
     {
+        // SAFETY: the caller keeps to the obligation above.
         return unsafe(((delegate* unmanaged[Stdcall]<ID3D12DeviceChild*, Guid*, void**, int>)(lpVtbl[7]))((ID3D12DeviceChild*)Unsafe.AsPointer(ref this), riid, ppvDevice));
     }
 }

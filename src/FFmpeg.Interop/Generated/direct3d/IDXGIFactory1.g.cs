@@ -19,6 +19,7 @@ internal partial struct IDXGIFactory1
     [return: NativeTypeName("HRESULT")]
     public unsafe int EnumAdapters1(uint Adapter, IDXGIAdapter1** ppAdapter)
     {
+        // SAFETY: the caller keeps to the obligation above.
         return unsafe(((delegate* unmanaged[Stdcall]<IDXGIFactory1*, uint, IDXGIAdapter1**, int>)(lpVtbl[12]))((IDXGIFactory1*)Unsafe.AsPointer(ref this), Adapter, ppAdapter));
     }
 }

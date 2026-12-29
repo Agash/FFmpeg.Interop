@@ -18,6 +18,7 @@ internal static class Media
 
     public static string FirstEncoder(string[] candidates)
     {
+        // SAFETY: the names are zero-terminated for the length of each call.
         unsafe
         {
             foreach (string name in candidates)
@@ -42,6 +43,7 @@ internal static class Media
     )
     {
         AVFormatContext* format = null;
+        // SAFETY: FFmpeg's objects are checked when made and freed once, at the end.
         unsafe
         {
             using (Utf8 url = new(path))
@@ -133,6 +135,7 @@ internal static class Media
         );
 
         AVFormatContext* muxer = null;
+        // SAFETY: FFmpeg's objects are checked when made and freed once, at the end.
         unsafe
         {
             using (Utf8 url = new(output))
@@ -237,6 +240,7 @@ internal static class Media
 
     private static string Md5(AVFrame* frame)
     {
+        // SAFETY: the buffer has the size FFmpeg asked for the frame.
         unsafe
         {
             var pixelFormat = (AVPixelFormat)frame->format;
@@ -269,6 +273,7 @@ internal static class Media
         List<string> md5s
     )
     {
+        // SAFETY: the objects are the caller's, alive for the call.
         unsafe
         {
             while (true)
@@ -295,6 +300,7 @@ internal static class Media
     )
     {
         int written = 0;
+        // SAFETY: the objects are the caller's, alive for the call.
         unsafe
         {
             while (true)
@@ -322,6 +328,7 @@ internal static class Media
         int height
     )
     {
+        // SAFETY: the caller's plane has a stride of bytes for each of these rows.
         unsafe
         {
             for (int row = 0; row < height; row++)

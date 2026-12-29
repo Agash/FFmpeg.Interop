@@ -36,6 +36,7 @@ internal sealed partial class DrmTimeline : IDisposable
     public void Signal(ulong point)
     {
         uint handle = _handle;
+        // SAFETY: both arrays are the one variable each, as the count says.
         unsafe
         {
             Check(
@@ -62,6 +63,7 @@ internal sealed partial class DrmTimeline : IDisposable
         }
     }
 
+    /// <safety>It takes no pointer from the caller.</safety>
     [LibraryImport(
         "libc",
         EntryPoint = "open",
@@ -70,12 +72,15 @@ internal sealed partial class DrmTimeline : IDisposable
     )]
     private static safe partial int Open(string path, int flags);
 
+    /// <safety>It takes no pointer from the caller.</safety>
     [LibraryImport("libc", EntryPoint = "close")]
     private static safe partial int Close(int fd);
 
+    /// <safety>It takes no pointer from the caller.</safety>
     [LibraryImport("libdrm.so.2")]
     private static safe partial int drmSyncobjCreate(int fd, uint flags, out uint handle);
 
+    /// <safety>It takes no pointer from the caller.</safety>
     [LibraryImport("libdrm.so.2")]
     private static safe partial int drmSyncobjHandleToFD(int fd, uint handle, out int objectFd);
 
@@ -88,6 +93,7 @@ internal sealed partial class DrmTimeline : IDisposable
         uint count
     );
 
+    /// <safety>It takes no pointer from the caller.</safety>
     [LibraryImport("libdrm.so.2")]
     private static safe partial int drmSyncobjDestroy(int fd, uint handle);
 }

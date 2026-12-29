@@ -20,6 +20,7 @@ internal partial struct ID3D12Resource
     public unsafe D3D12_RESOURCE_DESC GetDesc()
     {
         D3D12_RESOURCE_DESC result;
+        // SAFETY: the caller keeps to the obligation above.
         return unsafe(*((delegate* unmanaged[Stdcall]<ID3D12Resource*, D3D12_RESOURCE_DESC*, D3D12_RESOURCE_DESC*>)(lpVtbl[10]))((ID3D12Resource*)Unsafe.AsPointer(ref this), &result));
     }
 }

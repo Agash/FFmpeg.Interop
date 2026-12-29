@@ -20,6 +20,7 @@ internal partial struct ID3D12GraphicsCommandList
     [return: NativeTypeName("HRESULT")]
     public unsafe int Close()
     {
+        // SAFETY: the caller keeps to the obligation above.
         return unsafe(((delegate* unmanaged[Stdcall]<ID3D12GraphicsCommandList*, int>)(lpVtbl[9]))((ID3D12GraphicsCommandList*)Unsafe.AsPointer(ref this)));
     }
 
@@ -28,6 +29,7 @@ internal partial struct ID3D12GraphicsCommandList
     [return: NativeTypeName("HRESULT")]
     public unsafe int Reset(ID3D12CommandAllocator* pAllocator, [NativeTypeName("ID3D12PipelineState *")] void* pInitialState)
     {
+        // SAFETY: the caller keeps to the obligation above.
         return unsafe(((delegate* unmanaged[Stdcall]<ID3D12GraphicsCommandList*, ID3D12CommandAllocator*, void*, int>)(lpVtbl[10]))((ID3D12GraphicsCommandList*)Unsafe.AsPointer(ref this), pAllocator, pInitialState));
     }
 
@@ -35,6 +37,7 @@ internal partial struct ID3D12GraphicsCommandList
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public unsafe void CopyTextureRegion([NativeTypeName("const D3D12_TEXTURE_COPY_LOCATION *")] D3D12_TEXTURE_COPY_LOCATION* pDst, uint DstX, uint DstY, uint DstZ, [NativeTypeName("const D3D12_TEXTURE_COPY_LOCATION *")] D3D12_TEXTURE_COPY_LOCATION* pSrc, [NativeTypeName("const D3D12_BOX *")] D3D12_BOX* pSrcBox)
     {
+        // SAFETY: the caller keeps to the obligation above.
         unsafe
         {
             ((delegate* unmanaged[Stdcall]<ID3D12GraphicsCommandList*, D3D12_TEXTURE_COPY_LOCATION*, uint, uint, uint, D3D12_TEXTURE_COPY_LOCATION*, D3D12_BOX*, void>)(lpVtbl[16]))((ID3D12GraphicsCommandList*)Unsafe.AsPointer(ref this), pDst, DstX, DstY, DstZ, pSrc, pSrcBox);

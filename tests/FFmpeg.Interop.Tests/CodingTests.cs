@@ -275,6 +275,7 @@ public sealed class CodingTests(TestContext context)
         );
         using var buffered = Decoder.Create(Codec.FindDecoder(CodecId.H264));
 
+        // SAFETY: the native object belongs to the wrapper above, which is alive.
         unsafe
         {
             Assert.AreNotEqual(

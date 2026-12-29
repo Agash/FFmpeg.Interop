@@ -20,6 +20,7 @@ internal partial struct ID3D12CommandAllocator
     [return: NativeTypeName("HRESULT")]
     public unsafe int Reset()
     {
+        // SAFETY: the caller keeps to the obligation above.
         return unsafe(((delegate* unmanaged[Stdcall]<ID3D12CommandAllocator*, int>)(lpVtbl[8]))((ID3D12CommandAllocator*)Unsafe.AsPointer(ref this)));
     }
 }

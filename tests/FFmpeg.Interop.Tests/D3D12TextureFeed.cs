@@ -19,6 +19,7 @@ internal sealed class D3D12TextureFeed(HardwareDevice device, int height)
     protected override void Wrap(Frame texture, Frame surface)
     {
         Assert.IsTrue(texture.TryGetD3D12Texture(out D3D12Texture rendered));
+        // SAFETY: the resource belongs to the picture above, which is alive.
         unsafe
         {
             Pool.WrapD3D12Texture(rendered.Resource, 0, surface);

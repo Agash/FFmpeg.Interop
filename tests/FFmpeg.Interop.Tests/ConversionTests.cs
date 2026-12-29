@@ -166,6 +166,7 @@ public sealed class ConversionTests(TestContext context)
         Assert.IsTrue(Scaler.IsSupportedInput(PixelFormat.Nv12));
         Assert.IsTrue(Scaler.IsSupportedOutput(PixelFormat.Bgra));
         Assert.IsFalse(Scaler.IsSupportedInput(PixelFormat.D3D11));
+        // SAFETY: the native object belongs to the wrapper above, which is alive.
         unsafe
         {
             Assert.AreNotEqual(0u, scaler.NativePointer->flags);

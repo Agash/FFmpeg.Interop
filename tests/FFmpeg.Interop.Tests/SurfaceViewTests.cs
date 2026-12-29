@@ -17,6 +17,7 @@ public sealed class SurfaceViewTests
     {
         using Frame frame = new();
         AVFrame* native = frame.NativePointer;
+        // SAFETY: the frame is alive; its made-up pointers are only read back and cleared at the end.
         unsafe
         {
             try
@@ -106,6 +107,7 @@ public sealed class SurfaceViewTests
         d3d12.sync_ctx.fence_value = 9;
         using Frame frame = new();
         AVFrame* native = frame.NativePointer;
+        // SAFETY: the frame is alive, and the structure it points to is a local that outlives its use.
         unsafe
         {
             try
@@ -152,6 +154,7 @@ public sealed class SurfaceViewTests
 
         using Frame frame = new();
         AVFrame* native = frame.NativePointer;
+        // SAFETY: the frame is alive, and the structure it points to is a local that outlives its use.
         unsafe
         {
             try
@@ -212,6 +215,7 @@ public sealed class SurfaceViewTests
 
         using Frame frame = new();
         AVFrame* native = frame.NativePointer;
+        // SAFETY: the frame is alive, and the structure it points to is a local that outlives its use.
         unsafe
         {
             try
@@ -293,6 +297,7 @@ public sealed class SurfaceViewTests
         context.opaque = state;
         try
         {
+            // SAFETY: the formats are pinned for the call and end with NONE.
             unsafe
             {
                 fixed (AVPixelFormat* formats = offered)

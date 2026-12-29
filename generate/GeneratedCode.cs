@@ -74,8 +74,8 @@ static partial class GeneratedCode
                     + $"{m.Groups["attributes"].Value}    public unsafe {m.Groups["signature"].Value}\n    {{\n{m.Groups["local"].Value}"
                     + (
                         m.Groups["return"].Success
-                            ? $"        return unsafe({call});\n"
-                            : $"        unsafe\n        {{\n            {call};\n        }}\n"
+                            ? $"        // SAFETY: the caller keeps to the obligation above.\n        return unsafe({call});\n"
+                            : $"        // SAFETY: the caller keeps to the obligation above.\n        unsafe\n        {{\n            {call};\n        }}\n"
                     )
                     + "    }\n";
             });

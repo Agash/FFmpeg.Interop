@@ -19,6 +19,7 @@ internal partial struct IDXGIAdapter1
     [return: NativeTypeName("HRESULT")]
     public unsafe int GetDesc1(DXGI_ADAPTER_DESC1* pDesc)
     {
+        // SAFETY: the caller keeps to the obligation above.
         return unsafe(((delegate* unmanaged[Stdcall]<IDXGIAdapter1*, DXGI_ADAPTER_DESC1*, int>)(lpVtbl[10]))((IDXGIAdapter1*)Unsafe.AsPointer(ref this), pDesc));
     }
 }

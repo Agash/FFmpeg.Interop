@@ -20,6 +20,7 @@ internal sealed class D3D11TextureFeed(HardwareDevice device, int height)
                 // An application's textures: single textures it samples and renders to, not the encoder's pool.
                 const uint ShaderResource = 0x8;
                 const uint RenderTarget = 0x20;
+                // SAFETY: a D3D11 pool's hwctx is this structure, and the pool is not initialised yet.
                 unsafe
                 {
                     ((AVD3D11VAFramesContext*)pool.Context->hwctx)->BindFlags =
@@ -31,6 +32,7 @@ internal sealed class D3D11TextureFeed(HardwareDevice device, int height)
     protected override void Wrap(Frame texture, Frame surface)
     {
         Assert.IsTrue(texture.TryGetD3D11Texture(out D3D11Texture rendered));
+        // SAFETY: the texture belongs to the picture above, which is alive.
         unsafe
         {
             Pool.WrapD3D11Texture(rendered.Texture, rendered.ArraySlice, surface);

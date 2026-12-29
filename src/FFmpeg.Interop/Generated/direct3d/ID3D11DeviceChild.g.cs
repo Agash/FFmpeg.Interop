@@ -19,6 +19,7 @@ internal partial struct ID3D11DeviceChild
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public unsafe void GetDevice(ID3D11Device** ppDevice)
     {
+        // SAFETY: the caller keeps to the obligation above.
         unsafe
         {
             ((delegate* unmanaged[Stdcall]<ID3D11DeviceChild*, ID3D11Device**, void>)(lpVtbl[3]))((ID3D11DeviceChild*)Unsafe.AsPointer(ref this), ppDevice);

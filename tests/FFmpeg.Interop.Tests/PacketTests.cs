@@ -65,6 +65,7 @@ public sealed class PacketTests
         {
             Assert.AreSequenceEqual(new byte[] { 7, 8 }, lease.Memory.ToArray());
             using System.Buffers.MemoryHandle pinned = lease.Memory.Pin();
+            // SAFETY: the memory is pinned while its handle lives.
             unsafe
             {
                 Assert.AreEqual(7, *(byte*)pinned.Pointer);

@@ -133,6 +133,7 @@ public sealed class VulkanFrameCopierTests
             48,
             configure: static pool =>
             {
+                // SAFETY: a Vulkan pool's hwctx is this structure, and the pool is not initialised yet.
                 unsafe
                 {
                     ((AVVulkanFramesContext*)pool.Context->hwctx)->usage =

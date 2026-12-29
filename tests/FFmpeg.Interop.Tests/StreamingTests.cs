@@ -110,6 +110,7 @@ public sealed class StreamingTests(TestContext context)
         );
 
         Assert.AreEqual(500_000, encoder.BitRate);
+        // SAFETY: the native object belongs to the wrapper above, which is alive.
         unsafe
         {
             Assert.AreEqual(750_000, encoder.NativePointer->rc_max_rate);
@@ -135,6 +136,7 @@ public sealed class StreamingTests(TestContext context)
 
         Assert.AreEqual(PixelFormat.DrmPrime, frame.PixelFormat);
         Assert.IsTrue(frame.HasData);
+        // SAFETY: the first data pointer of a DRM frame is its descriptor.
         unsafe
         {
             DrmFrameDescriptor view = new((AVDRMFrameDescriptor*)frame.NativePointer->data[0]);
@@ -281,6 +283,7 @@ public sealed class StreamingTests(TestContext context)
                 cancellationToken: context.CancellationToken
             );
             using Utf8String name = new("lavfi");
+            // SAFETY: the reader is open, and the name outlives the call.
             unsafe
             {
                 LibAVFormat.av_dump_format(reader.NativePointer, 0, name, 0);
@@ -334,6 +337,7 @@ public sealed class StreamingTests(TestContext context)
             // AArch64's va_list is a 32-byte structure av_vlog copies first. Zeroed, it is a valid empty
             // list on every ABI here (that structure, x86-64's one-element array, Windows' pointer).
             byte* noArguments = stackalloc byte[32];
+            // SAFETY: the buffer has the length given, and the message uses no arguments.
             unsafe
             {
                 new Span<byte>(noArguments, 32).Clear();

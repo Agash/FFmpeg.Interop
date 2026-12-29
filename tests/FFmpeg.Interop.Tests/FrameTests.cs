@@ -296,6 +296,7 @@ public sealed class FrameTests
         frame.SampleRate = 32000;
         frame.ChannelLayout = ChannelLayout.Mono;
         frame.ChannelLayout = ChannelLayout.Stereo;
+        // SAFETY: the native object belongs to the wrapper above, which is alive, and has its format set.
         unsafe
         {
             FFmpegError.ThrowIfError(Native.LibAVUtil.av_frame_get_buffer(frame.NativePointer, 0));

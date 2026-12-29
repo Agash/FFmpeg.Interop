@@ -19,6 +19,7 @@ internal partial struct ID3D12CommandQueue
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public unsafe void ExecuteCommandLists(uint NumCommandLists, [NativeTypeName("ID3D12CommandList *const *")] ID3D12CommandList** ppCommandLists)
     {
+        // SAFETY: the caller keeps to the obligation above.
         unsafe
         {
             ((delegate* unmanaged[Stdcall]<ID3D12CommandQueue*, uint, ID3D12CommandList**, void>)(lpVtbl[10]))((ID3D12CommandQueue*)Unsafe.AsPointer(ref this), NumCommandLists, ppCommandLists);
@@ -30,6 +31,7 @@ internal partial struct ID3D12CommandQueue
     [return: NativeTypeName("HRESULT")]
     public unsafe int Signal(ID3D12Fence* pFence, [NativeTypeName("UINT64")] ulong Value)
     {
+        // SAFETY: the caller keeps to the obligation above.
         return unsafe(((delegate* unmanaged[Stdcall]<ID3D12CommandQueue*, ID3D12Fence*, ulong, int>)(lpVtbl[14]))((ID3D12CommandQueue*)Unsafe.AsPointer(ref this), pFence, Value));
     }
 
@@ -38,6 +40,7 @@ internal partial struct ID3D12CommandQueue
     [return: NativeTypeName("HRESULT")]
     public unsafe int Wait(ID3D12Fence* pFence, [NativeTypeName("UINT64")] ulong Value)
     {
+        // SAFETY: the caller keeps to the obligation above.
         return unsafe(((delegate* unmanaged[Stdcall]<ID3D12CommandQueue*, ID3D12Fence*, ulong, int>)(lpVtbl[15]))((ID3D12CommandQueue*)Unsafe.AsPointer(ref this), pFence, Value));
     }
 }

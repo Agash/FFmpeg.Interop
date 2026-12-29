@@ -16,5 +16,6 @@ public static partial class LibAVFormat
     /// <param name="s">The I/O context.</param>
     /// <returns>The position, or a negative FFmpeg error code.</returns>
     /// <safety>The context is an open one.</safety>
+    // SAFETY: the caller keeps what avio_seek asks for.
     public static unsafe long avio_tell(AVIOContext* s) => unsafe(avio_seek(s, 0, SeekCurrent));
 }

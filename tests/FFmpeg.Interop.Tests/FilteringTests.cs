@@ -203,6 +203,7 @@ public sealed class FilteringTests
         graph.Send(frame);
         Assert.AreEqual(CodecStatus.Available, graph.Receive(output));
 
+        // SAFETY: the graph is alive, and the index stays below its count.
         unsafe
         {
             AVFilterContext* source = null;
@@ -318,6 +319,7 @@ public sealed class FilteringTests
     public unsafe void BitstreamFilter_PassesPacketsThroughInOrder()
     {
         AVCodecParameters* parameters = LibAVCodec.avcodec_parameters_alloc();
+        // SAFETY: the parameters are freed once, at the end of this block.
         unsafe
         {
             try
@@ -352,6 +354,7 @@ public sealed class FilteringTests
 
     [TestMethod]
     public unsafe void BitstreamFilter_UnknownName_Throws() =>
+        // SAFETY: the name is refused before the parameters are read.
         _ = Assert.ThrowsExactly<FFmpegException>(() =>
             unsafe(BitstreamFilter.Create("no_such_bsf", parameters: null, new Rational(1, 30)))
         );

@@ -127,6 +127,7 @@ public sealed class LibraryLoadingTests
 
         BadImageFormatException error = Assert.ThrowsExactly<BadImageFormatException>(() =>
         {
+            // SAFETY: the handle is a loaded library's.
             unsafe
             {
                 FFmpegLibraries.VerifyMajor(
@@ -153,6 +154,7 @@ public sealed class LibraryLoadingTests
 
         BadImageFormatException error = Assert.ThrowsExactly<BadImageFormatException>(() =>
         {
+            // SAFETY: the handle is a loaded library's.
             unsafe
             {
                 FFmpegLibraries.VerifyMajor("notffmpeg", 1, handle, "avutil");

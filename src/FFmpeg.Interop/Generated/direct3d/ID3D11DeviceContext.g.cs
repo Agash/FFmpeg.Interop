@@ -19,6 +19,7 @@ internal partial struct ID3D11DeviceContext
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public unsafe void CopySubresourceRegion(ID3D11Resource* pDstResource, uint DstSubresource, uint DstX, uint DstY, uint DstZ, ID3D11Resource* pSrcResource, uint SrcSubresource, [NativeTypeName("const D3D11_BOX *")] D3D11_BOX* pSrcBox)
     {
+        // SAFETY: the caller keeps to the obligation above.
         unsafe
         {
             ((delegate* unmanaged[Stdcall]<ID3D11DeviceContext*, ID3D11Resource*, uint, uint, uint, uint, ID3D11Resource*, uint, D3D11_BOX*, void>)(lpVtbl[46]))((ID3D11DeviceContext*)Unsafe.AsPointer(ref this), pDstResource, DstSubresource, DstX, DstY, DstZ, pSrcResource, SrcSubresource, pSrcBox);
@@ -29,6 +30,7 @@ internal partial struct ID3D11DeviceContext
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public unsafe void Flush()
     {
+        // SAFETY: the caller keeps to the obligation above.
         unsafe
         {
             ((delegate* unmanaged[Stdcall]<ID3D11DeviceContext*, void>)(lpVtbl[111]))((ID3D11DeviceContext*)Unsafe.AsPointer(ref this));

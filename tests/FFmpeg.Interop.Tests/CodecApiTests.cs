@@ -88,6 +88,7 @@ public sealed class CodecApiTests(TestContext context)
 
         short[] samples = [1, -1, 2, -2, 3, -3];
         using Packet packet = new();
+        // SAFETY: every bit pattern of a sample is valid bytes.
         packet.CopyFrom(
             unsafe(System.Runtime.InteropServices.MemoryMarshal.AsBytes<short>(samples))
         );
@@ -268,6 +269,7 @@ public sealed class CodecApiTests(TestContext context)
 
         using (System.Buffers.MemoryHandle handle = lease.Memory[1..].Pin())
         {
+            // SAFETY: the memory is pinned while its handle lives.
             unsafe
             {
                 Assert.AreEqual(2, *(byte*)handle.Pointer);
@@ -289,6 +291,7 @@ public sealed class CodecApiTests(TestContext context)
         _ = reader.TryReadPacket(packet, context.CancellationToken);
 
         long position;
+        // SAFETY: the reader is open and has an I/O context.
         unsafe
         {
             position = LibAVFormat.avio_tell(reader.NativePointer->pb);
@@ -300,6 +303,7 @@ public sealed class CodecApiTests(TestContext context)
 
     private static System.Buffers.MemoryManager<byte> GetManager(NativeMemoryLease lease)
     {
+        // SAFETY: the manager is only looked at while the lease is held.
         Assert.IsTrue(
             unsafe(System.Runtime.InteropServices.MemoryMarshal.TryGetMemoryManager(
                 lease.Memory,
