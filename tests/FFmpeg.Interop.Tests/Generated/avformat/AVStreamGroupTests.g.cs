@@ -10,7 +10,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="AVStreamGroup" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class AVStreamGroupTests
+public sealed partial class AVStreamGroupTests
 {
     /// <summary>Validates that the <see cref="AVStreamGroup" /> struct is blittable.</summary>
     [TestMethod]

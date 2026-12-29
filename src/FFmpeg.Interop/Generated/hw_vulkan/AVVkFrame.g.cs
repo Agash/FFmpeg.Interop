@@ -7,7 +7,7 @@ using System.Runtime.CompilerServices;
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVVkFrame
+public partial struct AVVkFrame
 {
     [NativeTypeName("VkImage[8]")]
     public _img_e__FixedBuffer img;
@@ -47,7 +47,7 @@ public unsafe partial struct AVVkFrame
     {
     }
 
-    public unsafe partial struct _img_e__FixedBuffer
+    public partial struct _img_e__FixedBuffer
     {
         public void* e0;
         public void* e1;
@@ -63,15 +63,18 @@ public unsafe partial struct AVVkFrame
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
             {
+                ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)index, 8u);
+
+                // SAFETY: the index is one of the fields above, which follow each other.
                 fixed (void** pThis = &e0)
                 {
-                    return ref pThis[index];
+                    return ref unsafe(pThis[index]);
                 }
             }
         }
     }
 
-    public unsafe partial struct _mem_e__FixedBuffer
+    public partial struct _mem_e__FixedBuffer
     {
         public void* e0;
         public void* e1;
@@ -87,9 +90,12 @@ public unsafe partial struct AVVkFrame
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
             {
+                ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)index, 8u);
+
+                // SAFETY: the index is one of the fields above, which follow each other.
                 fixed (void** pThis = &e0)
                 {
-                    return ref pThis[index];
+                    return ref unsafe(pThis[index]);
                 }
             }
         }
@@ -113,7 +119,7 @@ public unsafe partial struct AVVkFrame
         public VkImageLayout e0;
     }
 
-    public unsafe partial struct _sem_e__FixedBuffer
+    public partial struct _sem_e__FixedBuffer
     {
         public void* e0;
         public void* e1;
@@ -129,9 +135,12 @@ public unsafe partial struct AVVkFrame
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
             {
+                ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)index, 8u);
+
+                // SAFETY: the index is one of the fields above, which follow each other.
                 fixed (void** pThis = &e0)
                 {
-                    return ref pThis[index];
+                    return ref unsafe(pThis[index]);
                 }
             }
         }

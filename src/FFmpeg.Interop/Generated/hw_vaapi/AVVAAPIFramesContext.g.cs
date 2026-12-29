@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVVAAPIFramesContext
+public partial struct AVVAAPIFramesContext
 {
     [NativeTypeName("VASurfaceAttrib *")]
     public void* attributes;

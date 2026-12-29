@@ -7,232 +7,299 @@ using System.Runtime.InteropServices;
 
 namespace FFmpeg.Interop.Native;
 
-public static unsafe partial class LibAVFilter
+public static partial class LibAVFilter
 {
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("unsigned int")]
-    public static extern uint avfilter_version();
+    public static safe extern uint avfilter_version();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const char *")]
-    public static extern sbyte* avfilter_configuration();
+    public static safe extern sbyte* avfilter_configuration();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const char *")]
-    public static extern sbyte* avfilter_license();
+    public static safe extern sbyte* avfilter_license();
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const char *")]
-    public static extern sbyte* avfilter_pad_get_name([NativeTypeName("const AVFilterPad *")] AVFilterPad* pads, int pad_idx);
+    public static unsafe extern sbyte* avfilter_pad_get_name([NativeTypeName("const AVFilterPad *")] AVFilterPad* pads, int pad_idx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("enum AVMediaType")]
-    public static extern AVMediaType avfilter_pad_get_type([NativeTypeName("const AVFilterPad *")] AVFilterPad* pads, int pad_idx);
+    public static unsafe extern AVMediaType avfilter_pad_get_type([NativeTypeName("const AVFilterPad *")] AVFilterPad* pads, int pad_idx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern AVBufferRef* avfilter_link_get_hw_frames_ctx(AVFilterLink* link);
+    public static unsafe extern AVBufferRef* avfilter_link_get_hw_frames_ctx(AVFilterLink* link);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("unsigned int")]
-    public static extern uint avfilter_filter_pad_count([NativeTypeName("const AVFilter *")] AVFilter* filter, int is_output);
+    public static unsafe extern uint avfilter_filter_pad_count([NativeTypeName("const AVFilter *")] AVFilter* filter, int is_output);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avfilter_link(AVFilterContext* src, [NativeTypeName("unsigned int")] uint srcpad, AVFilterContext* dst, [NativeTypeName("unsigned int")] uint dstpad);
+    public static unsafe extern int avfilter_link(AVFilterContext* src, [NativeTypeName("unsigned int")] uint srcpad, AVFilterContext* dst, [NativeTypeName("unsigned int")] uint dstpad);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avfilter_process_command(AVFilterContext* filter, [NativeTypeName("const char *")] sbyte* cmd, [NativeTypeName("const char *")] sbyte* arg, [NativeTypeName("char *")] sbyte* res, int res_len, int flags);
+    public static unsafe extern int avfilter_process_command(AVFilterContext* filter, [NativeTypeName("const char *")] sbyte* cmd, [NativeTypeName("const char *")] sbyte* arg, [NativeTypeName("char *")] sbyte* res, int res_len, int flags);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const AVFilter *")]
-    public static extern AVFilter* av_filter_iterate(void** opaque);
+    public static unsafe extern AVFilter* av_filter_iterate(void** opaque);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const AVFilter *")]
-    public static extern AVFilter* avfilter_get_by_name([NativeTypeName("const char *")] sbyte* name);
+    public static unsafe extern AVFilter* avfilter_get_by_name([NativeTypeName("const char *")] sbyte* name);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avfilter_init_str(AVFilterContext* ctx, [NativeTypeName("const char *")] sbyte* args);
+    public static unsafe extern int avfilter_init_str(AVFilterContext* ctx, [NativeTypeName("const char *")] sbyte* args);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avfilter_init_dict(AVFilterContext* ctx, AVDictionary** options);
+    public static unsafe extern int avfilter_init_dict(AVFilterContext* ctx, AVDictionary** options);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avfilter_free(AVFilterContext* filter);
+    public static unsafe extern void avfilter_free(AVFilterContext* filter);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avfilter_insert_filter(AVFilterLink* link, AVFilterContext* filt, [NativeTypeName("unsigned int")] uint filt_srcpad_idx, [NativeTypeName("unsigned int")] uint filt_dstpad_idx);
+    public static unsafe extern int avfilter_insert_filter(AVFilterLink* link, AVFilterContext* filt, [NativeTypeName("unsigned int")] uint filt_srcpad_idx, [NativeTypeName("unsigned int")] uint filt_dstpad_idx);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const AVClass *")]
-    public static extern AVClass* avfilter_get_class();
+    public static safe extern AVClass* avfilter_get_class();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern AVFilterGraph* avfilter_graph_alloc();
+    public static safe extern AVFilterGraph* avfilter_graph_alloc();
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern AVFilterContext* avfilter_graph_alloc_filter(AVFilterGraph* graph, [NativeTypeName("const AVFilter *")] AVFilter* filter, [NativeTypeName("const char *")] sbyte* name);
+    public static unsafe extern AVFilterContext* avfilter_graph_alloc_filter(AVFilterGraph* graph, [NativeTypeName("const AVFilter *")] AVFilter* filter, [NativeTypeName("const char *")] sbyte* name);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern AVFilterContext* avfilter_graph_get_filter(AVFilterGraph* graph, [NativeTypeName("const char *")] sbyte* name);
+    public static unsafe extern AVFilterContext* avfilter_graph_get_filter(AVFilterGraph* graph, [NativeTypeName("const char *")] sbyte* name);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avfilter_graph_create_filter(AVFilterContext** filt_ctx, [NativeTypeName("const AVFilter *")] AVFilter* filt, [NativeTypeName("const char *")] sbyte* name, [NativeTypeName("const char *")] sbyte* args, void* opaque, AVFilterGraph* graph_ctx);
+    public static unsafe extern int avfilter_graph_create_filter(AVFilterContext** filt_ctx, [NativeTypeName("const AVFilter *")] AVFilter* filt, [NativeTypeName("const char *")] sbyte* name, [NativeTypeName("const char *")] sbyte* args, void* opaque, AVFilterGraph* graph_ctx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avfilter_graph_set_auto_convert(AVFilterGraph* graph, [NativeTypeName("unsigned int")] uint flags);
+    public static unsafe extern void avfilter_graph_set_auto_convert(AVFilterGraph* graph, [NativeTypeName("unsigned int")] uint flags);
 
     public const int AVFILTER_AUTO_CONVERT_ALL = 0;
     public const int AVFILTER_AUTO_CONVERT_NONE = -1;
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avfilter_graph_config(AVFilterGraph* graphctx, void* log_ctx);
+    public static unsafe extern int avfilter_graph_config(AVFilterGraph* graphctx, void* log_ctx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avfilter_graph_free(AVFilterGraph** graph);
+    public static unsafe extern void avfilter_graph_free(AVFilterGraph** graph);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern AVFilterInOut* avfilter_inout_alloc();
+    public static safe extern AVFilterInOut* avfilter_inout_alloc();
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avfilter_inout_free(AVFilterInOut** inout);
+    public static unsafe extern void avfilter_inout_free(AVFilterInOut** inout);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avfilter_graph_parse(AVFilterGraph* graph, [NativeTypeName("const char *")] sbyte* filters, AVFilterInOut* inputs, AVFilterInOut* outputs, void* log_ctx);
+    public static unsafe extern int avfilter_graph_parse(AVFilterGraph* graph, [NativeTypeName("const char *")] sbyte* filters, AVFilterInOut* inputs, AVFilterInOut* outputs, void* log_ctx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avfilter_graph_parse_ptr(AVFilterGraph* graph, [NativeTypeName("const char *")] sbyte* filters, AVFilterInOut** inputs, AVFilterInOut** outputs, void* log_ctx);
+    public static unsafe extern int avfilter_graph_parse_ptr(AVFilterGraph* graph, [NativeTypeName("const char *")] sbyte* filters, AVFilterInOut** inputs, AVFilterInOut** outputs, void* log_ctx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avfilter_graph_parse2(AVFilterGraph* graph, [NativeTypeName("const char *")] sbyte* filters, AVFilterInOut** inputs, AVFilterInOut** outputs);
+    public static unsafe extern int avfilter_graph_parse2(AVFilterGraph* graph, [NativeTypeName("const char *")] sbyte* filters, AVFilterInOut** inputs, AVFilterInOut** outputs);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avfilter_graph_segment_parse(AVFilterGraph* graph, [NativeTypeName("const char *")] sbyte* graph_str, int flags, AVFilterGraphSegment** seg);
+    public static unsafe extern int avfilter_graph_segment_parse(AVFilterGraph* graph, [NativeTypeName("const char *")] sbyte* graph_str, int flags, AVFilterGraphSegment** seg);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avfilter_graph_segment_create_filters(AVFilterGraphSegment* seg, int flags);
+    public static unsafe extern int avfilter_graph_segment_create_filters(AVFilterGraphSegment* seg, int flags);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avfilter_graph_segment_apply_opts(AVFilterGraphSegment* seg, int flags);
+    public static unsafe extern int avfilter_graph_segment_apply_opts(AVFilterGraphSegment* seg, int flags);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avfilter_graph_segment_init(AVFilterGraphSegment* seg, int flags);
+    public static unsafe extern int avfilter_graph_segment_init(AVFilterGraphSegment* seg, int flags);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avfilter_graph_segment_link(AVFilterGraphSegment* seg, int flags, AVFilterInOut** inputs, AVFilterInOut** outputs);
+    public static unsafe extern int avfilter_graph_segment_link(AVFilterGraphSegment* seg, int flags, AVFilterInOut** inputs, AVFilterInOut** outputs);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avfilter_graph_segment_apply(AVFilterGraphSegment* seg, int flags, AVFilterInOut** inputs, AVFilterInOut** outputs);
+    public static unsafe extern int avfilter_graph_segment_apply(AVFilterGraphSegment* seg, int flags, AVFilterInOut** inputs, AVFilterInOut** outputs);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avfilter_graph_segment_free(AVFilterGraphSegment** seg);
+    public static unsafe extern void avfilter_graph_segment_free(AVFilterGraphSegment** seg);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avfilter_graph_send_command(AVFilterGraph* graph, [NativeTypeName("const char *")] sbyte* target, [NativeTypeName("const char *")] sbyte* cmd, [NativeTypeName("const char *")] sbyte* arg, [NativeTypeName("char *")] sbyte* res, int res_len, int flags);
+    public static unsafe extern int avfilter_graph_send_command(AVFilterGraph* graph, [NativeTypeName("const char *")] sbyte* target, [NativeTypeName("const char *")] sbyte* cmd, [NativeTypeName("const char *")] sbyte* arg, [NativeTypeName("char *")] sbyte* res, int res_len, int flags);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avfilter_graph_queue_command(AVFilterGraph* graph, [NativeTypeName("const char *")] sbyte* target, [NativeTypeName("const char *")] sbyte* cmd, [NativeTypeName("const char *")] sbyte* arg, int flags, double ts);
+    public static unsafe extern int avfilter_graph_queue_command(AVFilterGraph* graph, [NativeTypeName("const char *")] sbyte* target, [NativeTypeName("const char *")] sbyte* cmd, [NativeTypeName("const char *")] sbyte* arg, int flags, double ts);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("char *")]
-    public static extern sbyte* avfilter_graph_dump(AVFilterGraph* graph, [NativeTypeName("const char *")] sbyte* options);
+    public static unsafe extern sbyte* avfilter_graph_dump(AVFilterGraph* graph, [NativeTypeName("const char *")] sbyte* options);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avfilter_graph_request_oldest(AVFilterGraph* graph);
+    public static unsafe extern int avfilter_graph_request_oldest(AVFilterGraph* graph);
 
     public const int AV_BUFFERSRC_FLAG_NO_CHECK_FORMAT = 1 << 0;
     public const int AV_BUFFERSRC_FLAG_PUSH = 1 << 2;
     public const int AV_BUFFERSRC_FLAG_KEEP_REF = 1 << 3;
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("unsigned int")]
-    public static extern uint av_buffersrc_get_nb_failed_requests(AVFilterContext* buffer_src);
+    public static unsafe extern uint av_buffersrc_get_nb_failed_requests(AVFilterContext* buffer_src);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern AVBufferSrcParameters* av_buffersrc_parameters_alloc();
+    public static safe extern AVBufferSrcParameters* av_buffersrc_parameters_alloc();
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_buffersrc_parameters_set(AVFilterContext* ctx, AVBufferSrcParameters* param1);
+    public static unsafe extern int av_buffersrc_parameters_set(AVFilterContext* ctx, AVBufferSrcParameters* param1);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_buffersrc_write_frame(AVFilterContext* ctx, [NativeTypeName("const AVFrame *")] AVFrame* frame);
+    public static unsafe extern int av_buffersrc_write_frame(AVFilterContext* ctx, [NativeTypeName("const AVFrame *")] AVFrame* frame);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_buffersrc_add_frame(AVFilterContext* ctx, AVFrame* frame);
+    public static unsafe extern int av_buffersrc_add_frame(AVFilterContext* ctx, AVFrame* frame);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_buffersrc_add_frame_flags(AVFilterContext* buffer_src, AVFrame* frame, int flags);
+    public static unsafe extern int av_buffersrc_add_frame_flags(AVFilterContext* buffer_src, AVFrame* frame, int flags);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_buffersrc_close(AVFilterContext* ctx, [NativeTypeName("int64_t")] long pts, [NativeTypeName("unsigned int")] uint flags);
+    public static unsafe extern int av_buffersrc_close(AVFilterContext* ctx, [NativeTypeName("int64_t")] long pts, [NativeTypeName("unsigned int")] uint flags);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_buffersrc_get_status(AVFilterContext* ctx);
+    public static unsafe extern int av_buffersrc_get_status(AVFilterContext* ctx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_buffersink_get_frame_flags(AVFilterContext* ctx, AVFrame* frame, int flags);
+    public static unsafe extern int av_buffersink_get_frame_flags(AVFilterContext* ctx, AVFrame* frame, int flags);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void av_buffersink_set_frame_size(AVFilterContext* ctx, [NativeTypeName("unsigned int")] uint frame_size);
+    public static unsafe extern void av_buffersink_set_frame_size(AVFilterContext* ctx, [NativeTypeName("unsigned int")] uint frame_size);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("enum AVMediaType")]
-    public static extern AVMediaType av_buffersink_get_type([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
+    public static unsafe extern AVMediaType av_buffersink_get_type([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern AVRational av_buffersink_get_time_base([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
+    public static unsafe extern AVRational av_buffersink_get_time_base([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_buffersink_get_format([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
+    public static unsafe extern int av_buffersink_get_format([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern AVRational av_buffersink_get_frame_rate([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
+    public static unsafe extern AVRational av_buffersink_get_frame_rate([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_buffersink_get_w([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
+    public static unsafe extern int av_buffersink_get_w([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_buffersink_get_h([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
+    public static unsafe extern int av_buffersink_get_h([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern AVRational av_buffersink_get_sample_aspect_ratio([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
+    public static unsafe extern AVRational av_buffersink_get_sample_aspect_ratio([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("enum AVColorSpace")]
-    public static extern AVColorSpace av_buffersink_get_colorspace([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
+    public static unsafe extern AVColorSpace av_buffersink_get_colorspace([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("enum AVColorRange")]
-    public static extern AVColorRange av_buffersink_get_color_range([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
+    public static unsafe extern AVColorRange av_buffersink_get_color_range([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("enum AVAlphaMode")]
-    public static extern AVAlphaMode av_buffersink_get_alpha_mode([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
+    public static unsafe extern AVAlphaMode av_buffersink_get_alpha_mode([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("enum AVChromaLocation")]
-    public static extern AVChromaLocation av_buffersink_get_chroma_location([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
+    public static unsafe extern AVChromaLocation av_buffersink_get_chroma_location([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_buffersink_get_channels([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
+    public static unsafe extern int av_buffersink_get_channels([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_buffersink_get_ch_layout([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx, AVChannelLayout* ch_layout);
+    public static unsafe extern int av_buffersink_get_ch_layout([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx, AVChannelLayout* ch_layout);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_buffersink_get_sample_rate([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
+    public static unsafe extern int av_buffersink_get_sample_rate([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern AVBufferRef* av_buffersink_get_hw_frames_ctx([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
+    public static unsafe extern AVBufferRef* av_buffersink_get_hw_frames_ctx([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const AVFrameSideData *const *")]
-    public static extern AVFrameSideData** av_buffersink_get_side_data([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx, int* nb_side_data);
+    public static unsafe extern AVFrameSideData** av_buffersink_get_side_data([NativeTypeName("const AVFilterContext *")] AVFilterContext* ctx, int* nb_side_data);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_buffersink_get_frame(AVFilterContext* ctx, AVFrame* frame);
+    public static unsafe extern int av_buffersink_get_frame(AVFilterContext* ctx, AVFrame* frame);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avfilter", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_buffersink_get_samples(AVFilterContext* ctx, AVFrame* frame, int nb_samples);
+    public static unsafe extern int av_buffersink_get_samples(AVFilterContext* ctx, AVFrame* frame, int nb_samples);
 
     [NativeTypeName("#define LIBAVFILTER_VERSION_MAJOR 12")]
     public const int LIBAVFILTER_VERSION_MAJOR = 12;

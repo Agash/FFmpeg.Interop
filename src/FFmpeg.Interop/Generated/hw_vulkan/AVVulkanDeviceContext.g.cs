@@ -8,7 +8,7 @@ using System.Runtime.CompilerServices;
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVVulkanDeviceContext
+public partial struct AVVulkanDeviceContext
 {
     [NativeTypeName("const VkAllocationCallbacks *")]
     public void* alloc;

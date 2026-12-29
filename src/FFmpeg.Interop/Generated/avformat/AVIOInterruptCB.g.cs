@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVIOInterruptCB
+public partial struct AVIOInterruptCB
 {
     [NativeTypeName("int (*)(void *)")]
     public delegate* unmanaged[Cdecl]<void*, int> callback;

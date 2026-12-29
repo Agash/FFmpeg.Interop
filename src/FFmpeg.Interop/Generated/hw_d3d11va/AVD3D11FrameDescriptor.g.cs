@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVD3D11FrameDescriptor
+public partial struct AVD3D11FrameDescriptor
 {
     [NativeTypeName("ID3D11Texture2D *")]
     public void* texture;

@@ -10,7 +10,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="AVHWDeviceContext" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class AVHWDeviceContextTests
+public sealed partial class AVHWDeviceContextTests
 {
     /// <summary>Validates that the <see cref="AVHWDeviceContext" /> struct is blittable.</summary>
     [TestMethod]

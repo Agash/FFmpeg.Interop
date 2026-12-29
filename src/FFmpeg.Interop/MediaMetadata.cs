@@ -84,10 +84,10 @@ public enum StreamDisposition
     Multilayer = AV_DISPOSITION_MULTILAYER,
 }
 
-internal static unsafe class NativeMetadata
+internal static class NativeMetadata
 {
     /// <summary>A native dictionary's entries.</summary>
-    public static ImmutableDictionary<string, string> Read(AVDictionary* dictionary)
+    public static unsafe ImmutableDictionary<string, string> Read(AVDictionary* dictionary)
     {
         if (dictionary is null)
         {
@@ -99,12 +99,15 @@ internal static unsafe class NativeMetadata
             string
         >(StringComparer.OrdinalIgnoreCase);
         AVDictionaryEntry* entry = null;
-        while ((entry = LibAVUtil.av_dict_iterate(dictionary, entry)) is not null)
+        unsafe
         {
-            string? key = Marshal.PtrToStringUTF8((nint)entry->key);
-            if (key is not null)
+            while ((entry = LibAVUtil.av_dict_iterate(dictionary, entry)) is not null)
             {
-                tags[key] = Marshal.PtrToStringUTF8((nint)entry->value) ?? string.Empty;
+                string? key = Marshal.PtrToStringUTF8((nint)entry->key);
+                if (key is not null)
+                {
+                    tags[key] = Marshal.PtrToStringUTF8((nint)entry->value) ?? string.Empty;
+                }
             }
         }
 

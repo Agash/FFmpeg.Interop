@@ -7,20 +7,24 @@ using System.Runtime.InteropServices;
 
 namespace FFmpeg.Interop.Native;
 
-public static unsafe partial class LibAVUtil
+public static partial class LibAVUtil
 {
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avutil", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern AVVkFrame* av_vk_frame_alloc();
+    public static safe extern AVVkFrame* av_vk_frame_alloc();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avutil", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const VkFormat *")]
-    public static extern VkFormat* av_vkfmt_from_pixfmt([NativeTypeName("enum AVPixelFormat")] AVPixelFormat p);
+    public static safe extern VkFormat* av_vkfmt_from_pixfmt([NativeTypeName("enum AVPixelFormat")] AVPixelFormat p);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avutil", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const char **")]
-    public static extern sbyte** av_vk_get_optional_instance_extensions(int* count);
+    public static unsafe extern sbyte** av_vk_get_optional_instance_extensions(int* count);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avutil", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const char **")]
-    public static extern sbyte** av_vk_get_optional_device_extensions(int* count);
+    public static unsafe extern sbyte** av_vk_get_optional_device_extensions(int* count);
 }

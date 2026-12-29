@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVCUDAFramesContext
+public partial struct AVCUDAFramesContext
 {
     [NativeTypeName("CUDA_ARRAY3D_DESCRIPTOR")]
     public CUDA_ARRAY3D_DESCRIPTOR_st cuarray_desc;

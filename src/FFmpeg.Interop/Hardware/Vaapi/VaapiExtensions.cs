@@ -8,7 +8,7 @@ namespace FFmpeg.Interop;
 /// frames (FFmpeg's <c>hwcontext_vaapi.h</c>).
 /// </summary>
 [SupportedOSPlatform("linux")]
-public static unsafe class VaapiExtensions
+public static class VaapiExtensions
 {
     extension(HardwareDevice device)
     {
@@ -18,9 +18,9 @@ public static unsafe class VaapiExtensions
         public bool TryGetVaapiDisplay(out nint display)
         {
             display =
-                device.Type == HardwareDeviceType.Vaapi
+                unsafe(device.Type == HardwareDeviceType.Vaapi
                     ? (nint)((AVVAAPIDeviceContext*)device.Context->hwctx)->display
-                    : 0;
+                    : 0);
             return display != 0;
         }
     }
@@ -33,7 +33,7 @@ public static unsafe class VaapiExtensions
         public bool TryGetVaapiSurface(out uint surfaceId)
         {
             bool isVaapi = frame.PixelFormat == PixelFormat.Vaapi;
-            surfaceId = isVaapi ? (uint)(nuint)frame.NativePointer->data[3] : 0;
+            surfaceId = isVaapi ? (uint)(nuint)frame.Native.data[3] : 0;
             return isVaapi;
         }
     }

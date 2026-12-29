@@ -9,7 +9,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="VkExtent3D" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class VkExtent3DTests
+public sealed partial class VkExtent3DTests
 {
     /// <summary>Validates that the <see cref="VkExtent3D" /> struct is blittable.</summary>
     [TestMethod]

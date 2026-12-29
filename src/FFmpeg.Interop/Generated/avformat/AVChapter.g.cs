@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVChapter
+public partial struct AVChapter
 {
     [NativeTypeName("int64_t")]
     public long id;

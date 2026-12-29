@@ -8,7 +8,7 @@ namespace FFmpeg.Interop;
 /// descriptor holds about it; the well-known formats are named, any other converts from the native value.
 /// </summary>
 /// <param name="Value">The native format.</param>
-public readonly unsafe record struct PixelFormat(AVPixelFormat Value)
+public readonly record struct PixelFormat(AVPixelFormat Value)
 {
     /// <summary>No format (<c>AV_PIX_FMT_NONE</c>).</summary>
     public static PixelFormat None => new(AV_PIX_FMT_NONE);
@@ -68,7 +68,7 @@ public readonly unsafe record struct PixelFormat(AVPixelFormat Value)
     public static PixelFormat DrmPrime => new(AV_PIX_FMT_DRM_PRIME);
 
     /// <summary>FFmpeg's name for the format, or null for <see cref="None"/> and unknown values.</summary>
-    public string? Name => NativeString.Read(LibAVUtil.av_get_pix_fmt_name(Value));
+    public string? Name => unsafe(NativeString.Read(LibAVUtil.av_get_pix_fmt_name(Value)));
 
     /// <summary>Whether frames of this format live in hardware memory rather than system memory.</summary>
     public bool IsHardware => HasFlag(LibAVUtil.AV_PIX_FMT_FLAG_HWACCEL);
@@ -86,13 +86,13 @@ public readonly unsafe record struct PixelFormat(AVPixelFormat Value)
     public int PlaneCount => Math.Max(0, LibAVUtil.av_pix_fmt_count_planes(Value));
 
     /// <summary>The horizontal chroma subsampling as a shift: 1 for 4:2:x, 0 for 4:4:4.</summary>
-    public int ChromaShiftX => Descriptor is null ? 0 : Descriptor->log2_chroma_w;
+    public int ChromaShiftX => unsafe(Descriptor is null ? 0 : Descriptor->log2_chroma_w);
 
     /// <summary>The vertical chroma subsampling as a shift: 1 for 4:2:0, 0 for 4:2:2 and 4:4:4.</summary>
-    public int ChromaShiftY => Descriptor is null ? 0 : Descriptor->log2_chroma_h;
+    public int ChromaShiftY => unsafe(Descriptor is null ? 0 : Descriptor->log2_chroma_h);
 
     /// <summary>The bits of each luma sample, or 0 for <see cref="None"/> and hardware formats.</summary>
-    public int ComponentDepth => Descriptor is null ? 0 : Descriptor->comp.e0.depth;
+    public int ComponentDepth => unsafe(Descriptor is null ? 0 : Descriptor->comp.e0.depth);
 
     /// <summary>The native descriptor, or null for <see cref="None"/> and unknown values.</summary>
     public AVPixFmtDescriptor* Descriptor => LibAVUtil.av_pix_fmt_desc_get(Value);
@@ -105,7 +105,7 @@ public readonly unsafe record struct PixelFormat(AVPixelFormat Value)
     {
         ArgumentNullException.ThrowIfNull(name);
         using Utf8String native = new(name);
-        format = new(LibAVUtil.av_get_pix_fmt(native));
+        format = unsafe(new(LibAVUtil.av_get_pix_fmt(native)));
         return format != None;
     }
 
@@ -134,5 +134,5 @@ public readonly unsafe record struct PixelFormat(AVPixelFormat Value)
     public static implicit operator AVPixelFormat(PixelFormat value) => value.Value;
 
     private bool HasFlag(int flag) =>
-        Descriptor is not null && (Descriptor->flags & (ulong)flag) != 0;
+        unsafe(Descriptor is not null && (Descriptor->flags & (ulong)flag) != 0);
 }

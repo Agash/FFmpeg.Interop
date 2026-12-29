@@ -108,9 +108,15 @@ public sealed class StreamingTests
         );
 
         Assert.AreEqual(500_000, encoder.BitRate);
-        Assert.AreEqual(750_000, encoder.NativePointer->rc_max_rate);
-        Assert.AreEqual(250_000, encoder.NativePointer->rc_buffer_size);
-        Assert.AreNotEqual(0, encoder.NativePointer->flags & LibAVCodec.AV_CODEC_FLAG_LOW_DELAY);
+        unsafe
+        {
+            Assert.AreEqual(750_000, encoder.NativePointer->rc_max_rate);
+            Assert.AreEqual(250_000, encoder.NativePointer->rc_buffer_size);
+            Assert.AreNotEqual(
+                0,
+                encoder.NativePointer->flags & LibAVCodec.AV_CODEC_FLAG_LOW_DELAY
+            );
+        }
     }
 
     [TestMethod]
@@ -262,7 +268,10 @@ public sealed class StreamingTests
                 "testsrc2=size=64x48:rate=10:duration=1"
             );
             using Utf8String name = new("lavfi");
-            LibAVFormat.av_dump_format(reader.NativePointer, 0, name, 0);
+            unsafe
+            {
+                LibAVFormat.av_dump_format(reader.NativePointer, 0, name, 0);
+            }
 
             // A decoder fed garbage logs an error under its own class, naming itself.
             using Decoder decoder = Decoder.Create(Codec.FindDecoder(CodecId.H264));
@@ -318,15 +327,18 @@ public sealed class StreamingTests
             // AArch64's va_list is a 32-byte structure av_vlog copies first. Zeroed, it is a valid empty
             // list on every ABI here (that structure, x86-64's one-element array, Windows' pointer).
             byte* noArguments = stackalloc byte[32];
-            new Span<byte>(noArguments, 32).Clear();
-            LibAVUtil.av_vlog(context, LibAVUtil.AV_LOG_DEBUG, message, noArguments);
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 1000; i++)
+            unsafe
             {
+                new Span<byte>(noArguments, 32).Clear();
                 LibAVUtil.av_vlog(context, LibAVUtil.AV_LOG_DEBUG, message, noArguments);
-            }
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 1000; i++)
+                {
+                    LibAVUtil.av_vlog(context, LibAVUtil.AV_LOG_DEBUG, message, noArguments);
+                }
 
-            Assert.AreEqual(0, GC.GetAllocatedBytesForCurrentThread() - before);
+                Assert.AreEqual(0, GC.GetAllocatedBytesForCurrentThread() - before);
+            }
         }
         finally
         {

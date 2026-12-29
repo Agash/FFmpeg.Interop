@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVHWFramesConstraints
+public partial struct AVHWFramesConstraints
 {
     [NativeTypeName("enum AVPixelFormat *")]
     public AVPixelFormat* valid_hw_formats;

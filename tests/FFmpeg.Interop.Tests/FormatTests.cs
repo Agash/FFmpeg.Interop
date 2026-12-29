@@ -17,7 +17,7 @@ public sealed class FormatTests
         Assert.AreEqual(sizeof(AVSampleFormat), sizeof(SampleFormat));
         Assert.AreEqual(sizeof(AVRational), sizeof(Rational));
         Rational value = new(3, 7);
-        AVRational native = *(AVRational*)&value;
+        AVRational native = unsafe(*(AVRational*)&value);
         Assert.AreEqual(3, native.num);
         Assert.AreEqual(7, native.den);
     }
@@ -151,17 +151,20 @@ public sealed class FormatTests
             order = AVChannelOrder.AV_CHANNEL_ORDER_UNSPEC,
             nb_channels = 3,
         };
-        ChannelLayout layout = ChannelLayout.FromNative(&unspecified);
-        Assert.IsFalse(layout.IsNativeOrder);
-        Assert.AreEqual(3, layout.ChannelCount);
-        Assert.AreEqual("3 channels", layout.ToString());
+        unsafe
+        {
+            ChannelLayout layout = ChannelLayout.FromNative(&unspecified);
+            Assert.IsFalse(layout.IsNativeOrder);
+            Assert.AreEqual(3, layout.ChannelCount);
+            Assert.AreEqual("3 channels", layout.ToString());
 
-        AVChannelLayout* ambisonic = stackalloc AVChannelLayout[1];
-        ambisonic->order = AVChannelOrder.AV_CHANNEL_ORDER_AMBISONIC;
-        ambisonic->nb_channels = 4;
-        nint pointer = (nint)ambisonic;
-        _ = Assert.ThrowsExactly<NotSupportedException>(() =>
-            ChannelLayout.FromNative((AVChannelLayout*)pointer)
-        );
+            AVChannelLayout* ambisonic = stackalloc AVChannelLayout[1];
+            ambisonic->order = AVChannelOrder.AV_CHANNEL_ORDER_AMBISONIC;
+            ambisonic->nb_channels = 4;
+            nint pointer = (nint)ambisonic;
+            _ = Assert.ThrowsExactly<NotSupportedException>(() =>
+                unsafe(ChannelLayout.FromNative((AVChannelLayout*)pointer))
+            );
+        }
     }
 }

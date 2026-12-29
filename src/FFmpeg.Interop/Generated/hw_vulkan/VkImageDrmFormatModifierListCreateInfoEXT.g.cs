@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct VkImageDrmFormatModifierListCreateInfoEXT
+public partial struct VkImageDrmFormatModifierListCreateInfoEXT
 {
     public VkStructureType sType;
 

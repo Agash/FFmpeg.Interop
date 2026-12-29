@@ -8,11 +8,11 @@ namespace FFmpeg.Interop;
 /// <c>h264_mp4toannexb</c> turning MP4's length-prefixed H.264 into Annex B start codes for a raw or MPEG-TS
 /// output. Send packets, then receive what comes out, as with a codec.
 /// </summary>
-public sealed unsafe class BitstreamFilter : IDisposable
+public sealed class BitstreamFilter : IDisposable
 {
     private AVBSFContext* _context;
 
-    private BitstreamFilter(AVBSFContext* context) => _context = context;
+    private unsafe BitstreamFilter(AVBSFContext* context) => _context = context;
 
     /// <summary>The native context, owned by this instance and invalid after <see cref="Dispose"/>.</summary>
     public AVBSFContext* NativePointer
@@ -24,11 +24,14 @@ public sealed unsafe class BitstreamFilter : IDisposable
         }
     }
 
+    // SAFETY: the pointer is checked above, and this object owns what it points at.
+    internal ref AVBSFContext Native => ref unsafe(*NativePointer);
+
     /// <summary>The codec parameters of what comes out, for a writer's stream.</summary>
-    public AVCodecParameters* OutputParameters => NativePointer->par_out;
+    public AVCodecParameters* OutputParameters => Native.par_out;
 
     /// <summary>The time base of what comes out.</summary>
-    public Rational OutputTimeBase => NativePointer->time_base_out;
+    public Rational OutputTimeBase => Native.time_base_out;
 
     /// <summary>A filter for a reader's stream.</summary>
     /// <param name="name">The filter's name, with options as FFmpeg writes them after an <c>=</c>.</param>
@@ -37,7 +40,7 @@ public sealed unsafe class BitstreamFilter : IDisposable
     public static BitstreamFilter Create(string name, MediaStream input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        return Create(name, input.CodecParameters, input.TimeBase);
+        return unsafe(Create(name, input.CodecParameters, input.TimeBase));
     }
 
     /// <summary>A filter for packets of the given parameters.</summary>
@@ -45,7 +48,7 @@ public sealed unsafe class BitstreamFilter : IDisposable
     /// <param name="parameters">The codec parameters of the packets it takes.</param>
     /// <param name="timeBase">Their time base.</param>
     /// <returns>The filter.</returns>
-    public static BitstreamFilter Create(
+    public static unsafe BitstreamFilter Create(
         string name,
         AVCodecParameters* parameters,
         Rational timeBase
@@ -53,26 +56,29 @@ public sealed unsafe class BitstreamFilter : IDisposable
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
         AVBSFContext* context = null;
-        using (Utf8String native = new(name))
+        unsafe
         {
-            FFmpegError.ThrowIfError(
-                av_bsf_list_parse_str(native, &context),
-                "av_bsf_list_parse_str"
-            );
-        }
+            using (Utf8String native = new(name))
+            {
+                FFmpegError.ThrowIfError(
+                    av_bsf_list_parse_str(native, &context),
+                    "av_bsf_list_parse_str"
+                );
+            }
 
-        BitstreamFilter filter = new(context);
-        try
-        {
-            FFmpegError.ThrowIfError(avcodec_parameters_copy(context->par_in, parameters));
-            context->time_base_in = timeBase;
-            FFmpegError.ThrowIfError(av_bsf_init(context));
-            return filter;
-        }
-        catch
-        {
-            filter.Dispose();
-            throw;
+            BitstreamFilter filter = new(context);
+            try
+            {
+                FFmpegError.ThrowIfError(avcodec_parameters_copy(context->par_in, parameters));
+                context->time_base_in = timeBase;
+                FFmpegError.ThrowIfError(av_bsf_init(context));
+                return filter;
+            }
+            catch
+            {
+                filter.Dispose();
+                throw;
+            }
         }
     }
 
@@ -82,11 +88,17 @@ public sealed unsafe class BitstreamFilter : IDisposable
     public bool TrySend(Packet packet)
     {
         ArgumentNullException.ThrowIfNull(packet);
-        return Send(packet.NativePointer);
+        return unsafe(Send(packet.NativePointer));
     }
 
     /// <summary>Signals end of stream, so the filter puts out what it still holds.</summary>
-    public void SendEndOfStream() => _ = Send(null);
+    public void SendEndOfStream()
+    {
+        unsafe
+        {
+            _ = Send(null);
+        }
+    }
 
     /// <summary>Receives the next filtered packet, if there is one.</summary>
     /// <param name="packet">The packet to fill, in <see cref="OutputTimeBase"/>.</param>
@@ -95,20 +107,23 @@ public sealed unsafe class BitstreamFilter : IDisposable
     {
         ArgumentNullException.ThrowIfNull(packet);
         AVPacket* native = packet.NativePointer;
-        av_packet_unref(native);
-        int result = av_bsf_receive_packet(NativePointer, native);
-        if (result >= 0)
+        unsafe
         {
-            native->time_base = OutputTimeBase;
-        }
+            av_packet_unref(native);
+            int result = av_bsf_receive_packet(NativePointer, native);
+            if (result >= 0)
+            {
+                native->time_base = OutputTimeBase;
+            }
 
-        return result switch
-        {
-            >= 0 => CodecStatus.Available,
-            _ when result == LibAVUtil.AVERROR_EAGAIN => CodecStatus.NeedsInput,
-            _ when result == LibAVUtil.AVERROR_EOF => CodecStatus.EndOfStream,
-            _ => throw FFmpegError.Create(result, "av_bsf_receive_packet"),
-        };
+            return result switch
+            {
+                >= 0 => CodecStatus.Available,
+                _ when result == LibAVUtil.AVERROR_EAGAIN => CodecStatus.NeedsInput,
+                _ when result == LibAVUtil.AVERROR_EOF => CodecStatus.EndOfStream,
+                _ => throw FFmpegError.Create(result, "av_bsf_receive_packet"),
+            };
+        }
     }
 
     /// <inheritdoc/>
@@ -118,13 +133,16 @@ public sealed unsafe class BitstreamFilter : IDisposable
         _context = null;
         if (context is not null)
         {
-            av_bsf_free(&context);
+            unsafe
+            {
+                av_bsf_free(&context);
+            }
         }
     }
 
-    private bool Send(AVPacket* packet)
+    private unsafe bool Send(AVPacket* packet)
     {
-        int result = av_bsf_send_packet(NativePointer, packet);
+        int result = unsafe(av_bsf_send_packet(NativePointer, packet));
         if (result == LibAVUtil.AVERROR_EAGAIN)
         {
             return false;

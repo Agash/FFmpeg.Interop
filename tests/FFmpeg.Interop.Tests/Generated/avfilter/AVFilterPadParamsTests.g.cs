@@ -10,7 +10,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="AVFilterPadParams" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class AVFilterPadParamsTests
+public sealed partial class AVFilterPadParamsTests
 {
     /// <summary>Validates that the <see cref="AVFilterPadParams" /> struct is blittable.</summary>
     [TestMethod]

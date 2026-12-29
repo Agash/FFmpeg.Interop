@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct VkExternalMemoryImageCreateInfo
+public partial struct VkExternalMemoryImageCreateInfo
 {
     public VkStructureType sType;
 

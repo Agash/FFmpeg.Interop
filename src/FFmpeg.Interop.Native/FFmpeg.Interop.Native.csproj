@@ -12,10 +12,8 @@
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <NoWarn>$(NoWarn);NU5128</NoWarn>
     <IsPackable>true</IsPackable>
-    <MinVerTagPrefix>v</MinVerTagPrefix>
     <DevelopmentDependency>false</DevelopmentDependency>
     <PackageTags>ffmpeg;libav;native;video;audio;codec;hardware;nvenc;amf;qsv;vaapi;vulkan;videotoolbox;d3d12</PackageTags>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
     <Runtimes>win-x64;win-arm64;linux-x64;linux-arm64;osx-arm64;osx-x64</Runtimes>
     <Native>$(MSBuildThisFileDirectory)../../artifacts/native/$(NativeRuntime)/</Native>
   </PropertyGroup>

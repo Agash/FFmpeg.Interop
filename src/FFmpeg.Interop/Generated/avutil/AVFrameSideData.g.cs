@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVFrameSideData
+public partial struct AVFrameSideData
 {
     [NativeTypeName("enum AVFrameSideDataType")]
     public AVFrameSideDataType type;

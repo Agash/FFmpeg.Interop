@@ -38,14 +38,14 @@ public readonly record struct CodecId(AVCodecID Value)
     public static CodecId PcmS16LE => new(AV_CODEC_ID_PCM_S16LE);
 
     /// <summary>FFmpeg's short name for the format, for example <c>h264</c>.</summary>
-    public unsafe string Name =>
-        NativeString.Read(LibAVCodec.avcodec_get_name(Value)) ?? Value.ToString();
+    public string Name =>
+        unsafe(NativeString.Read(LibAVCodec.avcodec_get_name(Value)) ?? Value.ToString());
 
     /// <summary>Whether this is a video, audio or other kind of format.</summary>
     public MediaType MediaType => (MediaType)LibAVCodec.avcodec_get_type(Value);
 
     /// <inheritdoc/>
-    public override string ToString() => Name;
+    public override string ToString() => unsafe(unsafe(unsafe(unsafe(Name))));
 
     /// <summary>Wraps a native identifier.</summary>
     /// <param name="value">The native identifier.</param>

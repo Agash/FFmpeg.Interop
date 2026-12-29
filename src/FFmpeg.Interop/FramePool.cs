@@ -11,7 +11,7 @@ namespace FFmpeg.Interop;
 /// The pool holds buffers of one size at a time; asking for another size starts a new pool, and buffers
 /// of the old one stay valid until released. Not thread-safe: one pool serves one producer.
 /// </remarks>
-public sealed unsafe class FramePool : IDisposable
+public sealed class FramePool : IDisposable
 {
     // Row alignment of pooled pictures: enough for every SIMD path swscale and the encoders take.
     private const int Alignment = 64;
@@ -35,40 +35,43 @@ public sealed unsafe class FramePool : IDisposable
         }
 
         AVFrame* native = frame.NativePointer;
-        LibAVUtil.av_frame_unref(native);
-        native->width = width;
-        native->height = height;
-        native->format = (int)format.Value;
+        unsafe
+        {
+            LibAVUtil.av_frame_unref(native);
+            native->width = width;
+            native->height = height;
+            native->format = (int)format.Value;
 
-        // Padded as packets are, for readers that load past the last row.
-        int size =
+            // Padded as packets are, for readers that load past the last row.
+            int size =
+                FFmpegError.ThrowIfError(
+                    LibAVUtil.av_image_get_buffer_size(format.Value, width, height, Alignment)
+                ) + Packet.PaddingSize;
+            if (_pool is null || _size != size)
+            {
+                _pool?.Dispose();
+                _pool = SafeBufferPoolHandle.Create(size);
+                _size = size;
+            }
+
+            native->buf.e0 = LibAVUtil.av_buffer_pool_get(_pool.Pointer);
+            if (native->buf.e0 is null)
+            {
+                FFmpegError.ThrowOutOfMemory("av_buffer_pool_get");
+            }
+
             FFmpegError.ThrowIfError(
-                LibAVUtil.av_image_get_buffer_size(format.Value, width, height, Alignment)
-            ) + Packet.PaddingSize;
-        if (_pool is null || _size != size)
-        {
-            _pool?.Dispose();
-            _pool = SafeBufferPoolHandle.Create(size);
-            _size = size;
+                LibAVUtil.av_image_fill_arrays(
+                    (byte**)&native->data,
+                    (int*)&native->linesize,
+                    native->buf.e0->data,
+                    format.Value,
+                    width,
+                    height,
+                    Alignment
+                )
+            );
         }
-
-        native->buf.e0 = LibAVUtil.av_buffer_pool_get(_pool.Pointer);
-        if (native->buf.e0 is null)
-        {
-            FFmpegError.ThrowOutOfMemory("av_buffer_pool_get");
-        }
-
-        FFmpegError.ThrowIfError(
-            LibAVUtil.av_image_fill_arrays(
-                (byte**)&native->data,
-                (int*)&native->linesize,
-                native->buf.e0->data,
-                format.Value,
-                width,
-                height,
-                Alignment
-            )
-        );
     }
 
     /// <inheritdoc/>

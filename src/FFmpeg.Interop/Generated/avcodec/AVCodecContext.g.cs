@@ -8,7 +8,7 @@ using System.Runtime.CompilerServices;
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVCodecContext
+public partial struct AVCodecContext
 {
     [NativeTypeName("const AVClass *")]
     public AVClass* av_class;

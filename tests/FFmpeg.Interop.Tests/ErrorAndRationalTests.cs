@@ -85,8 +85,11 @@ public sealed class ErrorAndRationalTests
         int a = 1;
         int b = 2;
 
-        Assert.IsTrue(av_x_if_null(&a, &b) == &a);
-        Assert.IsTrue(av_x_if_null(null, &b) == &b);
+        unsafe
+        {
+            Assert.IsTrue(av_x_if_null(&a, &b) == &a);
+            Assert.IsTrue(av_x_if_null(null, &b) == &b);
+        }
     }
 
     [TestMethod]
@@ -95,10 +98,13 @@ public sealed class ErrorAndRationalTests
         TestNatives.Require();
         sbyte* buffer = stackalloc sbyte[AV_ERROR_MAX_STRING_SIZE];
 
-        sbyte* result = av_make_error_string(buffer, AV_ERROR_MAX_STRING_SIZE, AVERROR_EOF);
+        unsafe
+        {
+            sbyte* result = av_make_error_string(buffer, AV_ERROR_MAX_STRING_SIZE, AVERROR_EOF);
 
-        Assert.IsTrue(result == buffer);
-        Assert.AreEqual("End of file", new string(buffer));
+            Assert.IsTrue(result == buffer);
+            Assert.AreEqual("End of file", new string(buffer));
+        }
     }
 
     [TestMethod]

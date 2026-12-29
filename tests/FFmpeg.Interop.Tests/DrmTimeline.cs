@@ -30,7 +30,13 @@ internal sealed partial class DrmTimeline : IDisposable
     public void Signal(ulong point)
     {
         uint handle = _handle;
-        Check(drmSyncobjTimelineSignal(_drm, ref handle, ref point, 1), "drmSyncobjTimelineSignal");
+        unsafe
+        {
+            Check(
+                drmSyncobjTimelineSignal(_drm, ref handle, ref point, 1),
+                "drmSyncobjTimelineSignal"
+            );
+        }
     }
 
     public void Dispose()
@@ -57,19 +63,20 @@ internal sealed partial class DrmTimeline : IDisposable
         StringMarshalling = StringMarshalling.Utf8,
         SetLastError = true
     )]
-    private static partial int Open(string path, int flags);
+    private static safe partial int Open(string path, int flags);
 
     [LibraryImport("libc", EntryPoint = "close")]
-    private static partial int Close(int fd);
+    private static safe partial int Close(int fd);
 
     [LibraryImport("libdrm.so.2")]
-    private static partial int drmSyncobjCreate(int fd, uint flags, out uint handle);
+    private static safe partial int drmSyncobjCreate(int fd, uint flags, out uint handle);
 
     [LibraryImport("libdrm.so.2")]
-    private static partial int drmSyncobjHandleToFD(int fd, uint handle, out int objectFd);
+    private static safe partial int drmSyncobjHandleToFD(int fd, uint handle, out int objectFd);
 
+    /// <safety>The count is the length of both arrays.</safety>
     [LibraryImport("libdrm.so.2")]
-    private static partial int drmSyncobjTimelineSignal(
+    private static unsafe partial int drmSyncobjTimelineSignal(
         int fd,
         ref uint handles,
         ref ulong points,
@@ -77,5 +84,5 @@ internal sealed partial class DrmTimeline : IDisposable
     );
 
     [LibraryImport("libdrm.so.2")]
-    private static partial int drmSyncobjDestroy(int fd, uint handle);
+    private static safe partial int drmSyncobjDestroy(int fd, uint handle);
 }

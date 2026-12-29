@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct VkTimelineSemaphoreSubmitInfo
+public partial struct VkTimelineSemaphoreSubmitInfo
 {
     public VkStructureType sType;
 

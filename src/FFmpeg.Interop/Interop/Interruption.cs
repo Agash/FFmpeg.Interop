@@ -9,7 +9,7 @@ namespace FFmpeg.Interop;
 /// operation in progress: FFmpeg polls it while it blocks in I/O, and a cancelled token ends the call with
 /// <c>AVERROR_EXIT</c>, turned here into an <see cref="OperationCanceledException"/>.
 /// </summary>
-internal sealed unsafe class Interruption : IDisposable
+internal sealed class Interruption : IDisposable
 {
     private GCHandle _self;
     private CancellationToken _token;
@@ -46,16 +46,19 @@ internal sealed unsafe class Interruption : IDisposable
     {
         if (_self.IsAllocated)
         {
-            _self.Free();
+            unsafe
+            {
+                _self.Free();
+            }
         }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static int Check(void* opaque) =>
-        GCHandle.FromIntPtr((nint)opaque).Target
+        unsafe(GCHandle.FromIntPtr((nint)opaque).Target
             is Interruption { _token.IsCancellationRequested: true }
             ? 1
-            : 0;
+            : 0);
 
     /// <summary>The token's binding for one call.</summary>
     public readonly ref struct Scope(Interruption owner)

@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVPacketSideData
+public partial struct AVPacketSideData
 {
     [NativeTypeName("uint8_t *")]
     public byte* data;

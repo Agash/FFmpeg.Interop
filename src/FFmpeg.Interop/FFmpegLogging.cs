@@ -49,7 +49,7 @@ public enum FFmpegLogLevel
 /// FFmpeg's log is process-wide, so this is too. <see cref="Level"/> is FFmpeg's own threshold, applied
 /// before a message is formatted; the loggers' filters apply after.
 /// </remarks>
-public static unsafe class FFmpegLogging
+public static class FFmpegLogging
 {
     private const int LineCapacity = 1024;
 
@@ -121,7 +121,11 @@ public static unsafe class FFmpegLogging
             if (!s_installed)
             {
                 s_default = FFmpegLibraries.GetExport("avutil", "av_log_default_callback");
-                av_log_set_callback(&Log);
+                unsafe
+                {
+                    av_log_set_callback(&Log);
+                }
+
                 s_installed = true;
 
                 // FFmpeg's and its libraries' threads outlive the runtime when the process exits (a codec
@@ -144,9 +148,13 @@ public static unsafe class FFmpegLogging
         {
             if (s_installed)
             {
-                av_log_set_callback(
-                    (delegate* unmanaged[Cdecl]<void*, int, sbyte*, void*, void>)s_default
-                );
+                unsafe
+                {
+                    av_log_set_callback(
+                        (delegate* unmanaged[Cdecl]<void*, int, sbyte*, void*, void>)s_default
+                    );
+                }
+
                 s_installed = false;
             }
         }
@@ -193,83 +201,86 @@ public static unsafe class FFmpegLogging
         try
         {
             ILoggerFactory? factory = s_factory;
-            if (factory is null)
+            unsafe
             {
-                // Demoted below FFmpeg's default threshold, a probe's expected failure is not printed.
-                int forwarded = t_demotions > 0 && level < AV_LOG_DEBUG ? AV_LOG_DEBUG : level;
-                ((delegate* unmanaged[Cdecl]<void*, int, sbyte*, void*, void>)s_default)(
-                    context,
-                    forwarded,
-                    format,
-                    arguments
+                if (factory is null)
+                {
+                    // Demoted below FFmpeg's default threshold, a probe's expected failure is not printed.
+                    int forwarded = t_demotions > 0 && level < AV_LOG_DEBUG ? AV_LOG_DEBUG : level;
+                    ((delegate* unmanaged[Cdecl]<void*, int, sbyte*, void*, void>)s_default)(
+                        context,
+                        forwarded,
+                        format,
+                        arguments
+                    );
+                    return;
+                }
+
+                if (level > av_log_get_level())
+                {
+                    return;
+                }
+
+                AVClass* avClass = context is null ? null : *(AVClass**)context;
+                ILogger logger = s_loggers.GetOrAdd(
+                    avClass is null ? 0 : (nint)avClass->class_name,
+                    static (_, state) => state.Factory.CreateLogger(Category(state.Class)),
+                    (Factory: factory, Class: (nint)avClass)
                 );
-                return;
-            }
+                LogLevel logLevel = ToLogLevel(level);
+                if (t_demotions > 0 && logLevel > LogLevel.Debug)
+                {
+                    logLevel = LogLevel.Debug;
+                }
 
-            if (level > av_log_get_level())
-            {
-                return;
-            }
+                if (!logger.IsEnabled(logLevel))
+                {
+                    return;
+                }
 
-            AVClass* avClass = context is null ? null : *(AVClass**)context;
-            ILogger logger = s_loggers.GetOrAdd(
-                avClass is null ? 0 : (nint)avClass->class_name,
-                static (_, state) => state.Factory.CreateLogger(Category(state.Class)),
-                (Factory: factory, Class: (nint)avClass)
-            );
-            LogLevel logLevel = ToLogLevel(level);
-            if (t_demotions > 0 && logLevel > LogLevel.Debug)
-            {
-                logLevel = LogLevel.Debug;
-            }
+                // No FFmpeg prefix ("[h264 @ 0x...]"): the component is a property of its own.
+                string? component =
+                    avClass is null || avClass->item_name is null
+                        ? null
+                        : NativeString.Read(avClass->item_name(context));
+                byte* line = stackalloc byte[LineCapacity];
+                int printPrefix = 0;
+                int length = av_log_format_line2(
+                    context,
+                    level,
+                    format,
+                    arguments,
+                    (sbyte*)line,
+                    LineCapacity,
+                    &printPrefix
+                );
+                if (length <= 0)
+                {
+                    return;
+                }
 
-            if (!logger.IsEnabled(logLevel))
-            {
-                return;
-            }
+                ReadOnlySpan<byte> text = new(line, Math.Min(length, LineCapacity - 1));
+                if (text[^1] != (byte)'\n')
+                {
+                    (t_pending ??= new()).Append(Encoding.UTF8.GetString(text));
+                    return;
+                }
 
-            // No FFmpeg prefix ("[h264 @ 0x...]"): the component is a property of its own.
-            string? component =
-                avClass is null || avClass->item_name is null
-                    ? null
-                    : NativeString.Read(avClass->item_name(context));
-            byte* line = stackalloc byte[LineCapacity];
-            int printPrefix = 0;
-            int length = av_log_format_line2(
-                context,
-                level,
-                format,
-                arguments,
-                (sbyte*)line,
-                LineCapacity,
-                &printPrefix
-            );
-            if (length <= 0)
-            {
-                return;
-            }
+                string message = Encoding.UTF8.GetString(text[..^1]);
+                if (t_pending is { Length: > 0 } pending)
+                {
+                    message = pending.Append(message).ToString();
+                    pending.Clear();
+                }
 
-            ReadOnlySpan<byte> text = new(line, Math.Min(length, LineCapacity - 1));
-            if (text[^1] != (byte)'\n')
-            {
-                (t_pending ??= new()).Append(Encoding.UTF8.GetString(text));
-                return;
+                logger.Log(
+                    logLevel,
+                    new EventId(level),
+                    new LogState(component, message),
+                    null,
+                    static (state, _) => state.ToString()
+                );
             }
-
-            string message = Encoding.UTF8.GetString(text[..^1]);
-            if (t_pending is { Length: > 0 } pending)
-            {
-                message = pending.Append(message).ToString();
-                pending.Clear();
-            }
-
-            logger.Log(
-                logLevel,
-                new EventId(level),
-                new LogState(component, message),
-                null,
-                static (state, _) => state.ToString()
-            );
         }
         catch (Exception)
         {
@@ -281,10 +292,10 @@ public static unsafe class FFmpegLogging
     // A log context is a struct whose first member is its AVClass: the class names the component type,
     // item_name the instance.
     // The logger category of a context's class: "FFmpeg.<class name>".
-    private static string Category(nint avClass)
+    private static unsafe string Category(nint avClass)
     {
         string? className =
-            avClass == 0 ? null : NativeString.Read(((AVClass*)avClass)->class_name);
+            unsafe(avClass == 0 ? null : NativeString.Read(((AVClass*)avClass)->class_name));
         return className is null ? "FFmpeg" : $"FFmpeg.{className}";
     }
 

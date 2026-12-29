@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVCodec
+public partial struct AVCodec
 {
     [NativeTypeName("const char *")]
     public sbyte* name;

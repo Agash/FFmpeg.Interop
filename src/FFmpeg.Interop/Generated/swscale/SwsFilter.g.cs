@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct SwsFilter
+public partial struct SwsFilter
 {
     public SwsVector* lumH;
 

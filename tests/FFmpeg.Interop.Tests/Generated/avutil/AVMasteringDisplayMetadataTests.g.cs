@@ -9,7 +9,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="AVMasteringDisplayMetadata" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class AVMasteringDisplayMetadataTests
+public sealed partial class AVMasteringDisplayMetadataTests
 {
     /// <summary>Validates that the <see cref="AVMasteringDisplayMetadata" /> struct is blittable.</summary>
     [TestMethod]

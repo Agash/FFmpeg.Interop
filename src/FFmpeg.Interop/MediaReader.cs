@@ -6,7 +6,7 @@ using static FFmpeg.Interop.Native.LibAVFormat;
 namespace FFmpeg.Interop;
 
 /// <summary>Reads packets from a media file or URL (a demuxer, <see cref="AVFormatContext"/>).</summary>
-public sealed unsafe class MediaReader : IDisposable
+public sealed class MediaReader : IDisposable
 {
     private readonly SafeInputFormatHandle _handle;
     private readonly Interruption _interruption;
@@ -18,31 +18,34 @@ public sealed unsafe class MediaReader : IDisposable
         _interruption = interruption;
         _io = io;
         AVFormatContext* context = handle.Pointer;
-        MediaStream[] streams = new MediaStream[context->nb_streams];
-        for (int i = 0; i < streams.Length; i++)
+        unsafe
         {
-            streams[i] = new MediaStream(this, context->streams[i]);
-        }
+            MediaStream[] streams = new MediaStream[context->nb_streams];
+            for (int i = 0; i < streams.Length; i++)
+            {
+                streams[i] = new MediaStream(this, context->streams[i]);
+            }
 
-        Streams = ImmutableCollectionsMarshal.AsImmutableArray(streams);
-        Metadata = NativeMetadata.Read(context->metadata);
-        ImmutableArray<Chapter>.Builder chapters = ImmutableArray.CreateBuilder<Chapter>(
-            (int)context->nb_chapters
-        );
-        for (int i = 0; i < context->nb_chapters; i++)
-        {
-            AVChapter* chapter = context->chapters[i];
-            Rational timeBase = chapter->time_base;
-            chapters.Add(
-                new Chapter(
-                    timeBase.ToTimeSpan(chapter->start),
-                    timeBase.ToTimeSpan(chapter->end),
-                    NativeMetadata.Read(chapter->metadata)
-                )
+            Streams = ImmutableCollectionsMarshal.AsImmutableArray(streams);
+            Metadata = NativeMetadata.Read(context->metadata);
+            ImmutableArray<Chapter>.Builder chapters = ImmutableArray.CreateBuilder<Chapter>(
+                (int)context->nb_chapters
             );
-        }
+            for (int i = 0; i < context->nb_chapters; i++)
+            {
+                AVChapter* chapter = context->chapters[i];
+                Rational timeBase = chapter->time_base;
+                chapters.Add(
+                    new Chapter(
+                        timeBase.ToTimeSpan(chapter->start),
+                        timeBase.ToTimeSpan(chapter->end),
+                        NativeMetadata.Read(chapter->metadata)
+                    )
+                );
+            }
 
-        Chapters = chapters.MoveToImmutable();
+            Chapters = chapters.MoveToImmutable();
+        }
     }
 
     /// <summary>The container's tags, such as <c>title</c> or <c>encoder</c>.</summary>
@@ -61,14 +64,17 @@ public sealed unsafe class MediaReader : IDisposable
         }
     }
 
+    // SAFETY: the pointer is checked above, and this object owns what it points at.
+    internal ref AVFormatContext Native => ref unsafe(*NativePointer);
+
     /// <summary>The streams in the input.</summary>
     public ImmutableArray<MediaStream> Streams { get; }
 
     /// <summary>The duration of the input, when known.</summary>
     public TimeSpan? Duration =>
-        NativePointer->duration == LibAVUtil.AV_NOPTS_VALUE
+        Native.duration == LibAVUtil.AV_NOPTS_VALUE
             ? null
-            : Rational.Microseconds.ToTimeSpan(NativePointer->duration);
+            : Rational.Microseconds.ToTimeSpan(Native.duration);
 
     /// <summary>Opens a file or URL and reads enough of it to describe its streams.</summary>
     /// <param name="url">A path or a URL of a protocol FFmpeg supports.</param>
@@ -124,65 +130,68 @@ public sealed unsafe class MediaReader : IDisposable
         Interruption interruption = new();
         StreamIO? io = null;
         AVDictionary* dictionary = NativeOptions.Create(options);
-        try
+        unsafe
         {
-            // Allocated here rather than by avformat_open_input, so the interrupt callback and a stream's
-            // I/O context are in place before anything blocks.
-            AVFormatContext* context = avformat_alloc_context();
-            if (context is null)
-            {
-                FFmpegError.ThrowOutOfMemory("avformat_alloc_context");
-            }
-
-            context->interrupt_callback = interruption.Callback;
-            if (stream is not null)
-            {
-                io = new StreamIO(stream, write: false);
-                context->pb = io.Context;
-                context->flags |= AVFMT_FLAG_CUSTOM_IO;
-            }
-
-            // avformat_open_input frees the context when it fails.
-            using (interruption.During(cancellationToken))
-            using (Utf8String native = new(url ?? string.Empty))
-            {
-                FFmpegError.ThrowIfError(
-                    interruption.Checked(
-                        avformat_open_input(&context, native, inputFormat, &dictionary)
-                    ),
-                    "avformat_open_input"
-                );
-            }
-
-            SafeInputFormatHandle handle = SafeInputFormatHandle.Own(context);
             try
             {
-                NativeOptions.ThrowIfUnused(dictionary, "The demuxer");
+                // Allocated here rather than by avformat_open_input, so the interrupt callback and a stream's
+                // I/O context are in place before anything blocks.
+                AVFormatContext* context = avformat_alloc_context();
+                if (context is null)
+                {
+                    FFmpegError.ThrowOutOfMemory("avformat_alloc_context");
+                }
+
+                context->interrupt_callback = interruption.Callback;
+                if (stream is not null)
+                {
+                    io = new StreamIO(stream, write: false);
+                    context->pb = io.Context;
+                    context->flags |= AVFMT_FLAG_CUSTOM_IO;
+                }
+
+                // avformat_open_input frees the context when it fails.
                 using (interruption.During(cancellationToken))
+                using (Utf8String native = new(url ?? string.Empty))
                 {
                     FFmpegError.ThrowIfError(
-                        interruption.Checked(avformat_find_stream_info(context, null)),
-                        "avformat_find_stream_info"
+                        interruption.Checked(
+                            avformat_open_input(&context, native, inputFormat, &dictionary)
+                        ),
+                        "avformat_open_input"
                     );
                 }
 
-                return new MediaReader(handle, interruption, io);
+                SafeInputFormatHandle handle = SafeInputFormatHandle.Own(context);
+                try
+                {
+                    NativeOptions.ThrowIfUnused(dictionary, "The demuxer");
+                    using (interruption.During(cancellationToken))
+                    {
+                        FFmpegError.ThrowIfError(
+                            interruption.Checked(avformat_find_stream_info(context, null)),
+                            "avformat_find_stream_info"
+                        );
+                    }
+
+                    return new MediaReader(handle, interruption, io);
+                }
+                catch
+                {
+                    handle.Dispose();
+                    throw;
+                }
             }
             catch
             {
-                handle.Dispose();
+                io?.Dispose();
+                interruption.Dispose();
                 throw;
             }
-        }
-        catch
-        {
-            io?.Dispose();
-            interruption.Dispose();
-            throw;
-        }
-        finally
-        {
-            LibAVUtil.av_dict_free(&dictionary);
+            finally
+            {
+                LibAVUtil.av_dict_free(&dictionary);
+            }
         }
     }
 
@@ -219,41 +228,44 @@ public sealed unsafe class MediaReader : IDisposable
         _ = s_devicesRegistered.Value;
         AVInputFormat* input = FindInputFormat(format);
         AVDeviceInfoList* list = null;
-        int result = LibAVDevice.avdevice_list_input_sources(input, null, null, &list);
-        try
+        unsafe
         {
-            if (result < 0)
+            int result = LibAVDevice.avdevice_list_input_sources(input, null, null, &list);
+            try
             {
-                return [];
-            }
-
-            ImmutableArray<CaptureDevice>.Builder devices =
-                ImmutableArray.CreateBuilder<CaptureDevice>(list->nb_devices);
-            for (int i = 0; i < list->nb_devices; i++)
-            {
-                AVDeviceInfo* device = list->devices[i];
-                ImmutableArray<MediaType>.Builder types = ImmutableArray.CreateBuilder<MediaType>(
-                    device->nb_media_types
-                );
-                for (int t = 0; t < device->nb_media_types; t++)
+                if (result < 0)
                 {
-                    types.Add((MediaType)device->media_types[t]);
+                    return [];
                 }
 
-                devices.Add(
-                    new CaptureDevice(
-                        Marshal.PtrToStringUTF8((nint)device->device_name) ?? string.Empty,
-                        Marshal.PtrToStringUTF8((nint)device->device_description) ?? string.Empty,
-                        types.ToImmutable()
-                    )
-                );
-            }
+                ImmutableArray<CaptureDevice>.Builder devices =
+                    ImmutableArray.CreateBuilder<CaptureDevice>(list->nb_devices);
+                for (int i = 0; i < list->nb_devices; i++)
+                {
+                    AVDeviceInfo* device = list->devices[i];
+                    ImmutableArray<MediaType>.Builder types =
+                        ImmutableArray.CreateBuilder<MediaType>(device->nb_media_types);
+                    for (int t = 0; t < device->nb_media_types; t++)
+                    {
+                        types.Add((MediaType)device->media_types[t]);
+                    }
 
-            return devices.ToImmutable();
-        }
-        finally
-        {
-            LibAVDevice.avdevice_free_list_devices(&list);
+                    devices.Add(
+                        new CaptureDevice(
+                            Marshal.PtrToStringUTF8((nint)device->device_name) ?? string.Empty,
+                            Marshal.PtrToStringUTF8((nint)device->device_description)
+                                ?? string.Empty,
+                            types.ToImmutable()
+                        )
+                    );
+                }
+
+                return devices.ToImmutable();
+            }
+            finally
+            {
+                LibAVDevice.avdevice_free_list_devices(&list);
+            }
         }
     }
 
@@ -267,7 +279,7 @@ public sealed unsafe class MediaReader : IDisposable
     private static AVInputFormat* FindInputFormat(string format)
     {
         using Utf8String name = new(format);
-        AVInputFormat* found = av_find_input_format(name);
+        AVInputFormat* found = unsafe(av_find_input_format(name));
         return found is not null
             ? found
             : throw new ArgumentException(
@@ -281,7 +293,7 @@ public sealed unsafe class MediaReader : IDisposable
     /// <returns>The stream, or null when there is none.</returns>
     public MediaStream? FindBestStream(MediaType type)
     {
-        int index = av_find_best_stream(NativePointer, (AVMediaType)type, -1, -1, null, 0);
+        int index = unsafe(av_find_best_stream(NativePointer, (AVMediaType)type, -1, -1, null, 0));
         return index < 0 ? null : Streams[index];
     }
 
@@ -296,20 +308,24 @@ public sealed unsafe class MediaReader : IDisposable
         AVPacket* native = packet.NativePointer;
 
         // av_read_frame fills a blank packet; it does not release what a reused one still holds.
-        LibAVCodec.av_packet_unref(native);
-        int result;
-        using (_interruption.During(cancellationToken))
+        unsafe
         {
-            result = _interruption.Checked(av_read_frame(NativePointer, native));
+            LibAVCodec.av_packet_unref(native);
+            int result;
+            using (_interruption.During(cancellationToken))
+            {
+                result = _interruption.Checked(av_read_frame(NativePointer, native));
+            }
+
+            if (result == LibAVUtil.AVERROR_EOF)
+            {
+                return false;
+            }
+
+            FFmpegError.ThrowIfError(result, "av_read_frame");
+            native->time_base = Streams[native->stream_index].TimeBase;
         }
 
-        if (result == LibAVUtil.AVERROR_EOF)
-        {
-            return false;
-        }
-
-        FFmpegError.ThrowIfError(result, "av_read_frame");
-        native->time_base = Streams[native->stream_index].TimeBase;
         return true;
     }
 
@@ -332,19 +348,22 @@ public sealed unsafe class MediaReader : IDisposable
         long target = timeBase.FromTimeSpan(position);
         using (_interruption.During(cancellationToken))
         {
-            FFmpegError.ThrowIfError(
-                _interruption.Checked(
-                    avformat_seek_file(
-                        NativePointer,
-                        stream?.Index ?? -1,
-                        long.MinValue,
-                        target,
-                        target,
-                        0
-                    )
-                ),
-                "avformat_seek_file"
-            );
+            unsafe
+            {
+                FFmpegError.ThrowIfError(
+                    _interruption.Checked(
+                        avformat_seek_file(
+                            NativePointer,
+                            stream?.Index ?? -1,
+                            long.MinValue,
+                            target,
+                            target,
+                            0
+                        )
+                    ),
+                    "avformat_seek_file"
+                );
+            }
         }
     }
 
@@ -358,12 +377,12 @@ public sealed unsafe class MediaReader : IDisposable
 }
 
 /// <summary>One stream of a <see cref="MediaReader"/>; valid while the reader is open.</summary>
-public sealed unsafe class MediaStream
+public sealed class MediaStream
 {
     private readonly MediaReader _reader;
     private readonly AVStream* _stream;
 
-    internal MediaStream(MediaReader reader, AVStream* stream)
+    internal unsafe MediaStream(MediaReader reader, AVStream* stream)
     {
         _reader = reader;
         _stream = stream;
@@ -379,43 +398,46 @@ public sealed unsafe class MediaStream
         }
     }
 
+    // SAFETY: the pointer is checked above, and the reader owns what it points at.
+    internal ref AVStream Native => ref unsafe(*NativePointer);
+
     /// <summary>The stream's index in the input.</summary>
-    public int Index => NativePointer->index;
+    public int Index => Native.index;
 
     /// <summary>The kind of data.</summary>
-    public MediaType MediaType => (MediaType)NativePointer->codecpar->codec_type;
+    public MediaType MediaType => unsafe((MediaType)Native.codecpar->codec_type);
 
     /// <summary>The coding format.</summary>
-    public CodecId CodecId => NativePointer->codecpar->codec_id;
+    public CodecId CodecId => unsafe(Native.codecpar->codec_id);
 
     /// <summary>The time base of the stream's packet timestamps.</summary>
-    public Rational TimeBase => NativePointer->time_base;
+    public Rational TimeBase => Native.time_base;
 
     /// <summary>The average frame rate, for video.</summary>
-    public Rational FrameRate => NativePointer->avg_frame_rate;
+    public Rational FrameRate => Native.avg_frame_rate;
 
     /// <summary>The picture width, for video.</summary>
-    public int Width => NativePointer->codecpar->width;
+    public int Width => unsafe(Native.codecpar->width);
 
     /// <summary>The picture height, for video.</summary>
-    public int Height => NativePointer->codecpar->height;
+    public int Height => unsafe(Native.codecpar->height);
 
     /// <summary>The sample rate, for audio.</summary>
-    public int SampleRate => NativePointer->codecpar->sample_rate;
+    public int SampleRate => unsafe(Native.codecpar->sample_rate);
 
     /// <summary>The stream's tags, such as <c>language</c> or <c>title</c>.</summary>
     public ImmutableDictionary<string, string> Metadata =>
-        NativeMetadata.Read(NativePointer->metadata);
+        unsafe(NativeMetadata.Read(Native.metadata));
 
     /// <summary>How the stream is meant to be used.</summary>
-    public StreamDisposition Disposition => (StreamDisposition)NativePointer->disposition;
+    public StreamDisposition Disposition => (StreamDisposition)Native.disposition;
 
     /// <summary>The codec parameters, for a writer copying the stream as it is.</summary>
-    public AVCodecParameters* CodecParameters => NativePointer->codecpar;
+    public AVCodecParameters* CodecParameters => Native.codecpar;
 
     /// <summary>The codec setup data the container holds for the stream.</summary>
     public ReadOnlySpan<byte> ExtraData =>
-        new(NativePointer->codecpar->extradata, NativePointer->codecpar->extradata_size);
+        unsafe(new(Native.codecpar->extradata, Native.codecpar->extradata_size));
 
     /// <summary>Opens a decoder configured from the stream's parameters.</summary>
     /// <param name="codec">
@@ -425,19 +447,19 @@ public sealed unsafe class MediaStream
     /// <param name="options">Options, or null for the defaults. The packet time base is the stream's.</param>
     /// <returns>The decoder.</returns>
     public Decoder CreateDecoder(Codec? codec = null, DecoderOptions? options = null) =>
-        Decoder.Create(
+        unsafe(Decoder.Create(
             codec
                 ?? (
                     options?.HardwareDevice is { } device
                         ? Codec.FindDecoder(CodecId, device.Type)
                         : Codec.FindDecoder(CodecId)
                 ),
-            NativePointer->codecpar,
+            Native.codecpar,
             (options ?? new()) with
             {
                 PacketTimeBase = options?.PacketTimeBase ?? TimeBase,
             }
-        );
+        ));
 }
 
 /// <summary>A device a capture format found.</summary>

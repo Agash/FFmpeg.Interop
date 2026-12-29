@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVHWAccel
+public partial struct AVHWAccel
 {
     [NativeTypeName("const char *")]
     public sbyte* name;

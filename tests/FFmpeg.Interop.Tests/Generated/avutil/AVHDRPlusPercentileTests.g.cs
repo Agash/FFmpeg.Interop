@@ -9,7 +9,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="AVHDRPlusPercentile" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class AVHDRPlusPercentileTests
+public sealed partial class AVHDRPlusPercentileTests
 {
     /// <summary>Validates that the <see cref="AVHDRPlusPercentile" /> struct is blittable.</summary>
     [TestMethod]

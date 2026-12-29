@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVProgram
+public partial struct AVProgram
 {
     public int id;
 

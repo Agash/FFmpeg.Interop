@@ -8,39 +8,42 @@ namespace FFmpeg.Interop;
 /// An encoder or decoder implementation compiled into FFmpeg (<see cref="AVCodec"/>). Codecs are
 /// static descriptions; they are looked up, never created or freed.
 /// </summary>
-public readonly unsafe struct Codec : IEquatable<Codec>
+public readonly struct Codec : IEquatable<Codec>
 {
     private readonly AVCodec* _codec;
 
-    internal Codec(AVCodec* codec) => _codec = codec;
+    internal unsafe Codec(AVCodec* codec) => _codec = codec;
 
     /// <summary>The native codec, which lives as long as the library is loaded.</summary>
     public AVCodec* NativePointer =>
         _codec is not null ? _codec : throw new InvalidOperationException("The codec is default.");
 
+    // SAFETY: the pointer is checked above, and this object owns what it points at.
+    internal ref AVCodec Native => ref unsafe(*NativePointer);
+
     /// <summary>The short name, for example <c>libdav1d</c> or <c>h264_nvenc</c>.</summary>
-    public string Name => NativeString.Read(NativePointer->name) ?? string.Empty;
+    public string Name => unsafe(NativeString.Read(Native.name) ?? string.Empty);
 
     /// <summary>The descriptive name.</summary>
-    public string? LongName => NativeString.Read(NativePointer->long_name);
+    public string? LongName => unsafe(NativeString.Read(Native.long_name));
 
     /// <summary>The coding format the codec implements.</summary>
-    public CodecId Id => NativePointer->id;
+    public CodecId Id => Native.id;
 
     /// <summary>Whether the codec is for video, audio or other data.</summary>
-    public MediaType MediaType => (MediaType)NativePointer->type;
+    public MediaType MediaType => (MediaType)Native.type;
 
     /// <summary>Whether this is an encoder.</summary>
-    public bool IsEncoder => av_codec_is_encoder(NativePointer) != 0;
+    public bool IsEncoder => unsafe(av_codec_is_encoder(NativePointer) != 0);
 
     /// <summary>Whether this is a decoder.</summary>
-    public bool IsDecoder => av_codec_is_decoder(NativePointer) != 0;
+    public bool IsDecoder => unsafe(av_codec_is_decoder(NativePointer) != 0);
 
     /// <summary>What the codec can do.</summary>
-    public CodecCapabilities Capabilities => (CodecCapabilities)NativePointer->capabilities;
+    public CodecCapabilities Capabilities => (CodecCapabilities)Native.capabilities;
 
     /// <summary>The external library the codec wraps, for example <c>libdav1d</c>, or null for a native codec.</summary>
-    public string? WrapperName => NativeString.Read(NativePointer->wrapper_name);
+    public string? WrapperName => unsafe(NativeString.Read(Native.wrapper_name));
 
     /// <summary>The pixel formats an encoder accepts or a decoder produces; empty when any or unknown.</summary>
     public ReadOnlySpan<PixelFormat> PixelFormats =>
@@ -67,7 +70,7 @@ public readonly unsafe struct Codec : IEquatable<Codec>
     /// opened, so a new rate there means a new encoder, opened at a key frame.
     /// </summary>
     public bool SupportsRateControlChanges =>
-        IsEncoder && (NativePointer->capabilities & LibAVCodec.AV_CODEC_CAP_ENCODER_RECONF) != 0;
+        IsEncoder && (Native.capabilities & LibAVCodec.AV_CODEC_CAP_ENCODER_RECONF) != 0;
 
     /// <summary>The ways the codec can use hardware acceleration.</summary>
     public ImmutableArray<HardwareConfig> HardwareConfigs
@@ -77,15 +80,18 @@ public readonly unsafe struct Codec : IEquatable<Codec>
             ImmutableArray<HardwareConfig>.Builder configs =
                 ImmutableArray.CreateBuilder<HardwareConfig>();
             AVCodecHWConfig* config;
-            for (int i = 0; (config = avcodec_get_hw_config(NativePointer, i)) is not null; i++)
+            unsafe
             {
-                configs.Add(
-                    new(
-                        config->pix_fmt,
-                        config->device_type,
-                        (HardwareConfigMethods)config->methods
-                    )
-                );
+                for (int i = 0; (config = avcodec_get_hw_config(NativePointer, i)) is not null; i++)
+                {
+                    configs.Add(
+                        new(
+                            config->pix_fmt,
+                            config->device_type,
+                            (HardwareConfigMethods)config->methods
+                        )
+                    );
+                }
             }
 
             return configs.DrainToImmutable();
@@ -110,7 +116,7 @@ public readonly unsafe struct Codec : IEquatable<Codec>
     /// <param name="codec">The decoder.</param>
     /// <returns>Whether one exists.</returns>
     public static bool TryFindDecoder(CodecId id, out Codec codec) =>
-        Found(avcodec_find_decoder(id), out codec);
+        unsafe(Found(avcodec_find_decoder(id), out codec));
 
     /// <summary>Finds a decoder by name.</summary>
     /// <param name="name">The name, for example <c>libdav1d</c>.</param>
@@ -120,7 +126,7 @@ public readonly unsafe struct Codec : IEquatable<Codec>
     {
         ArgumentNullException.ThrowIfNull(name);
         using Utf8String native = new(name);
-        return Found(avcodec_find_decoder_by_name(native), out codec);
+        return unsafe(Found(avcodec_find_decoder_by_name(native), out codec));
     }
 
     /// <summary>
@@ -170,14 +176,17 @@ public readonly unsafe struct Codec : IEquatable<Codec>
     public bool SupportsDevice(HardwareDeviceType deviceType)
     {
         AVCodecHWConfig* config;
-        for (int i = 0; (config = avcodec_get_hw_config(NativePointer, i)) is not null; i++)
+        unsafe
         {
-            if (
-                config->device_type == deviceType
-                && (config->methods & AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX) != 0
-            )
+            for (int i = 0; (config = avcodec_get_hw_config(NativePointer, i)) is not null; i++)
             {
-                return true;
+                if (
+                    config->device_type == deviceType
+                    && (config->methods & AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX) != 0
+                )
+                {
+                    return true;
+                }
             }
         }
 
@@ -189,7 +198,7 @@ public readonly unsafe struct Codec : IEquatable<Codec>
     /// <param name="codec">The encoder.</param>
     /// <returns>Whether one exists.</returns>
     public static bool TryFindEncoder(CodecId id, out Codec codec) =>
-        Found(avcodec_find_encoder(id), out codec);
+        unsafe(Found(avcodec_find_encoder(id), out codec));
 
     /// <summary>Finds an encoder by name.</summary>
     /// <param name="name">The name, for example <c>libsvtav1</c>.</param>
@@ -199,7 +208,7 @@ public readonly unsafe struct Codec : IEquatable<Codec>
     {
         ArgumentNullException.ThrowIfNull(name);
         using Utf8String native = new(name);
-        return Found(avcodec_find_encoder_by_name(native), out codec);
+        return unsafe(Found(avcodec_find_encoder_by_name(native), out codec));
     }
 
     /// <summary>Finds the preferred decoder for a coding format.</summary>
@@ -265,14 +274,14 @@ public readonly unsafe struct Codec : IEquatable<Codec>
     private static Codec? Next(ref nint state)
     {
         void* opaque = (void*)state;
-        AVCodec* codec = av_codec_iterate(&opaque);
+        AVCodec* codec = unsafe(av_codec_iterate(&opaque));
         state = (nint)opaque;
-        return codec is null ? null : new Codec(codec);
+        return unsafe(codec is null ? null : new Codec(codec));
     }
 
-    private static bool Found(AVCodec* native, out Codec codec)
+    private static unsafe bool Found(AVCodec* native, out Codec codec)
     {
-        codec = new(native);
+        codec = unsafe(new(native));
         return native is not null;
     }
 
@@ -284,10 +293,13 @@ public readonly unsafe struct Codec : IEquatable<Codec>
     {
         void* values;
         int count;
-        FFmpegError.ThrowIfError(
-            avcodec_get_supported_config(null, NativePointer, config, 0, &values, &count)
-        );
-        return values is null ? [] : new ReadOnlySpan<T>(values, count);
+        unsafe
+        {
+            FFmpegError.ThrowIfError(
+                avcodec_get_supported_config(null, NativePointer, config, 0, &values, &count)
+            );
+            return values is null ? [] : new ReadOnlySpan<T>(values, count);
+        }
     }
 }
 
@@ -359,7 +371,7 @@ public enum CodecCapabilities
     EncoderFlush = LibAVCodec.AV_CODEC_CAP_ENCODER_FLUSH,
 }
 
-internal static unsafe class NativeOptions
+internal static class NativeOptions
 {
     public static AVDictionary* Create(IReadOnlyDictionary<string, string>? options)
     {
@@ -369,15 +381,18 @@ internal static unsafe class NativeOptions
             return null;
         }
 
-        foreach ((string key, string value) in options)
+        unsafe
         {
-            using Utf8String nativeKey = new(key);
-            using Utf8String nativeValue = new(value);
-            int result = LibAVUtil.av_dict_set(&dictionary, nativeKey, nativeValue, 0);
-            if (result < 0)
+            foreach ((string key, string value) in options)
             {
-                LibAVUtil.av_dict_free(&dictionary);
-                FFmpegError.Throw(result, "av_dict_set");
+                using Utf8String nativeKey = new(key);
+                using Utf8String nativeValue = new(value);
+                int result = LibAVUtil.av_dict_set(&dictionary, nativeKey, nativeValue, 0);
+                if (result < 0)
+                {
+                    LibAVUtil.av_dict_free(&dictionary);
+                    FFmpegError.Throw(result, "av_dict_set");
+                }
             }
         }
 
@@ -386,25 +401,28 @@ internal static unsafe class NativeOptions
 
     // FFmpeg removes each option it recognises and leaves the rest. Unrecognised options are an error:
     // a misspelled option name silently changes nothing, which is the failure worth preventing.
-    public static void ThrowIfUnused(AVDictionary* remaining, string component)
+    public static unsafe void ThrowIfUnused(AVDictionary* remaining, string component)
     {
-        if (LibAVUtil.av_dict_count(remaining) == 0)
+        unsafe
         {
-            return;
+            if (LibAVUtil.av_dict_count(remaining) == 0)
+            {
+                return;
+            }
+
+            List<string> unused = [];
+            for (
+                AVDictionaryEntry* entry = null;
+                (entry = LibAVUtil.av_dict_iterate(remaining, entry)) is not null;
+
+            )
+            {
+                unused.Add(NativeString.Read(entry->key) ?? string.Empty);
+            }
+
+            throw new ArgumentException(
+                $"{component} does not recognise the option(s): {string.Join(", ", unused)}."
+            );
         }
-
-        List<string> unused = [];
-        for (
-            AVDictionaryEntry* entry = null;
-            (entry = LibAVUtil.av_dict_iterate(remaining, entry)) is not null;
-
-        )
-        {
-            unused.Add(NativeString.Read(entry->key) ?? string.Empty);
-        }
-
-        throw new ArgumentException(
-            $"{component} does not recognise the option(s): {string.Join(", ", unused)}."
-        );
     }
 }

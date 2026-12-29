@@ -10,7 +10,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="VkImportMemoryFdInfoKHR" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class VkImportMemoryFdInfoKHRTests
+public sealed partial class VkImportMemoryFdInfoKHRTests
 {
     /// <summary>Validates that the <see cref="VkImportMemoryFdInfoKHR" /> struct is blittable.</summary>
     [TestMethod]

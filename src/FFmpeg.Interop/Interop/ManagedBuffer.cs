@@ -9,34 +9,37 @@ namespace FFmpeg.Interop;
 // any reference to the buffer; FFmpeg's free callback, which runs when the last reference goes, unpins
 // it. FFmpeg may keep a reference past the call that took it (an encoder queueing frames, a muxer
 // interleaving packets), so the pin cannot be scoped to the call.
-internal static unsafe class ManagedBuffer
+internal static class ManagedBuffer
 {
     public static AVBufferRef* Create(ReadOnlyMemory<byte> memory, bool readOnly)
     {
         MemoryHandle pin = memory.Pin();
-        GCHandle<PinOwner> owner = new(new PinOwner(pin));
-        AVBufferRef* buffer = LibAVUtil.av_buffer_create(
-            (byte*)pin.Pointer,
-            (nuint)memory.Length,
-            &Release,
-            (void*)GCHandle<PinOwner>.ToIntPtr(owner),
-            readOnly ? LibAVUtil.AV_BUFFER_FLAG_READONLY : 0
-        );
-
-        if (buffer is null)
+        unsafe
         {
-            owner.Dispose();
-            pin.Dispose();
-            FFmpegError.ThrowOutOfMemory("av_buffer_create");
-        }
+            GCHandle<PinOwner> owner = new(new PinOwner(pin));
+            AVBufferRef* buffer = LibAVUtil.av_buffer_create(
+                (byte*)pin.Pointer,
+                (nuint)memory.Length,
+                &Release,
+                (void*)GCHandle<PinOwner>.ToIntPtr(owner),
+                readOnly ? LibAVUtil.AV_BUFFER_FLAG_READONLY : 0
+            );
 
-        return buffer;
+            if (buffer is null)
+            {
+                owner.Dispose();
+                pin.Dispose();
+                FFmpegError.ThrowOutOfMemory("av_buffer_create");
+            }
+
+            return buffer;
+        }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void Release(void* opaque, byte* data)
     {
-        GCHandle<PinOwner> owner = GCHandle<PinOwner>.FromIntPtr((nint)opaque);
+        GCHandle<PinOwner> owner = unsafe(GCHandle<PinOwner>.FromIntPtr((nint)opaque));
         owner.Target.Pin.Dispose();
         owner.Dispose();
     }
@@ -51,11 +54,11 @@ internal static unsafe class ManagedBuffer
 /// A reference to memory FFmpeg allocated, held open independently of the frame or packet it came
 /// from. Disposing drops the reference; FFmpeg frees the memory when no reference remains.
 /// </summary>
-public sealed unsafe class NativeMemoryLease : IDisposable
+public sealed class NativeMemoryLease : IDisposable
 {
     private readonly Manager _manager;
 
-    internal NativeMemoryLease(SafeBufferHandle buffer, byte* data, int length)
+    internal unsafe NativeMemoryLease(SafeBufferHandle buffer, byte* data, int length)
     {
         _manager = new Manager(buffer, data, length);
         Memory = _manager.Memory;
@@ -73,7 +76,7 @@ public sealed unsafe class NativeMemoryLease : IDisposable
         public override Span<byte> GetSpan()
         {
             ObjectDisposedException.ThrowIf(buffer.IsClosed, this);
-            return new Span<byte>(data, length);
+            return unsafe(new Span<byte>(data, length));
         }
 
         public override MemoryHandle Pin(int elementIndex = 0)
@@ -86,7 +89,7 @@ public sealed unsafe class NativeMemoryLease : IDisposable
             );
             // Native memory needs no pinning, but passing this as the pinnable keeps MemoryHandle's
             // contract: disposing the handle calls Unpin.
-            return new MemoryHandle(data + elementIndex, default, this);
+            return unsafe(new MemoryHandle(data + elementIndex, default, this));
         }
 
         public override void Unpin() { }

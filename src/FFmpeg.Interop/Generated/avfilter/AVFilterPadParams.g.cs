@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVFilterPadParams
+public partial struct AVFilterPadParams
 {
     [NativeTypeName("char *")]
     public sbyte* label;

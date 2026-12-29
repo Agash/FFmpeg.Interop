@@ -9,7 +9,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="VkSubresourceLayout" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class VkSubresourceLayoutTests
+public sealed partial class VkSubresourceLayoutTests
 {
     /// <summary>Validates that the <see cref="VkSubresourceLayout" /> struct is blittable.</summary>
     [TestMethod]

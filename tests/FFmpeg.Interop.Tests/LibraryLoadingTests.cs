@@ -131,8 +131,17 @@ public sealed class LibraryLoadingTests
         );
 
         BadImageFormatException error = Assert.ThrowsExactly<BadImageFormatException>(() =>
-            FFmpegLibraries.VerifyMajor("avutil", LIBAVUTIL_VERSION_MAJOR + 1, handle, "avutil")
-        );
+        {
+            unsafe
+            {
+                FFmpegLibraries.VerifyMajor(
+                    "avutil",
+                    LIBAVUTIL_VERSION_MAJOR + 1,
+                    handle,
+                    "avutil"
+                );
+            }
+        });
 
         Assert.Contains($"major {LIBAVUTIL_VERSION_MAJOR}", error.Message);
     }
@@ -148,8 +157,12 @@ public sealed class LibraryLoadingTests
         );
 
         BadImageFormatException error = Assert.ThrowsExactly<BadImageFormatException>(() =>
-            FFmpegLibraries.VerifyMajor("notffmpeg", 1, handle, "avutil")
-        );
+        {
+            unsafe
+            {
+                FFmpegLibraries.VerifyMajor("notffmpeg", 1, handle, "avutil");
+            }
+        });
 
         Assert.Contains("notffmpeg_version", error.Message);
     }

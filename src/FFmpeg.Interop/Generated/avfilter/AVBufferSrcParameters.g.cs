@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVBufferSrcParameters
+public partial struct AVBufferSrcParameters
 {
     public int format;
 

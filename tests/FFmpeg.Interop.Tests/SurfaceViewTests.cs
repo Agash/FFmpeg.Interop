@@ -7,7 +7,7 @@ namespace FFmpeg.Interop.Tests;
 /// structures so they are checked on every machine, not only where the hardware exists.
 /// </summary>
 [TestClass]
-public sealed unsafe class SurfaceViewTests
+public sealed class SurfaceViewTests
 {
     [TestInitialize]
     public void RequireNatives() => TestNatives.Require();
@@ -17,49 +17,52 @@ public sealed unsafe class SurfaceViewTests
     {
         using Frame frame = new();
         AVFrame* native = frame.NativePointer;
-        try
+        unsafe
         {
-            native->data[0] = (byte*)0x1000;
-            native->data[1] = (byte*)3;
-            native->data[3] = (byte*)0x2000;
-            native->linesize[0] = 256;
-
-            // Each platform checks the surfaces it has.
-            if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10240))
+            try
             {
-                frame.PixelFormat = PixelFormat.D3D11;
-                Assert.IsTrue(frame.TryGetD3D11Texture(out D3D11Texture texture));
-                Assert.AreEqual(new D3D11Texture(0x1000, 3), texture);
-            }
+                native->data[0] = (byte*)0x1000;
+                native->data[1] = (byte*)3;
+                native->data[3] = (byte*)0x2000;
+                native->linesize[0] = 256;
 
-            if (OperatingSystem.IsMacOS())
-            {
-                frame.PixelFormat = PixelFormat.VideoToolbox;
-                Assert.IsTrue(frame.TryGetCVPixelBuffer(out nint pixelBuffer));
-                Assert.AreEqual(0x2000, pixelBuffer);
-            }
+                // Each platform checks the surfaces it has.
+                if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10240))
+                {
+                    frame.PixelFormat = PixelFormat.D3D11;
+                    Assert.IsTrue(frame.TryGetD3D11Texture(out D3D11Texture texture));
+                    Assert.AreEqual(new D3D11Texture(0x1000, 3), texture);
+                }
 
-            if (OperatingSystem.IsLinux())
-            {
-                frame.PixelFormat = PixelFormat.Vaapi;
-                Assert.IsTrue(frame.TryGetVaapiSurface(out uint surface));
-                Assert.AreEqual(0x2000u, surface);
-            }
+                if (OperatingSystem.IsMacOS())
+                {
+                    frame.PixelFormat = PixelFormat.VideoToolbox;
+                    Assert.IsTrue(frame.TryGetCVPixelBuffer(out nint pixelBuffer));
+                    Assert.AreEqual(0x2000, pixelBuffer);
+                }
 
-            if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
-            {
-                frame.PixelFormat = PixelFormat.Cuda;
-                Assert.IsTrue(frame.TryGetCudaPlane(0, out nint devicePointer, out int pitch));
-                Assert.AreEqual(0x1000, devicePointer);
-                Assert.AreEqual(256, pitch);
-                Assert.IsFalse(frame.TryGetCudaPlane(2, out _, out _), "No plane 2.");
-                Assert.IsFalse(frame.TryGetCudaPlane(8, out _, out _));
+                if (OperatingSystem.IsLinux())
+                {
+                    frame.PixelFormat = PixelFormat.Vaapi;
+                    Assert.IsTrue(frame.TryGetVaapiSurface(out uint surface));
+                    Assert.AreEqual(0x2000u, surface);
+                }
+
+                if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
+                {
+                    frame.PixelFormat = PixelFormat.Cuda;
+                    Assert.IsTrue(frame.TryGetCudaPlane(0, out nint devicePointer, out int pitch));
+                    Assert.AreEqual(0x1000, devicePointer);
+                    Assert.AreEqual(256, pitch);
+                    Assert.IsFalse(frame.TryGetCudaPlane(2, out _, out _), "No plane 2.");
+                    Assert.IsFalse(frame.TryGetCudaPlane(8, out _, out _));
+                }
             }
-        }
-        finally
-        {
-            // The pointers are not FFmpeg's; clear them so freeing the frame does not touch them.
-            *native = default;
+            finally
+            {
+                // The pointers are not FFmpeg's; clear them so freeing the frame does not touch them.
+                *native = default;
+            }
         }
     }
 
@@ -103,17 +106,20 @@ public sealed unsafe class SurfaceViewTests
         d3d12.sync_ctx.fence_value = 9;
         using Frame frame = new();
         AVFrame* native = frame.NativePointer;
-        try
+        unsafe
         {
-            native->data[0] = (byte*)&d3d12;
-            frame.PixelFormat = PixelFormat.D3D12;
+            try
+            {
+                native->data[0] = (byte*)&d3d12;
+                frame.PixelFormat = PixelFormat.D3D12;
 
-            Assert.IsTrue(frame.TryGetD3D12Texture(out D3D12Texture texture));
-            Assert.AreEqual(new D3D12Texture(0x40, 2, 0x50, 9), texture);
-        }
-        finally
-        {
-            *native = default;
+                Assert.IsTrue(frame.TryGetD3D12Texture(out D3D12Texture texture));
+                Assert.AreEqual(new D3D12Texture(0x40, 2, 0x50, 9), texture);
+            }
+            finally
+            {
+                *native = default;
+            }
         }
     }
 
@@ -146,39 +152,66 @@ public sealed unsafe class SurfaceViewTests
 
         using Frame frame = new();
         AVFrame* native = frame.NativePointer;
-        try
+        unsafe
         {
-            native->data[0] = (byte*)&descriptor;
-            frame.PixelFormat = PixelFormat.DrmPrime;
-
-            // The descriptor view is plain data and is checked everywhere; reaching it from a frame is Linux only.
-            DrmFrameDescriptor view = new(&descriptor);
-            if (OperatingSystem.IsLinux())
+            try
             {
-                Assert.IsTrue(frame.TryGetDrmFrame(out view));
-            }
+                native->data[0] = (byte*)&descriptor;
+                frame.PixelFormat = PixelFormat.DrmPrime;
 
-            Assert.IsTrue(view.NativePointer == &descriptor);
-            Assert.AreEqual(1, view.ObjectCount);
-            Assert.AreEqual(new DrmObject(42, 4096, 0x0100000000000001), view.GetObject(0));
-            Assert.AreEqual(1, view.LayerCount);
-            Assert.AreEqual(0x3231564Eu, view.GetLayerFormat(0));
-            Assert.AreEqual(2, view.GetPlaneCount(0));
-            Assert.AreEqual(new DrmPlane(0, 8192, 128), view.GetPlane(0, 1));
-            nint address = (nint)(&descriptor);
-            Assert.IsTrue(
-                Throws(() => new DrmFrameDescriptor((AVDRMFrameDescriptor*)address).GetObject(1))
-            );
-            Assert.IsTrue(
-                Throws(() => new DrmFrameDescriptor((AVDRMFrameDescriptor*)address).GetPlane(1, 0))
-            );
-            Assert.IsTrue(
-                Throws(() => new DrmFrameDescriptor((AVDRMFrameDescriptor*)address).GetPlane(0, 2))
-            );
-        }
-        finally
-        {
-            *native = default;
+                // The descriptor view is plain data and is checked everywhere; reaching it from a frame is Linux only.
+                DrmFrameDescriptor view = new(&descriptor);
+                if (OperatingSystem.IsLinux())
+                {
+                    Assert.IsTrue(frame.TryGetDrmFrame(out view));
+                }
+
+                Assert.IsTrue(view.NativePointer == &descriptor);
+                Assert.AreEqual(1, view.ObjectCount);
+                Assert.AreEqual(new DrmObject(42, 4096, 0x0100000000000001), view.GetObject(0));
+                Assert.AreEqual(1, view.LayerCount);
+                Assert.AreEqual(0x3231564Eu, view.GetLayerFormat(0));
+                Assert.AreEqual(2, view.GetPlaneCount(0));
+                Assert.AreEqual(new DrmPlane(0, 8192, 128), view.GetPlane(0, 1));
+                nint address = (nint)(&descriptor);
+                Assert.IsTrue(
+                    Throws(() =>
+                    {
+                        unsafe
+                        {
+                            _ = new DrmFrameDescriptor((AVDRMFrameDescriptor*)address).GetObject(1);
+                        }
+                    })
+                );
+                Assert.IsTrue(
+                    Throws(() =>
+                    {
+                        unsafe
+                        {
+                            _ = new DrmFrameDescriptor((AVDRMFrameDescriptor*)address).GetPlane(
+                                1,
+                                0
+                            );
+                        }
+                    })
+                );
+                Assert.IsTrue(
+                    Throws(() =>
+                    {
+                        unsafe
+                        {
+                            _ = new DrmFrameDescriptor((AVDRMFrameDescriptor*)address).GetPlane(
+                                0,
+                                2
+                            );
+                        }
+                    })
+                );
+            }
+            finally
+            {
+                *native = default;
+            }
         }
     }
 
@@ -194,28 +227,39 @@ public sealed unsafe class SurfaceViewTests
 
         using Frame frame = new();
         AVFrame* native = frame.NativePointer;
-        try
+        unsafe
         {
-            native->data[0] = (byte*)&vk;
-            frame.PixelFormat = PixelFormat.Vulkan;
+            try
+            {
+                native->data[0] = (byte*)&vk;
+                frame.PixelFormat = PixelFormat.Vulkan;
 
-            Assert.IsTrue(frame.TryGetVulkanFrame(out VulkanFrame view));
-            Assert.AreEqual(2, view.ImageCount);
-            Assert.AreEqual(0x20, view.GetImage(1));
-            Assert.AreEqual(0x30, view.GetSemaphore(0));
-            Assert.AreEqual(VkImageTiling.VK_IMAGE_TILING_OPTIMAL, view.Tiling);
-            Assert.AreEqual(5UL, view.SemaphoreValue(1));
-            view.SemaphoreValue(1) = 6;
-            view.Layout(0) = VkImageLayout.VK_IMAGE_LAYOUT_GENERAL;
-            Assert.AreEqual(6UL, vk.sem_value[1]);
-            Assert.AreEqual(VkImageLayout.VK_IMAGE_LAYOUT_GENERAL, vk.layout[0]);
-            Assert.IsTrue(view.NativePointer == &vk);
-            nint address = (nint)(&vk);
-            Assert.IsTrue(Throws(() => new VulkanFrame((AVVkFrame*)address).GetImage(2)));
-        }
-        finally
-        {
-            *native = default;
+                Assert.IsTrue(frame.TryGetVulkanFrame(out VulkanFrame view));
+                Assert.AreEqual(2, view.ImageCount);
+                Assert.AreEqual(0x20, view.GetImage(1));
+                Assert.AreEqual(0x30, view.GetSemaphore(0));
+                Assert.AreEqual(VkImageTiling.VK_IMAGE_TILING_OPTIMAL, view.Tiling);
+                Assert.AreEqual(5UL, view.SemaphoreValue(1));
+                view.SemaphoreValue(1) = 6;
+                view.Layout(0) = VkImageLayout.VK_IMAGE_LAYOUT_GENERAL;
+                Assert.AreEqual(6UL, vk.sem_value[1]);
+                Assert.AreEqual(VkImageLayout.VK_IMAGE_LAYOUT_GENERAL, vk.layout[0]);
+                Assert.IsTrue(view.NativePointer == &vk);
+                nint address = (nint)(&vk);
+                Assert.IsTrue(
+                    Throws(() =>
+                    {
+                        unsafe
+                        {
+                            _ = new VulkanFrame((AVVkFrame*)address).GetImage(2);
+                        }
+                    })
+                );
+            }
+            finally
+            {
+                *native = default;
+            }
         }
     }
 
@@ -267,11 +311,16 @@ public sealed unsafe class SurfaceViewTests
         context.opaque = state;
         try
         {
-            fixed (AVPixelFormat* formats = offered)
+            unsafe
             {
-                delegate* unmanaged[Cdecl]<AVCodecContext*, AVPixelFormat*, AVPixelFormat> select =
-                    &Decoder.SelectFormat;
-                return select(&context, formats);
+                fixed (AVPixelFormat* formats = offered)
+                {
+                    delegate* unmanaged[Cdecl]<
+                        AVCodecContext*,
+                        AVPixelFormat*,
+                        AVPixelFormat> select = &Decoder.SelectFormat;
+                    return select(&context, formats);
+                }
             }
         }
         finally

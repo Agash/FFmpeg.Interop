@@ -9,7 +9,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="VkImageFormatProperties" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class VkImageFormatPropertiesTests
+public sealed partial class VkImageFormatPropertiesTests
 {
     /// <summary>Validates that the <see cref="VkImageFormatProperties" /> struct is blittable.</summary>
     [TestMethod]

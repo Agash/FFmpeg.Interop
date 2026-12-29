@@ -10,7 +10,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="VkPhysicalDeviceLimits" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class VkPhysicalDeviceLimitsTests
+public sealed partial class VkPhysicalDeviceLimitsTests
 {
     /// <summary>Validates that the <see cref="VkPhysicalDeviceLimits" /> struct is blittable.</summary>
     [TestMethod]

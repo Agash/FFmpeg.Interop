@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVOption
+public partial struct AVOption
 {
     [NativeTypeName("const char *")]
     public sbyte* name;
@@ -33,24 +33,29 @@ public unsafe partial struct AVOption
     public sbyte* unit;
 
     [StructLayout(LayoutKind.Explicit)]
-    public unsafe partial struct _default_val_e__Union
+    public partial struct _default_val_e__Union
     {
+        /// <remarks>Shares its bytes with the other fields, all of them plain numbers and pointers.</remarks>
         [FieldOffset(0)]
         [NativeTypeName("int64_t")]
-        public long i64;
+        public safe long i64;
 
+        /// <remarks>Shares its bytes with the other fields, all of them plain numbers and pointers.</remarks>
         [FieldOffset(0)]
-        public double dbl;
+        public safe double dbl;
 
+        /// <remarks>Shares its bytes with the other fields, all of them plain numbers and pointers.</remarks>
         [FieldOffset(0)]
         [NativeTypeName("const char *")]
-        public sbyte* str;
+        public safe sbyte* str;
 
+        /// <remarks>Shares its bytes with the other fields, all of them plain numbers and pointers.</remarks>
         [FieldOffset(0)]
-        public AVRational q;
+        public safe AVRational q;
 
+        /// <remarks>Shares its bytes with the other fields, all of them plain numbers and pointers.</remarks>
         [FieldOffset(0)]
         [NativeTypeName("const AVOptionArrayDef *")]
-        public AVOptionArrayDef* arr;
+        public safe AVOptionArrayDef* arr;
     }
 }

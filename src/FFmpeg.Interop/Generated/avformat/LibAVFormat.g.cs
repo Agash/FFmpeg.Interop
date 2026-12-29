@@ -8,483 +8,628 @@ using System.Runtime.InteropServices;
 
 namespace FFmpeg.Interop.Native;
 
-public static unsafe partial class LibAVFormat
+public static partial class LibAVFormat
 {
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const char *")]
-    public static extern sbyte* avio_find_protocol_name([NativeTypeName("const char *")] sbyte* url);
+    public static unsafe extern sbyte* avio_find_protocol_name([NativeTypeName("const char *")] sbyte* url);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_check([NativeTypeName("const char *")] sbyte* url, int flags);
+    public static unsafe extern int avio_check([NativeTypeName("const char *")] sbyte* url, int flags);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_open_dir(AVIODirContext** s, [NativeTypeName("const char *")] sbyte* url, AVDictionary** options);
+    public static unsafe extern int avio_open_dir(AVIODirContext** s, [NativeTypeName("const char *")] sbyte* url, AVDictionary** options);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_open_dir2(AVIODirContext** s, [NativeTypeName("const char *")] sbyte* url, [NativeTypeName("const AVIOInterruptCB *")] AVIOInterruptCB* int_cb, AVDictionary** options);
+    public static unsafe extern int avio_open_dir2(AVIODirContext** s, [NativeTypeName("const char *")] sbyte* url, [NativeTypeName("const AVIOInterruptCB *")] AVIOInterruptCB* int_cb, AVDictionary** options);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_read_dir(AVIODirContext* s, AVIODirEntry** next);
+    public static unsafe extern int avio_read_dir(AVIODirContext* s, AVIODirEntry** next);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_close_dir(AVIODirContext** s);
+    public static unsafe extern int avio_close_dir(AVIODirContext** s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avio_free_directory_entry(AVIODirEntry** entry);
+    public static unsafe extern void avio_free_directory_entry(AVIODirEntry** entry);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern AVIOContext* avio_alloc_context([NativeTypeName("unsigned char *")] byte* buffer, int buffer_size, int write_flag, void* opaque, [NativeTypeName("int (*)(void *, uint8_t *, int)")] delegate* unmanaged[Cdecl]<void*, byte*, int, int> read_packet, [NativeTypeName("int (*)(void *, const uint8_t *, int)")] delegate* unmanaged[Cdecl]<void*, byte*, int, int> write_packet, [NativeTypeName("int64_t (*)(void *, int64_t, int)")] delegate* unmanaged[Cdecl]<void*, long, int, long> seek);
+    public static unsafe extern AVIOContext* avio_alloc_context([NativeTypeName("unsigned char *")] byte* buffer, int buffer_size, int write_flag, void* opaque, [NativeTypeName("int (*)(void *, uint8_t *, int)")] delegate* unmanaged[Cdecl]<void*, byte*, int, int> read_packet, [NativeTypeName("int (*)(void *, const uint8_t *, int)")] delegate* unmanaged[Cdecl]<void*, byte*, int, int> write_packet, [NativeTypeName("int64_t (*)(void *, int64_t, int)")] delegate* unmanaged[Cdecl]<void*, long, int, long> seek);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avio_context_free(AVIOContext** s);
+    public static unsafe extern void avio_context_free(AVIOContext** s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avio_w8(AVIOContext* s, int b);
+    public static unsafe extern void avio_w8(AVIOContext* s, int b);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avio_write(AVIOContext* s, [NativeTypeName("const unsigned char *")] byte* buf, int size);
+    public static unsafe extern void avio_write(AVIOContext* s, [NativeTypeName("const unsigned char *")] byte* buf, int size);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avio_wl64(AVIOContext* s, [NativeTypeName("uint64_t")] ulong val);
+    public static unsafe extern void avio_wl64(AVIOContext* s, [NativeTypeName("uint64_t")] ulong val);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avio_wb64(AVIOContext* s, [NativeTypeName("uint64_t")] ulong val);
+    public static unsafe extern void avio_wb64(AVIOContext* s, [NativeTypeName("uint64_t")] ulong val);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avio_wl32(AVIOContext* s, [NativeTypeName("unsigned int")] uint val);
+    public static unsafe extern void avio_wl32(AVIOContext* s, [NativeTypeName("unsigned int")] uint val);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avio_wb32(AVIOContext* s, [NativeTypeName("unsigned int")] uint val);
+    public static unsafe extern void avio_wb32(AVIOContext* s, [NativeTypeName("unsigned int")] uint val);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avio_wl24(AVIOContext* s, [NativeTypeName("unsigned int")] uint val);
+    public static unsafe extern void avio_wl24(AVIOContext* s, [NativeTypeName("unsigned int")] uint val);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avio_wb24(AVIOContext* s, [NativeTypeName("unsigned int")] uint val);
+    public static unsafe extern void avio_wb24(AVIOContext* s, [NativeTypeName("unsigned int")] uint val);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avio_wl16(AVIOContext* s, [NativeTypeName("unsigned int")] uint val);
+    public static unsafe extern void avio_wl16(AVIOContext* s, [NativeTypeName("unsigned int")] uint val);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avio_wb16(AVIOContext* s, [NativeTypeName("unsigned int")] uint val);
+    public static unsafe extern void avio_wb16(AVIOContext* s, [NativeTypeName("unsigned int")] uint val);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_put_str(AVIOContext* s, [NativeTypeName("const char *")] sbyte* str);
+    public static unsafe extern int avio_put_str(AVIOContext* s, [NativeTypeName("const char *")] sbyte* str);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_put_str16le(AVIOContext* s, [NativeTypeName("const char *")] sbyte* str);
+    public static unsafe extern int avio_put_str16le(AVIOContext* s, [NativeTypeName("const char *")] sbyte* str);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_put_str16be(AVIOContext* s, [NativeTypeName("const char *")] sbyte* str);
+    public static unsafe extern int avio_put_str16be(AVIOContext* s, [NativeTypeName("const char *")] sbyte* str);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avio_write_marker(AVIOContext* s, [NativeTypeName("int64_t")] long time, [NativeTypeName("enum AVIODataMarkerType")] AVIODataMarkerType type);
+    public static unsafe extern void avio_write_marker(AVIOContext* s, [NativeTypeName("int64_t")] long time, [NativeTypeName("enum AVIODataMarkerType")] AVIODataMarkerType type);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("int64_t")]
-    public static extern long avio_seek(AVIOContext* s, [NativeTypeName("int64_t")] long offset, int whence);
+    public static unsafe extern long avio_seek(AVIOContext* s, [NativeTypeName("int64_t")] long offset, int whence);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("int64_t")]
-    public static extern long avio_skip(AVIOContext* s, [NativeTypeName("int64_t")] long offset);
+    public static unsafe extern long avio_skip(AVIOContext* s, [NativeTypeName("int64_t")] long offset);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("int64_t")]
-    public static extern long avio_size(AVIOContext* s);
+    public static unsafe extern long avio_size(AVIOContext* s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_feof(AVIOContext* s);
+    public static unsafe extern int avio_feof(AVIOContext* s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_vprintf(AVIOContext* s, [NativeTypeName("const char *")] sbyte* fmt, [NativeTypeName("va_list")] void* ap);
+    public static unsafe extern int avio_vprintf(AVIOContext* s, [NativeTypeName("const char *")] sbyte* fmt, [NativeTypeName("va_list")] void* ap);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avio_print_string_array(AVIOContext* s, [NativeTypeName("const char *const[]")] sbyte** strings);
+    public static unsafe extern void avio_print_string_array(AVIOContext* s, [NativeTypeName("const char *const[]")] sbyte** strings);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avio_flush(AVIOContext* s);
+    public static unsafe extern void avio_flush(AVIOContext* s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_read(AVIOContext* s, [NativeTypeName("unsigned char *")] byte* buf, int size);
+    public static unsafe extern int avio_read(AVIOContext* s, [NativeTypeName("unsigned char *")] byte* buf, int size);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_read_partial(AVIOContext* s, [NativeTypeName("unsigned char *")] byte* buf, int size);
+    public static unsafe extern int avio_read_partial(AVIOContext* s, [NativeTypeName("unsigned char *")] byte* buf, int size);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_r8(AVIOContext* s);
+    public static unsafe extern int avio_r8(AVIOContext* s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("unsigned int")]
-    public static extern uint avio_rl16(AVIOContext* s);
+    public static unsafe extern uint avio_rl16(AVIOContext* s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("unsigned int")]
-    public static extern uint avio_rl24(AVIOContext* s);
+    public static unsafe extern uint avio_rl24(AVIOContext* s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("unsigned int")]
-    public static extern uint avio_rl32(AVIOContext* s);
+    public static unsafe extern uint avio_rl32(AVIOContext* s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("uint64_t")]
-    public static extern ulong avio_rl64(AVIOContext* s);
+    public static unsafe extern ulong avio_rl64(AVIOContext* s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("unsigned int")]
-    public static extern uint avio_rb16(AVIOContext* s);
+    public static unsafe extern uint avio_rb16(AVIOContext* s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("unsigned int")]
-    public static extern uint avio_rb24(AVIOContext* s);
+    public static unsafe extern uint avio_rb24(AVIOContext* s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("unsigned int")]
-    public static extern uint avio_rb32(AVIOContext* s);
+    public static unsafe extern uint avio_rb32(AVIOContext* s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("uint64_t")]
-    public static extern ulong avio_rb64(AVIOContext* s);
+    public static unsafe extern ulong avio_rb64(AVIOContext* s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_get_str(AVIOContext* pb, int maxlen, [NativeTypeName("char *")] sbyte* buf, int buflen);
+    public static unsafe extern int avio_get_str(AVIOContext* pb, int maxlen, [NativeTypeName("char *")] sbyte* buf, int buflen);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_get_str16le(AVIOContext* pb, int maxlen, [NativeTypeName("char *")] sbyte* buf, int buflen);
+    public static unsafe extern int avio_get_str16le(AVIOContext* pb, int maxlen, [NativeTypeName("char *")] sbyte* buf, int buflen);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_get_str16be(AVIOContext* pb, int maxlen, [NativeTypeName("char *")] sbyte* buf, int buflen);
+    public static unsafe extern int avio_get_str16be(AVIOContext* pb, int maxlen, [NativeTypeName("char *")] sbyte* buf, int buflen);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_open(AVIOContext** s, [NativeTypeName("const char *")] sbyte* url, int flags);
+    public static unsafe extern int avio_open(AVIOContext** s, [NativeTypeName("const char *")] sbyte* url, int flags);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_open2(AVIOContext** s, [NativeTypeName("const char *")] sbyte* url, int flags, [NativeTypeName("const AVIOInterruptCB *")] AVIOInterruptCB* int_cb, AVDictionary** options);
+    public static unsafe extern int avio_open2(AVIOContext** s, [NativeTypeName("const char *")] sbyte* url, int flags, [NativeTypeName("const AVIOInterruptCB *")] AVIOInterruptCB* int_cb, AVDictionary** options);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_close(AVIOContext* s);
+    public static unsafe extern int avio_close(AVIOContext* s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_closep(AVIOContext** s);
+    public static unsafe extern int avio_closep(AVIOContext** s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_open_dyn_buf(AVIOContext** s);
+    public static unsafe extern int avio_open_dyn_buf(AVIOContext** s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_get_dyn_buf(AVIOContext* s, [NativeTypeName("uint8_t **")] byte** pbuffer);
+    public static unsafe extern int avio_get_dyn_buf(AVIOContext* s, [NativeTypeName("uint8_t **")] byte** pbuffer);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_close_dyn_buf(AVIOContext* s, [NativeTypeName("uint8_t **")] byte** pbuffer);
+    public static unsafe extern int avio_close_dyn_buf(AVIOContext* s, [NativeTypeName("uint8_t **")] byte** pbuffer);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const char *")]
-    public static extern sbyte* avio_enum_protocols(void** opaque, int output);
+    public static unsafe extern sbyte* avio_enum_protocols(void** opaque, int output);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const AVClass *")]
-    public static extern AVClass* avio_protocol_get_class([NativeTypeName("const char *")] sbyte* name);
+    public static unsafe extern AVClass* avio_protocol_get_class([NativeTypeName("const char *")] sbyte* name);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_pause(AVIOContext* h, int pause);
+    public static unsafe extern int avio_pause(AVIOContext* h, int pause);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("int64_t")]
-    public static extern long avio_seek_time(AVIOContext* h, int stream_index, [NativeTypeName("int64_t")] long timestamp, int flags);
+    public static unsafe extern long avio_seek_time(AVIOContext* h, int stream_index, [NativeTypeName("int64_t")] long timestamp, int flags);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_read_to_bprint(AVIOContext* h, [NativeTypeName("struct AVBPrint *")] AVBPrint* pb, [NativeTypeName("size_t")] nuint max_size);
+    public static unsafe extern int avio_read_to_bprint(AVIOContext* h, [NativeTypeName("struct AVBPrint *")] AVBPrint* pb, [NativeTypeName("size_t")] nuint max_size);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_accept(AVIOContext* s, AVIOContext** c);
+    public static unsafe extern int avio_accept(AVIOContext* s, AVIOContext** c);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avio_handshake(AVIOContext* c);
+    public static unsafe extern int avio_handshake(AVIOContext* c);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_get_packet(AVIOContext* s, AVPacket* pkt, int size);
+    public static unsafe extern int av_get_packet(AVIOContext* s, AVPacket* pkt, int size);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_append_packet(AVIOContext* s, AVPacket* pkt, int size);
+    public static unsafe extern int av_append_packet(AVIOContext* s, AVPacket* pkt, int size);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_disposition_from_string([NativeTypeName("const char *")] sbyte* disp);
+    public static unsafe extern int av_disposition_from_string([NativeTypeName("const char *")] sbyte* disp);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const char *")]
-    public static extern sbyte* av_disposition_to_string(int disposition);
+    public static safe extern sbyte* av_disposition_to_string(int disposition);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("struct AVCodecParserContext *")]
-    public static extern AVCodecParserContext* av_stream_get_parser([NativeTypeName("const AVStream *")] AVStream* s);
+    public static unsafe extern AVCodecParserContext* av_stream_get_parser([NativeTypeName("const AVStream *")] AVStream* s);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("unsigned int")]
     [SuppressGCTransition]
-    public static extern uint avformat_version();
+    public static safe extern uint avformat_version();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const char *")]
-    public static extern sbyte* avformat_configuration();
+    public static safe extern sbyte* avformat_configuration();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const char *")]
-    public static extern sbyte* avformat_license();
+    public static safe extern sbyte* avformat_license();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avformat_network_init();
+    public static safe extern int avformat_network_init();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avformat_network_deinit();
+    public static safe extern int avformat_network_deinit();
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const AVOutputFormat *")]
-    public static extern AVOutputFormat* av_muxer_iterate(void** opaque);
+    public static unsafe extern AVOutputFormat* av_muxer_iterate(void** opaque);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const AVInputFormat *")]
-    public static extern AVInputFormat* av_demuxer_iterate(void** opaque);
+    public static unsafe extern AVInputFormat* av_demuxer_iterate(void** opaque);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern AVFormatContext* avformat_alloc_context();
+    public static safe extern AVFormatContext* avformat_alloc_context();
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avformat_free_context(AVFormatContext* s);
+    public static unsafe extern void avformat_free_context(AVFormatContext* s);
 
-    [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    [return: NativeTypeName("const AVClass *")]
-    public static extern AVClass* avformat_get_class();
-
-    [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    [return: NativeTypeName("const AVClass *")]
-    public static extern AVClass* av_stream_get_class();
-
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const AVClass *")]
-    public static extern AVClass* av_stream_group_get_class();
+    public static safe extern AVClass* avformat_get_class();
 
+    /// <safety>The function takes no pointer.</safety>
+    [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("const AVClass *")]
+    public static safe extern AVClass* av_stream_get_class();
+
+    /// <safety>The function takes no pointer.</safety>
+    [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("const AVClass *")]
+    public static safe extern AVClass* av_stream_group_get_class();
+
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const char *")]
-    public static extern sbyte* avformat_stream_group_name([NativeTypeName("enum AVStreamGroupParamsType")] AVStreamGroupParamsType type);
+    public static safe extern sbyte* avformat_stream_group_name([NativeTypeName("enum AVStreamGroupParamsType")] AVStreamGroupParamsType type);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern AVStreamGroup* avformat_stream_group_create(AVFormatContext* s, [NativeTypeName("enum AVStreamGroupParamsType")] AVStreamGroupParamsType type, AVDictionary** options);
+    public static unsafe extern AVStreamGroup* avformat_stream_group_create(AVFormatContext* s, [NativeTypeName("enum AVStreamGroupParamsType")] AVStreamGroupParamsType type, AVDictionary** options);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern AVStream* avformat_new_stream(AVFormatContext* s, [NativeTypeName("const struct AVCodec *")] AVCodec* c);
+    public static unsafe extern AVStream* avformat_new_stream(AVFormatContext* s, [NativeTypeName("const struct AVCodec *")] AVCodec* c);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avformat_stream_group_add_stream(AVStreamGroup* stg, AVStream* st);
+    public static unsafe extern int avformat_stream_group_add_stream(AVStreamGroup* stg, AVStream* st);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avformat_stream_group_add_stream_group(AVStreamGroup* stg, AVStreamGroup* group);
+    public static unsafe extern int avformat_stream_group_add_stream_group(AVStreamGroup* stg, AVStreamGroup* group);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern AVProgram* av_new_program(AVFormatContext* s, int id);
+    public static unsafe extern AVProgram* av_new_program(AVFormatContext* s, int id);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_program_copy(AVFormatContext* dst, [NativeTypeName("const AVFormatContext *")] AVFormatContext* src, int progid, int flags);
+    public static unsafe extern int av_program_copy(AVFormatContext* dst, [NativeTypeName("const AVFormatContext *")] AVFormatContext* src, int progid, int flags);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avformat_alloc_output_context2(AVFormatContext** ctx, [NativeTypeName("const AVOutputFormat *")] AVOutputFormat* oformat, [NativeTypeName("const char *")] sbyte* format_name, [NativeTypeName("const char *")] sbyte* filename);
+    public static unsafe extern int avformat_alloc_output_context2(AVFormatContext** ctx, [NativeTypeName("const AVOutputFormat *")] AVOutputFormat* oformat, [NativeTypeName("const char *")] sbyte* format_name, [NativeTypeName("const char *")] sbyte* filename);
 
-    [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    [return: NativeTypeName("const AVInputFormat *")]
-    public static extern AVInputFormat* av_find_input_format([NativeTypeName("const char *")] sbyte* short_name);
-
-    [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    [return: NativeTypeName("const AVInputFormat *")]
-    public static extern AVInputFormat* av_probe_input_format([NativeTypeName("const AVProbeData *")] AVProbeData* pd, int is_opened);
-
-    [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    [return: NativeTypeName("const AVInputFormat *")]
-    public static extern AVInputFormat* av_probe_input_format2([NativeTypeName("const AVProbeData *")] AVProbeData* pd, int is_opened, int* score_max);
-
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const AVInputFormat *")]
-    public static extern AVInputFormat* av_probe_input_format3([NativeTypeName("const AVProbeData *")] AVProbeData* pd, int is_opened, int* score_ret);
+    public static unsafe extern AVInputFormat* av_find_input_format([NativeTypeName("const char *")] sbyte* short_name);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_probe_input_buffer2(AVIOContext* pb, [NativeTypeName("const AVInputFormat **")] AVInputFormat** fmt, [NativeTypeName("const char *")] sbyte* url, void* logctx, [NativeTypeName("unsigned int")] uint offset, [NativeTypeName("unsigned int")] uint max_probe_size);
+    [return: NativeTypeName("const AVInputFormat *")]
+    public static unsafe extern AVInputFormat* av_probe_input_format([NativeTypeName("const AVProbeData *")] AVProbeData* pd, int is_opened);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_probe_input_buffer(AVIOContext* pb, [NativeTypeName("const AVInputFormat **")] AVInputFormat** fmt, [NativeTypeName("const char *")] sbyte* url, void* logctx, [NativeTypeName("unsigned int")] uint offset, [NativeTypeName("unsigned int")] uint max_probe_size);
+    [return: NativeTypeName("const AVInputFormat *")]
+    public static unsafe extern AVInputFormat* av_probe_input_format2([NativeTypeName("const AVProbeData *")] AVProbeData* pd, int is_opened, int* score_max);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avformat_open_input(AVFormatContext** ps, [NativeTypeName("const char *")] sbyte* url, [NativeTypeName("const AVInputFormat *")] AVInputFormat* fmt, AVDictionary** options);
+    [return: NativeTypeName("const AVInputFormat *")]
+    public static unsafe extern AVInputFormat* av_probe_input_format3([NativeTypeName("const AVProbeData *")] AVProbeData* pd, int is_opened, int* score_ret);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avformat_find_stream_info(AVFormatContext* ic, AVDictionary** options);
+    public static unsafe extern int av_probe_input_buffer2(AVIOContext* pb, [NativeTypeName("const AVInputFormat **")] AVInputFormat** fmt, [NativeTypeName("const char *")] sbyte* url, void* logctx, [NativeTypeName("unsigned int")] uint offset, [NativeTypeName("unsigned int")] uint max_probe_size);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern AVProgram* av_find_program_from_stream(AVFormatContext* ic, AVProgram* last, int s);
+    public static unsafe extern int av_probe_input_buffer(AVIOContext* pb, [NativeTypeName("const AVInputFormat **")] AVInputFormat** fmt, [NativeTypeName("const char *")] sbyte* url, void* logctx, [NativeTypeName("unsigned int")] uint offset, [NativeTypeName("unsigned int")] uint max_probe_size);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void av_program_add_stream_index(AVFormatContext* ac, int progid, [NativeTypeName("unsigned int")] uint idx);
+    public static unsafe extern int avformat_open_input(AVFormatContext** ps, [NativeTypeName("const char *")] sbyte* url, [NativeTypeName("const AVInputFormat *")] AVInputFormat* fmt, AVDictionary** options);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_program_add_stream_index2(AVFormatContext* ac, int progid, [NativeTypeName("unsigned int")] uint idx);
+    public static unsafe extern int avformat_find_stream_info(AVFormatContext* ic, AVDictionary** options);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_find_best_stream(AVFormatContext* ic, [NativeTypeName("enum AVMediaType")] AVMediaType type, int wanted_stream_nb, int related_stream, [NativeTypeName("const struct AVCodec **")] AVCodec** decoder_ret, int flags);
+    public static unsafe extern AVProgram* av_find_program_from_stream(AVFormatContext* ic, AVProgram* last, int s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_read_frame(AVFormatContext* s, AVPacket* pkt);
+    public static unsafe extern void av_program_add_stream_index(AVFormatContext* ac, int progid, [NativeTypeName("unsigned int")] uint idx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_seek_frame(AVFormatContext* s, int stream_index, [NativeTypeName("int64_t")] long timestamp, int flags);
+    public static unsafe extern int av_program_add_stream_index2(AVFormatContext* ac, int progid, [NativeTypeName("unsigned int")] uint idx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avformat_seek_file(AVFormatContext* s, int stream_index, [NativeTypeName("int64_t")] long min_ts, [NativeTypeName("int64_t")] long ts, [NativeTypeName("int64_t")] long max_ts, int flags);
+    public static unsafe extern int av_find_best_stream(AVFormatContext* ic, [NativeTypeName("enum AVMediaType")] AVMediaType type, int wanted_stream_nb, int related_stream, [NativeTypeName("const struct AVCodec **")] AVCodec** decoder_ret, int flags);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avformat_flush(AVFormatContext* s);
+    public static unsafe extern int av_read_frame(AVFormatContext* s, AVPacket* pkt);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_read_play(AVFormatContext* s);
+    public static unsafe extern int av_seek_frame(AVFormatContext* s, int stream_index, [NativeTypeName("int64_t")] long timestamp, int flags);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_read_pause(AVFormatContext* s);
+    public static unsafe extern int avformat_seek_file(AVFormatContext* s, int stream_index, [NativeTypeName("int64_t")] long min_ts, [NativeTypeName("int64_t")] long ts, [NativeTypeName("int64_t")] long max_ts, int flags);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avformat_send_command(AVFormatContext* s, [NativeTypeName("enum AVFormatCommandID")] AVFormatCommandID id, void* data);
+    public static unsafe extern int avformat_flush(AVFormatContext* s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avformat_receive_command_reply(AVFormatContext* s, [NativeTypeName("enum AVFormatCommandID")] AVFormatCommandID id, void** data_out);
+    public static unsafe extern int av_read_play(AVFormatContext* s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avformat_close_input(AVFormatContext** s);
+    public static unsafe extern int av_read_pause(AVFormatContext* s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avformat_write_header(AVFormatContext* s, AVDictionary** options);
+    public static unsafe extern int avformat_send_command(AVFormatContext* s, [NativeTypeName("enum AVFormatCommandID")] AVFormatCommandID id, void* data);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avformat_init_output(AVFormatContext* s, AVDictionary** options);
+    public static unsafe extern int avformat_receive_command_reply(AVFormatContext* s, [NativeTypeName("enum AVFormatCommandID")] AVFormatCommandID id, void** data_out);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_write_frame(AVFormatContext* s, AVPacket* pkt);
+    public static unsafe extern void avformat_close_input(AVFormatContext** s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_interleaved_write_frame(AVFormatContext* s, AVPacket* pkt);
+    public static unsafe extern int avformat_write_header(AVFormatContext* s, AVDictionary** options);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_write_uncoded_frame(AVFormatContext* s, int stream_index, [NativeTypeName("struct AVFrame *")] AVFrame* frame);
+    public static unsafe extern int avformat_init_output(AVFormatContext* s, AVDictionary** options);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_interleaved_write_uncoded_frame(AVFormatContext* s, int stream_index, [NativeTypeName("struct AVFrame *")] AVFrame* frame);
+    public static unsafe extern int av_write_frame(AVFormatContext* s, AVPacket* pkt);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_write_uncoded_frame_query(AVFormatContext* s, int stream_index);
+    public static unsafe extern int av_interleaved_write_frame(AVFormatContext* s, AVPacket* pkt);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_write_trailer(AVFormatContext* s);
+    public static unsafe extern int av_write_uncoded_frame(AVFormatContext* s, int stream_index, [NativeTypeName("struct AVFrame *")] AVFrame* frame);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int av_interleaved_write_uncoded_frame(AVFormatContext* s, int stream_index, [NativeTypeName("struct AVFrame *")] AVFrame* frame);
+
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int av_write_uncoded_frame_query(AVFormatContext* s, int stream_index);
+
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int av_write_trailer(AVFormatContext* s);
+
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const AVOutputFormat *")]
-    public static extern AVOutputFormat* av_guess_format([NativeTypeName("const char *")] sbyte* short_name, [NativeTypeName("const char *")] sbyte* filename, [NativeTypeName("const char *")] sbyte* mime_type);
+    public static unsafe extern AVOutputFormat* av_guess_format([NativeTypeName("const char *")] sbyte* short_name, [NativeTypeName("const char *")] sbyte* filename, [NativeTypeName("const char *")] sbyte* mime_type);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("enum AVCodecID")]
-    public static extern AVCodecID av_guess_codec([NativeTypeName("const AVOutputFormat *")] AVOutputFormat* fmt, [NativeTypeName("const char *")] sbyte* short_name, [NativeTypeName("const char *")] sbyte* filename, [NativeTypeName("const char *")] sbyte* mime_type, [NativeTypeName("enum AVMediaType")] AVMediaType type);
+    public static unsafe extern AVCodecID av_guess_codec([NativeTypeName("const AVOutputFormat *")] AVOutputFormat* fmt, [NativeTypeName("const char *")] sbyte* short_name, [NativeTypeName("const char *")] sbyte* filename, [NativeTypeName("const char *")] sbyte* mime_type, [NativeTypeName("enum AVMediaType")] AVMediaType type);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_get_output_timestamp([NativeTypeName("struct AVFormatContext *")] AVFormatContext* s, int stream, [NativeTypeName("int64_t *")] long* dts, [NativeTypeName("int64_t *")] long* wall);
+    public static unsafe extern int av_get_output_timestamp([NativeTypeName("struct AVFormatContext *")] AVFormatContext* s, int stream, [NativeTypeName("int64_t *")] long* dts, [NativeTypeName("int64_t *")] long* wall);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void av_hex_dump([NativeTypeName("FILE *")] void* f, [NativeTypeName("const uint8_t *")] byte* buf, int size);
+    public static unsafe extern void av_hex_dump([NativeTypeName("FILE *")] void* f, [NativeTypeName("const uint8_t *")] byte* buf, int size);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void av_hex_dump_log(void* avcl, int level, [NativeTypeName("const uint8_t *")] byte* buf, int size);
+    public static unsafe extern void av_hex_dump_log(void* avcl, int level, [NativeTypeName("const uint8_t *")] byte* buf, int size);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void av_pkt_dump2([NativeTypeName("FILE *")] void* f, [NativeTypeName("const AVPacket *")] AVPacket* pkt, int dump_payload, [NativeTypeName("const AVStream *")] AVStream* st);
+    public static unsafe extern void av_pkt_dump2([NativeTypeName("FILE *")] void* f, [NativeTypeName("const AVPacket *")] AVPacket* pkt, int dump_payload, [NativeTypeName("const AVStream *")] AVStream* st);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void av_pkt_dump_log2(void* avcl, int level, [NativeTypeName("const AVPacket *")] AVPacket* pkt, int dump_payload, [NativeTypeName("const AVStream *")] AVStream* st);
+    public static unsafe extern void av_pkt_dump_log2(void* avcl, int level, [NativeTypeName("const AVPacket *")] AVPacket* pkt, int dump_payload, [NativeTypeName("const AVStream *")] AVStream* st);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("enum AVCodecID")]
-    public static extern AVCodecID av_codec_get_id([NativeTypeName("const struct AVCodecTag *const *")] AVCodecTag** tags, [NativeTypeName("unsigned int")] uint tag);
+    public static unsafe extern AVCodecID av_codec_get_id([NativeTypeName("const struct AVCodecTag *const *")] AVCodecTag** tags, [NativeTypeName("unsigned int")] uint tag);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("unsigned int")]
-    public static extern uint av_codec_get_tag([NativeTypeName("const struct AVCodecTag *const *")] AVCodecTag** tags, [NativeTypeName("enum AVCodecID")] AVCodecID id);
+    public static unsafe extern uint av_codec_get_tag([NativeTypeName("const struct AVCodecTag *const *")] AVCodecTag** tags, [NativeTypeName("enum AVCodecID")] AVCodecID id);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_codec_get_tag2([NativeTypeName("const struct AVCodecTag *const *")] AVCodecTag** tags, [NativeTypeName("enum AVCodecID")] AVCodecID id, [NativeTypeName("unsigned int *")] uint* tag);
+    public static unsafe extern int av_codec_get_tag2([NativeTypeName("const struct AVCodecTag *const *")] AVCodecTag** tags, [NativeTypeName("enum AVCodecID")] AVCodecID id, [NativeTypeName("unsigned int *")] uint* tag);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_find_default_stream_index(AVFormatContext* s);
+    public static unsafe extern int av_find_default_stream_index(AVFormatContext* s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_index_search_timestamp(AVStream* st, [NativeTypeName("int64_t")] long timestamp, int flags);
+    public static unsafe extern int av_index_search_timestamp(AVStream* st, [NativeTypeName("int64_t")] long timestamp, int flags);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avformat_index_get_entries_count([NativeTypeName("const AVStream *")] AVStream* st);
+    public static unsafe extern int avformat_index_get_entries_count([NativeTypeName("const AVStream *")] AVStream* st);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const AVIndexEntry *")]
-    public static extern AVIndexEntry* avformat_index_get_entry(AVStream* st, int idx);
+    public static unsafe extern AVIndexEntry* avformat_index_get_entry(AVStream* st, int idx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const AVIndexEntry *")]
-    public static extern AVIndexEntry* avformat_index_get_entry_from_timestamp(AVStream* st, [NativeTypeName("int64_t")] long wanted_timestamp, int flags);
+    public static unsafe extern AVIndexEntry* avformat_index_get_entry_from_timestamp(AVStream* st, [NativeTypeName("int64_t")] long wanted_timestamp, int flags);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_add_index_entry(AVStream* st, [NativeTypeName("int64_t")] long pos, [NativeTypeName("int64_t")] long timestamp, int size, int distance, int flags);
+    public static unsafe extern int av_add_index_entry(AVStream* st, [NativeTypeName("int64_t")] long pos, [NativeTypeName("int64_t")] long timestamp, int size, int distance, int flags);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void av_url_split([NativeTypeName("char *")] sbyte* proto, int proto_size, [NativeTypeName("char *")] sbyte* authorization, int authorization_size, [NativeTypeName("char *")] sbyte* hostname, int hostname_size, int* port_ptr, [NativeTypeName("char *")] sbyte* path, int path_size, [NativeTypeName("const char *")] sbyte* url);
+    public static unsafe extern void av_url_split([NativeTypeName("char *")] sbyte* proto, int proto_size, [NativeTypeName("char *")] sbyte* authorization, int authorization_size, [NativeTypeName("char *")] sbyte* hostname, int hostname_size, int* port_ptr, [NativeTypeName("char *")] sbyte* path, int path_size, [NativeTypeName("const char *")] sbyte* url);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void av_dump_format(AVFormatContext* ic, int index, [NativeTypeName("const char *")] sbyte* url, int is_output);
+    public static unsafe extern void av_dump_format(AVFormatContext* ic, int index, [NativeTypeName("const char *")] sbyte* url, int is_output);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_get_frame_filename2([NativeTypeName("char *")] sbyte* buf, int buf_size, [NativeTypeName("const char *")] sbyte* path, int number, int flags);
+    public static unsafe extern int av_get_frame_filename2([NativeTypeName("char *")] sbyte* buf, int buf_size, [NativeTypeName("const char *")] sbyte* path, int number, int flags);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_get_frame_filename([NativeTypeName("char *")] sbyte* buf, int buf_size, [NativeTypeName("const char *")] sbyte* path, int number);
+    public static unsafe extern int av_get_frame_filename([NativeTypeName("char *")] sbyte* buf, int buf_size, [NativeTypeName("const char *")] sbyte* path, int number);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_filename_number_test([NativeTypeName("const char *")] sbyte* filename);
+    public static unsafe extern int av_filename_number_test([NativeTypeName("const char *")] sbyte* filename);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_sdp_create([NativeTypeName("AVFormatContext *[]")] AVFormatContext** ac, int n_files, [NativeTypeName("char *")] sbyte* buf, int size);
+    public static unsafe extern int av_sdp_create([NativeTypeName("AVFormatContext *[]")] AVFormatContext** ac, int n_files, [NativeTypeName("char *")] sbyte* buf, int size);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_match_ext([NativeTypeName("const char *")] sbyte* filename, [NativeTypeName("const char *")] sbyte* extensions);
+    public static unsafe extern int av_match_ext([NativeTypeName("const char *")] sbyte* filename, [NativeTypeName("const char *")] sbyte* extensions);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avformat_query_codec([NativeTypeName("const AVOutputFormat *")] AVOutputFormat* ofmt, [NativeTypeName("enum AVCodecID")] AVCodecID codec_id, int std_compliance);
+    public static unsafe extern int avformat_query_codec([NativeTypeName("const AVOutputFormat *")] AVOutputFormat* ofmt, [NativeTypeName("enum AVCodecID")] AVCodecID codec_id, int std_compliance);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int av_mime_codec_str([NativeTypeName("const AVCodecParameters *")] AVCodecParameters* par, AVRational frame_rate, [NativeTypeName("struct AVBPrint *")] AVBPrint* @out);
+    public static unsafe extern int av_mime_codec_str([NativeTypeName("const AVCodecParameters *")] AVCodecParameters* par, AVRational frame_rate, [NativeTypeName("struct AVBPrint *")] AVBPrint* @out);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const struct AVCodecTag *")]
-    public static extern AVCodecTag* avformat_get_riff_video_tags();
+    public static safe extern AVCodecTag* avformat_get_riff_video_tags();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const struct AVCodecTag *")]
-    public static extern AVCodecTag* avformat_get_riff_audio_tags();
+    public static safe extern AVCodecTag* avformat_get_riff_audio_tags();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const struct AVCodecTag *")]
-    public static extern AVCodecTag* avformat_get_mov_video_tags();
+    public static safe extern AVCodecTag* avformat_get_mov_video_tags();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const struct AVCodecTag *")]
-    public static extern AVCodecTag* avformat_get_mov_audio_tags();
+    public static safe extern AVCodecTag* avformat_get_mov_audio_tags();
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern AVRational av_guess_sample_aspect_ratio(AVFormatContext* format, AVStream* stream, [NativeTypeName("struct AVFrame *")] AVFrame* frame);
+    public static unsafe extern AVRational av_guess_sample_aspect_ratio(AVFormatContext* format, AVStream* stream, [NativeTypeName("struct AVFrame *")] AVFrame* frame);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern AVRational av_guess_frame_rate(AVFormatContext* ctx, AVStream* stream, [NativeTypeName("struct AVFrame *")] AVFrame* frame);
+    public static unsafe extern AVRational av_guess_frame_rate(AVFormatContext* ctx, AVStream* stream, [NativeTypeName("struct AVFrame *")] AVFrame* frame);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avformat_match_stream_specifier(AVFormatContext* s, AVStream* st, [NativeTypeName("const char *")] sbyte* spec);
+    public static unsafe extern int avformat_match_stream_specifier(AVFormatContext* s, AVStream* st, [NativeTypeName("const char *")] sbyte* spec);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avformat", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avformat_queue_attached_pictures(AVFormatContext* s);
+    public static unsafe extern int avformat_queue_attached_pictures(AVFormatContext* s);
 
     [NativeTypeName("#define LIBAVFORMAT_VERSION_MAJOR 63")]
     public const int LIBAVFORMAT_VERSION_MAJOR = 63;

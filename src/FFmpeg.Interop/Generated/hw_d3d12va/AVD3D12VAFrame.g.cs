@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVD3D12VAFrame
+public partial struct AVD3D12VAFrame
 {
     [NativeTypeName("ID3D12Resource *")]
     public void* texture;

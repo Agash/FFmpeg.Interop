@@ -10,7 +10,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="VkImageDrmFormatModifierExplicitCreateInfoEXT" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class VkImageDrmFormatModifierExplicitCreateInfoEXTTests
+public sealed partial class VkImageDrmFormatModifierExplicitCreateInfoEXTTests
 {
     /// <summary>Validates that the <see cref="VkImageDrmFormatModifierExplicitCreateInfoEXT" /> struct is blittable.</summary>
     [TestMethod]

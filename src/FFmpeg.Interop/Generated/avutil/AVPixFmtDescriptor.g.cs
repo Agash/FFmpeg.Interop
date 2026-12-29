@@ -7,7 +7,7 @@ using System.Runtime.CompilerServices;
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVPixFmtDescriptor
+public partial struct AVPixFmtDescriptor
 {
     [NativeTypeName("const char *")]
     public sbyte* name;

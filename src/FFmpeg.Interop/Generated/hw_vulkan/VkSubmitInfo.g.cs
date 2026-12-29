@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct VkSubmitInfo
+public partial struct VkSubmitInfo
 {
     public VkStructureType sType;
 

@@ -10,7 +10,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="SwsContext" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class SwsContextTests
+public sealed partial class SwsContextTests
 {
     /// <summary>Validates that the <see cref="SwsContext" /> struct is blittable.</summary>
     [TestMethod]

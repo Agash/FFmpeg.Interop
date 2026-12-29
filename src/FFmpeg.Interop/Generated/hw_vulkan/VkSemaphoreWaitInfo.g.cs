@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct VkSemaphoreWaitInfo
+public partial struct VkSemaphoreWaitInfo
 {
     public VkStructureType sType;
 

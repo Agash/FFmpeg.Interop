@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVBufferRef
+public partial struct AVBufferRef
 {
     public AVBuffer* buffer;
 

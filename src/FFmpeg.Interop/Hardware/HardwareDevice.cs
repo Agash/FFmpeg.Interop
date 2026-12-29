@@ -15,7 +15,7 @@ namespace FFmpeg.Interop;
 /// The device is reference counted; codecs and pools created from it keep it alive after this instance
 /// is disposed.
 /// </remarks>
-public sealed unsafe class HardwareDevice : IDisposable
+public sealed class HardwareDevice : IDisposable
 {
     private readonly SafeBufferHandle _reference;
 
@@ -32,10 +32,13 @@ public sealed unsafe class HardwareDevice : IDisposable
     }
 
     /// <summary>The native device context.</summary>
-    public AVHWDeviceContext* Context => (AVHWDeviceContext*)NativePointer->data;
+    public AVHWDeviceContext* Context => unsafe((AVHWDeviceContext*)NativePointer->data);
+
+    // SAFETY: the buffer this object holds a reference to is the context.
+    internal ref AVHWDeviceContext Native => ref unsafe(*Context);
 
     /// <summary>The device type.</summary>
-    public HardwareDeviceType Type => Context->type;
+    public HardwareDeviceType Type => Native.type;
 
     /// <summary>Opens a device.</summary>
     /// <param name="type">The device type.</param>
@@ -172,7 +175,7 @@ public sealed unsafe class HardwareDevice : IDisposable
     /// </summary>
     /// <returns>The new reference.</returns>
     public HardwareDevice Share() =>
-        new(SafeBufferHandle.Own(av_buffer_ref(NativePointer), "av_buffer_ref"));
+        unsafe(new(SafeBufferHandle.Own(av_buffer_ref(NativePointer), "av_buffer_ref")));
 
     /// <summary>
     /// Opens a device of another type on the same hardware, sharing it: a VA-API device derived from a
@@ -185,8 +188,10 @@ public sealed unsafe class HardwareDevice : IDisposable
     {
         ThrowIfUnloadable(type);
         AVBufferRef* derived = null;
-        FFmpegError.ThrowIfError(av_hwdevice_ctx_create_derived(&derived, type, NativePointer, 0));
-        return new(SafeBufferHandle.Own(derived, "av_hwdevice_ctx_create_derived"));
+        FFmpegError.ThrowIfError(
+            unsafe(av_hwdevice_ctx_create_derived(&derived, type, NativePointer, 0))
+        );
+        return unsafe(new(SafeBufferHandle.Own(derived, "av_hwdevice_ctx_create_derived")));
     }
 
     /// <summary>
@@ -202,29 +207,32 @@ public sealed unsafe class HardwareDevice : IDisposable
     /// <returns>The constraints.</returns>
     public HardwareFrameConstraints GetFrameConstraints()
     {
-        AVHWFramesConstraints* constraints = av_hwdevice_get_hwframe_constraints(
-            NativePointer,
-            null
-        );
-        if (constraints is null)
+        unsafe
         {
-            FFmpegError.ThrowOutOfMemory("av_hwdevice_get_hwframe_constraints");
-        }
-
-        try
-        {
-            return new(
-                Formats(constraints->valid_hw_formats),
-                Formats(constraints->valid_sw_formats),
-                constraints->min_width,
-                constraints->min_height,
-                constraints->max_width,
-                constraints->max_height
+            AVHWFramesConstraints* constraints = av_hwdevice_get_hwframe_constraints(
+                NativePointer,
+                null
             );
-        }
-        finally
-        {
-            av_hwframe_constraints_free(&constraints);
+            if (constraints is null)
+            {
+                FFmpegError.ThrowOutOfMemory("av_hwdevice_get_hwframe_constraints");
+            }
+
+            try
+            {
+                return new(
+                    Formats(constraints->valid_hw_formats),
+                    Formats(constraints->valid_sw_formats),
+                    constraints->min_width,
+                    constraints->min_height,
+                    constraints->max_width,
+                    constraints->max_height
+                );
+            }
+            finally
+            {
+                av_hwframe_constraints_free(&constraints);
+            }
         }
     }
 
@@ -236,10 +244,15 @@ public sealed unsafe class HardwareDevice : IDisposable
     // A device over native objects the application already has: the caller fills the type's hwctx,
     // then calls Initialize. Each hardware API's From* factory is built on the pair.
     internal static HardwareDevice Allocate(HardwareDeviceType type) =>
-        new(SafeBufferHandle.Own(av_hwdevice_ctx_alloc(type), "av_hwdevice_ctx_alloc"));
+        unsafe(new(SafeBufferHandle.Own(av_hwdevice_ctx_alloc(type), "av_hwdevice_ctx_alloc")));
 
-    internal void Initialize() =>
-        FFmpegError.ThrowIfError(av_hwdevice_ctx_init(NativePointer), "av_hwdevice_ctx_init");
+    internal void Initialize()
+    {
+        unsafe
+        {
+            FFmpegError.ThrowIfError(av_hwdevice_ctx_init(NativePointer), "av_hwdevice_ctx_init");
+        }
+    }
 
     // FFmpeg builds for Linux commonly reach libva through a stub compiled into libavutil, which
     // dlopen()s libva on first use and aborts the process when it cannot: a machine without the VA-API
@@ -285,21 +298,26 @@ public sealed unsafe class HardwareDevice : IDisposable
 
         AVBufferRef* reference = null;
         AVDictionary* dictionary = NativeOptions.Create(options);
-        try
+        unsafe
         {
-            using Utf8String name = new(device);
-            error = av_hwdevice_ctx_create(&reference, type, name, dictionary, 0);
-            if (error < 0)
+            try
             {
-                return false;
-            }
+                using Utf8String name = new(device);
+                error = av_hwdevice_ctx_create(&reference, type, name, dictionary, 0);
+                if (error < 0)
+                {
+                    return false;
+                }
 
-            created = new HardwareDevice(SafeBufferHandle.Own(reference, "av_hwdevice_ctx_create"));
-            return true;
-        }
-        finally
-        {
-            av_dict_free(&dictionary);
+                created = new HardwareDevice(
+                    SafeBufferHandle.Own(reference, "av_hwdevice_ctx_create")
+                );
+                return true;
+            }
+            finally
+            {
+                av_dict_free(&dictionary);
+            }
         }
     }
 
@@ -341,7 +359,7 @@ public sealed unsafe class HardwareDevice : IDisposable
     private static NotSupportedException NotOn(HardwareDeviceType type, GpuAdapter adapter) =>
         new($"A {type} device cannot be opened on {adapter} on this platform.");
 
-    private static ImmutableArray<PixelFormat> Formats(AVPixelFormat* list)
+    private static unsafe ImmutableArray<PixelFormat> Formats(AVPixelFormat* list)
     {
         if (list is null)
         {
@@ -349,12 +367,15 @@ public sealed unsafe class HardwareDevice : IDisposable
         }
 
         int count = 0;
-        while (list[count] != AVPixelFormat.AV_PIX_FMT_NONE)
+        unsafe
         {
-            count++;
-        }
+            while (list[count] != AVPixelFormat.AV_PIX_FMT_NONE)
+            {
+                count++;
+            }
 
-        return [.. new ReadOnlySpan<PixelFormat>(list, count)];
+            return [.. new ReadOnlySpan<PixelFormat>(list, count)];
+        }
     }
 }
 

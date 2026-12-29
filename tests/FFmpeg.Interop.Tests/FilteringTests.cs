@@ -137,39 +137,46 @@ public sealed class FilteringTests
     public unsafe void BitstreamFilter_PassesPacketsThroughInOrder()
     {
         AVCodecParameters* parameters = LibAVCodec.avcodec_parameters_alloc();
-        try
+        unsafe
         {
-            parameters->codec_type = AVMediaType.AVMEDIA_TYPE_VIDEO;
-            parameters->codec_id = AVCodecID.AV_CODEC_ID_MPEG4;
-            using BitstreamFilter filter = BitstreamFilter.Create("null", parameters, new(1, 30));
-            using Packet packet = new();
-            using Packet filtered = new();
-
-            for (int i = 0; i < 3; i++)
+            try
             {
-                packet.CopyFrom([(byte)i, 1, 2, 3]);
-                packet.PresentationTimestamp = i;
-                Assert.IsTrue(filter.TrySend(packet));
-                Assert.AreEqual(CodecStatus.Available, filter.Receive(filtered));
-                Assert.AreEqual(i, filtered.PresentationTimestamp);
-                Assert.AreEqual((byte)i, filtered.Data[0]);
-                Assert.AreEqual(new Rational(1, 30), filtered.TimeBase);
-            }
+                parameters->codec_type = AVMediaType.AVMEDIA_TYPE_VIDEO;
+                parameters->codec_id = AVCodecID.AV_CODEC_ID_MPEG4;
+                using BitstreamFilter filter = BitstreamFilter.Create(
+                    "null",
+                    parameters,
+                    new(1, 30)
+                );
+                using Packet packet = new();
+                using Packet filtered = new();
 
-            filter.SendEndOfStream();
-            Assert.AreEqual(CodecStatus.EndOfStream, filter.Receive(filtered));
-            Assert.AreEqual(new Rational(1, 30), filter.OutputTimeBase);
-        }
-        finally
-        {
-            LibAVCodec.avcodec_parameters_free(&parameters);
+                for (int i = 0; i < 3; i++)
+                {
+                    packet.CopyFrom([(byte)i, 1, 2, 3]);
+                    packet.PresentationTimestamp = i;
+                    Assert.IsTrue(filter.TrySend(packet));
+                    Assert.AreEqual(CodecStatus.Available, filter.Receive(filtered));
+                    Assert.AreEqual(i, filtered.PresentationTimestamp);
+                    Assert.AreEqual((byte)i, filtered.Data[0]);
+                    Assert.AreEqual(new Rational(1, 30), filtered.TimeBase);
+                }
+
+                filter.SendEndOfStream();
+                Assert.AreEqual(CodecStatus.EndOfStream, filter.Receive(filtered));
+                Assert.AreEqual(new Rational(1, 30), filter.OutputTimeBase);
+            }
+            finally
+            {
+                LibAVCodec.avcodec_parameters_free(&parameters);
+            }
         }
     }
 
     [TestMethod]
     public unsafe void BitstreamFilter_UnknownName_Throws() =>
         _ = Assert.ThrowsExactly<FFmpegException>(() =>
-            BitstreamFilter.Create("no_such_bsf", null, new Rational(1, 30))
+            unsafe(BitstreamFilter.Create("no_such_bsf", null, new Rational(1, 30)))
         );
 
     private static Frame Filled(byte value)

@@ -7,7 +7,7 @@ using System.Runtime.CompilerServices;
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVVulkanFramesContext
+public partial struct AVVulkanFramesContext
 {
     public VkImageTiling tiling;
 
@@ -34,7 +34,7 @@ public unsafe partial struct AVVulkanFramesContext
     [NativeTypeName("void (*)(struct AVHWFramesContext *, AVVkFrame *)")]
     public delegate* unmanaged[Cdecl]<AVHWFramesContext*, AVVkFrame*, void> unlock_frame;
 
-    public unsafe partial struct _alloc_pnext_e__FixedBuffer
+    public partial struct _alloc_pnext_e__FixedBuffer
     {
         public void* e0;
         public void* e1;
@@ -50,9 +50,12 @@ public unsafe partial struct AVVulkanFramesContext
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
             {
+                ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)index, 8u);
+
+                // SAFETY: the index is one of the fields above, which follow each other.
                 fixed (void** pThis = &e0)
                 {
-                    return ref pThis[index];
+                    return ref unsafe(pThis[index]);
                 }
             }
         }

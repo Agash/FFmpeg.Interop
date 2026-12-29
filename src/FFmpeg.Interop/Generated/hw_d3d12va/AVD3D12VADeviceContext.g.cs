@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVD3D12VADeviceContext
+public partial struct AVD3D12VADeviceContext
 {
     [NativeTypeName("ID3D12Device *")]
     public void* device;

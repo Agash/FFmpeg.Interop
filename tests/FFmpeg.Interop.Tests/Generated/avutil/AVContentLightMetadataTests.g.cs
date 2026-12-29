@@ -9,7 +9,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="AVContentLightMetadata" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class AVContentLightMetadataTests
+public sealed partial class AVContentLightMetadataTests
 {
     /// <summary>Validates that the <see cref="AVContentLightMetadata" /> struct is blittable.</summary>
     [TestMethod]

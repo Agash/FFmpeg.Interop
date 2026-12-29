@@ -7,7 +7,7 @@ namespace FFmpeg.Interop;
 /// <c>hwcontext_videotoolbox.h</c>), whose surfaces are <c>CVPixelBufferRef</c>s.
 /// </summary>
 [SupportedOSPlatform("macos")]
-public static unsafe class VideoToolboxExtensions
+public static class VideoToolboxExtensions
 {
     extension(HardwareFramePool pool)
     {
@@ -18,7 +18,7 @@ public static unsafe class VideoToolboxExtensions
         /// </summary>
         /// <param name="pixelBuffer">The <c>CVPixelBufferRef</c>, in the pool's format and size.</param>
         /// <param name="destination">The frame to receive it; its previous content is released.</param>
-        public void WrapCVPixelBuffer(nint pixelBuffer, Frame destination)
+        public unsafe void WrapCVPixelBuffer(nint pixelBuffer, Frame destination)
         {
             if (pixelBuffer == 0)
             {
@@ -34,12 +34,15 @@ public static unsafe class VideoToolboxExtensions
             }
 
             // FFmpeg's VideoToolbox frames carry the pixel buffer in data[3].
-            pool.Adopt(
-                destination,
-                CoreFoundation.RetainAsBuffer(pixelBuffer),
-                3,
-                (void*)pixelBuffer
-            );
+            unsafe
+            {
+                pool.Adopt(
+                    destination,
+                    CoreFoundation.RetainAsBuffer(pixelBuffer),
+                    3,
+                    (void*)pixelBuffer
+                );
+            }
         }
 
         /// <summary>
@@ -54,7 +57,7 @@ public static unsafe class VideoToolboxExtensions
         /// <see cref="PixelFormat.Nv12"/>).
         /// </param>
         /// <param name="destination">The frame to receive it; its previous content is released.</param>
-        public void WrapIOSurface(nint surface, Frame destination)
+        public unsafe void WrapIOSurface(nint surface, Frame destination)
         {
             if (surface == 0)
             {
@@ -70,24 +73,27 @@ public static unsafe class VideoToolboxExtensions
             }
 
             uint expected = CoreVideo.PixelFormatOf(pool.SoftwareFormat);
-            (int width, int height, uint format) = CoreVideo.Describe(surface);
-            if (width != pool.Width || height != pool.Height || format != expected)
+            unsafe
             {
-                throw new ArgumentException(
-                    $"The surface is {width}x{height} '{CoreVideo.FourCC(format)}'; the pool needs {pool.Width}x{pool.Height} '{CoreVideo.FourCC(expected)}' ({pool.SoftwareFormat}).",
-                    nameof(surface)
-                );
-            }
+                (int width, int height, uint format) = CoreVideo.Describe(surface);
+                if (width != pool.Width || height != pool.Height || format != expected)
+                {
+                    throw new ArgumentException(
+                        $"The surface is {width}x{height} '{CoreVideo.FourCC(format)}'; the pool needs {pool.Width}x{pool.Height} '{CoreVideo.FourCC(expected)}' ({pool.SoftwareFormat}).",
+                        nameof(surface)
+                    );
+                }
 
-            nint pixelBuffer = CoreVideo.CreatePixelBuffer(surface);
-            try
-            {
-                pool.WrapCVPixelBuffer(pixelBuffer, destination);
-            }
-            finally
-            {
-                // The frame took its own reference.
-                CoreFoundation.ReleaseReference(pixelBuffer);
+                nint pixelBuffer = CoreVideo.CreatePixelBuffer(surface);
+                try
+                {
+                    pool.WrapCVPixelBuffer(pixelBuffer, destination);
+                }
+                finally
+                {
+                    // The frame took its own reference.
+                    CoreFoundation.ReleaseReference(pixelBuffer);
+                }
             }
         }
     }
@@ -100,9 +106,7 @@ public static unsafe class VideoToolboxExtensions
         public bool TryGetCVPixelBuffer(out nint pixelBuffer)
         {
             pixelBuffer =
-                frame.PixelFormat == PixelFormat.VideoToolbox
-                    ? (nint)frame.NativePointer->data[3]
-                    : 0;
+                frame.PixelFormat == PixelFormat.VideoToolbox ? (nint)frame.Native.data[3] : 0;
             return pixelBuffer != 0;
         }
 
@@ -114,9 +118,10 @@ public static unsafe class VideoToolboxExtensions
         /// <returns>Whether the frame is a VideoToolbox frame backed by an IOSurface.</returns>
         public bool TryGetIOSurface(out nint surface)
         {
-            surface = frame.TryGetCVPixelBuffer(out nint pixelBuffer)
+            surface =
+                unsafe(frame.TryGetCVPixelBuffer(out nint pixelBuffer)
                 ? CoreVideo.SurfaceOf(pixelBuffer)
-                : 0;
+                : 0);
             return surface != 0;
         }
     }

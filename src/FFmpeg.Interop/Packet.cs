@@ -10,7 +10,7 @@ namespace FFmpeg.Interop;
 /// data is reference counted by FFmpeg. <see cref="Data"/> is valid until the packet is next filled,
 /// reset or disposed; <see cref="LeaseData"/> keeps it alive independently. Not thread-safe.
 /// </remarks>
-public sealed unsafe class Packet : IDisposable
+public sealed class Packet : IDisposable
 {
     /// <summary>
     /// The number of zero bytes that must follow packet data a decoder reads
@@ -33,62 +33,63 @@ public sealed unsafe class Packet : IDisposable
         }
     }
 
+    // SAFETY: the pointer is checked above, and this object owns what it points at.
+    internal ref AVPacket Native => ref unsafe(*NativePointer);
+
     /// <summary>The compressed data.</summary>
     public ReadOnlySpan<byte> Data
     {
         get
         {
             AVPacket* packet = NativePointer;
-            return new(packet->data, packet->size);
+            return unsafe(new(packet->data, packet->size));
         }
     }
 
     /// <summary>The size of the data in bytes.</summary>
-    public int Size => NativePointer->size;
+    public int Size => Native.size;
 
     /// <summary>The presentation timestamp in <see cref="TimeBase"/> units, or null when unset.</summary>
     public long? PresentationTimestamp
     {
-        get => NativePointer->pts == AV_NOPTS_VALUE ? null : NativePointer->pts;
-        set => NativePointer->pts = value ?? AV_NOPTS_VALUE;
+        get => Native.pts == AV_NOPTS_VALUE ? null : Native.pts;
+        set => Native.pts = value ?? AV_NOPTS_VALUE;
     }
 
     /// <summary>The decode timestamp in <see cref="TimeBase"/> units, or null when unset.</summary>
     public long? DecodeTimestamp
     {
-        get => NativePointer->dts == AV_NOPTS_VALUE ? null : NativePointer->dts;
-        set => NativePointer->dts = value ?? AV_NOPTS_VALUE;
+        get => Native.dts == AV_NOPTS_VALUE ? null : Native.dts;
+        set => Native.dts = value ?? AV_NOPTS_VALUE;
     }
 
     /// <summary>The duration in <see cref="TimeBase"/> units, or 0 when unknown.</summary>
     public long Duration
     {
-        get => NativePointer->duration;
-        set => NativePointer->duration = value;
+        get => Native.duration;
+        set => Native.duration = value;
     }
 
     /// <summary>The time base of the timestamps and duration.</summary>
     public Rational TimeBase
     {
-        get => NativePointer->time_base;
-        set => NativePointer->time_base = value;
+        get => Native.time_base;
+        set => Native.time_base = value;
     }
 
     /// <summary>The index of the stream the packet belongs to in a container.</summary>
     public int StreamIndex
     {
-        get => NativePointer->stream_index;
-        set => NativePointer->stream_index = value;
+        get => Native.stream_index;
+        set => Native.stream_index = value;
     }
 
     /// <summary>Whether the packet starts a key frame.</summary>
     public bool IsKeyFrame
     {
-        get => (NativePointer->flags & AV_PKT_FLAG_KEY) != 0;
+        get => (Native.flags & AV_PKT_FLAG_KEY) != 0;
         set =>
-            NativePointer->flags = value
-                ? NativePointer->flags | AV_PKT_FLAG_KEY
-                : NativePointer->flags & ~AV_PKT_FLAG_KEY;
+            Native.flags = value ? Native.flags | AV_PKT_FLAG_KEY : Native.flags & ~AV_PKT_FLAG_KEY;
     }
 
     /// <summary>Replaces the data with a copy of <paramref name="data"/>, zero-padded for decoders.</summary>
@@ -96,9 +97,12 @@ public sealed unsafe class Packet : IDisposable
     public void CopyFrom(ReadOnlySpan<byte> data)
     {
         AVPacket* packet = NativePointer;
-        av_packet_unref(packet);
-        FFmpegError.ThrowIfError(av_new_packet(packet, data.Length));
-        data.CopyTo(new Span<byte>(packet->data, packet->size));
+        unsafe
+        {
+            av_packet_unref(packet);
+            FFmpegError.ThrowIfError(av_new_packet(packet, data.Length));
+            data.CopyTo(new Span<byte>(packet->data, packet->size));
+        }
     }
 
     /// <summary>
@@ -128,10 +132,13 @@ public sealed unsafe class Packet : IDisposable
         }
 
         AVPacket* packet = NativePointer;
-        av_packet_unref(packet);
-        packet->buf = ManagedBuffer.Create(buffer, readOnly: true);
-        packet->data = packet->buf->data;
-        packet->size = length;
+        unsafe
+        {
+            av_packet_unref(packet);
+            packet->buf = ManagedBuffer.Create(buffer, readOnly: true);
+            packet->data = packet->buf->data;
+            packet->size = length;
+        }
     }
 
     /// <summary>
@@ -141,9 +148,15 @@ public sealed unsafe class Packet : IDisposable
     public NativeMemoryLease LeaseData()
     {
         AVPacket* packet = NativePointer;
-        FFmpegError.ThrowIfError(av_packet_make_refcounted(packet));
-        SafeBufferHandle buffer = SafeBufferHandle.Own(av_buffer_ref(packet->buf), "av_buffer_ref");
-        return new NativeMemoryLease(buffer, packet->data, packet->size);
+        unsafe
+        {
+            FFmpegError.ThrowIfError(av_packet_make_refcounted(packet));
+            SafeBufferHandle buffer = SafeBufferHandle.Own(
+                av_buffer_ref(packet->buf),
+                "av_buffer_ref"
+            );
+            return new NativeMemoryLease(buffer, packet->data, packet->size);
+        }
     }
 
     /// <summary>Converts the timestamps and duration to another time base.</summary>
@@ -151,12 +164,21 @@ public sealed unsafe class Packet : IDisposable
     public void RescaleTimestamps(Rational destination)
     {
         AVPacket* packet = NativePointer;
-        av_packet_rescale_ts(packet, packet->time_base, destination);
-        packet->time_base = destination;
+        unsafe
+        {
+            av_packet_rescale_ts(packet, packet->time_base, destination);
+            packet->time_base = destination;
+        }
     }
 
     /// <summary>Releases the data and clears the properties, keeping the instance for reuse.</summary>
-    public void Reset() => av_packet_unref(NativePointer);
+    public void Reset()
+    {
+        unsafe
+        {
+            av_packet_unref(NativePointer);
+        }
+    }
 
     /// <summary>A new packet referencing the same data, without copying it, to keep past the next decode or encode.</summary>
     /// <returns>The new packet.</returns>
@@ -186,8 +208,11 @@ public sealed unsafe class Packet : IDisposable
         }
 
         AVPacket* packet = NativePointer;
-        av_packet_unref(packet);
-        FFmpegError.ThrowIfError(av_packet_ref(packet, source.NativePointer));
+        unsafe
+        {
+            av_packet_unref(packet);
+            FFmpegError.ThrowIfError(av_packet_ref(packet, source.NativePointer));
+        }
     }
 
     /// <summary>Moves <paramref name="source"/>'s data and properties into this packet, leaving it empty.</summary>
@@ -201,8 +226,11 @@ public sealed unsafe class Packet : IDisposable
         }
 
         AVPacket* packet = NativePointer;
-        av_packet_unref(packet);
-        av_packet_move_ref(packet, source.NativePointer);
+        unsafe
+        {
+            av_packet_unref(packet);
+            av_packet_move_ref(packet, source.NativePointer);
+        }
     }
 
     /// <inheritdoc/>

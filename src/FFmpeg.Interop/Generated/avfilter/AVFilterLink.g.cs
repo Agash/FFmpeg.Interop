@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVFilterLink
+public partial struct AVFilterLink
 {
     public AVFilterContext* src;
 

@@ -9,12 +9,12 @@ namespace FFmpeg.Interop.Native;
 // constructor makes the runtime run it before the first call to any member of the class, which is
 // what guarantees the resolver is in place before the first P/Invoke binds.
 
-public static unsafe partial class LibAVCodec
+public static partial class LibAVCodec
 {
     static LibAVCodec() => global::FFmpeg.Interop.FFmpegLibraries.EnsureResolverInstalled();
 }
 
-public static unsafe partial class LibAVFormat
+public static partial class LibAVFormat
 {
     // stdio's SEEK_CUR, which avio_seek takes as its whence argument.
     private const int SeekCurrent = 1;
@@ -24,20 +24,20 @@ public static unsafe partial class LibAVFormat
     /// <summary><c>avio_tell</c>: the current position in the stream.</summary>
     /// <param name="s">The I/O context.</param>
     /// <returns>The position, or a negative FFmpeg error code.</returns>
-    public static long avio_tell(AVIOContext* s) => avio_seek(s, 0, SeekCurrent);
+    public static unsafe long avio_tell(AVIOContext* s) => unsafe(avio_seek(s, 0, SeekCurrent));
 }
 
-public static unsafe partial class LibAVDevice
+public static partial class LibAVDevice
 {
     static LibAVDevice() => global::FFmpeg.Interop.FFmpegLibraries.EnsureResolverInstalled();
 }
 
-public static unsafe partial class LibSwScale
+public static partial class LibSwScale
 {
     static LibSwScale() => global::FFmpeg.Interop.FFmpegLibraries.EnsureResolverInstalled();
 }
 
-public static unsafe partial class LibSwResample
+public static partial class LibSwResample
 {
     static LibSwResample() => global::FFmpeg.Interop.FFmpegLibraries.EnsureResolverInstalled();
 }

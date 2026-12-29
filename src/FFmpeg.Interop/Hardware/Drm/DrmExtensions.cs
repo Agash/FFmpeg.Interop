@@ -10,7 +10,7 @@ namespace FFmpeg.Interop;
 /// between Linux capture (PipeWire, V4L2), media engines and GPU APIs.
 /// </summary>
 [SupportedOSPlatform("linux")]
-public static unsafe class DrmExtensions
+public static class DrmExtensions
 {
     extension(HardwareDevice device)
     {
@@ -20,7 +20,7 @@ public static unsafe class DrmExtensions
         public bool TryGetDrmFileDescriptor(out int fileDescriptor)
         {
             bool isDrm = device.Type == HardwareDeviceType.Drm;
-            fileDescriptor = isDrm ? ((AVDRMDeviceContext*)device.Context->hwctx)->fd : -1;
+            fileDescriptor = unsafe(isDrm ? ((AVDRMDeviceContext*)device.Context->hwctx)->fd : -1);
             return isDrm;
         }
     }
@@ -48,18 +48,22 @@ public static unsafe class DrmExtensions
             // FFmpeg's own DRM frames carry the descriptor in buf[0], and av_hwframe_map looks for it there.
             Frame result = new();
             AVFrame* frame = result.NativePointer;
-            frame->buf.e0 = av_buffer_allocz((nuint)sizeof(AVDRMFrameDescriptor));
-            if (frame->buf.e0 is null)
+            unsafe
             {
-                result.Dispose();
-                FFmpegError.ThrowOutOfMemory("av_buffer_allocz");
+                frame->buf.e0 = av_buffer_allocz((nuint)sizeof(AVDRMFrameDescriptor));
+                if (frame->buf.e0 is null)
+                {
+                    result.Dispose();
+                    FFmpegError.ThrowOutOfMemory("av_buffer_allocz");
+                }
+
+                *(AVDRMFrameDescriptor*)frame->buf.e0->data = descriptor;
+                frame->data[0] = frame->buf.e0->data;
+                frame->format = (int)AVPixelFormat.AV_PIX_FMT_DRM_PRIME;
+                frame->width = width;
+                frame->height = height;
             }
 
-            *(AVDRMFrameDescriptor*)frame->buf.e0->data = descriptor;
-            frame->data[0] = frame->buf.e0->data;
-            frame->format = (int)AVPixelFormat.AV_PIX_FMT_DRM_PRIME;
-            frame->width = width;
-            frame->height = height;
             return result;
         }
     }
@@ -72,13 +76,17 @@ public static unsafe class DrmExtensions
         public bool TryGetDrmFrame(out DrmFrameDescriptor descriptor)
         {
             AVFrame* native = frame.NativePointer;
-            if (frame.PixelFormat != PixelFormat.DrmPrime || native->data[0] is null)
+            unsafe
             {
-                descriptor = default;
-                return false;
+                if (frame.PixelFormat != PixelFormat.DrmPrime || native->data[0] is null)
+                {
+                    descriptor = default;
+                    return false;
+                }
+
+                descriptor = new((AVDRMFrameDescriptor*)native->data[0]);
             }
 
-            descriptor = new((AVDRMFrameDescriptor*)native->data[0]);
             return true;
         }
     }

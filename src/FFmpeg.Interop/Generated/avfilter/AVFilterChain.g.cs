@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVFilterChain
+public partial struct AVFilterChain
 {
     public AVFilterParams** filters;
 

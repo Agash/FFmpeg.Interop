@@ -139,8 +139,12 @@ public sealed class GpuAdapterTests
     [System.Runtime.Versioning.SupportedOSPlatform("windows10.0.10240")]
     private static void WrapNullDeviceThrows()
     {
-        _ = Assert.ThrowsExactly<ArgumentNullException>(() => HardwareDevice.FromD3D11Device(0));
-        _ = Assert.ThrowsExactly<ArgumentNullException>(() => HardwareDevice.FromD3D12Device(0));
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+            unsafe(HardwareDevice.FromD3D11Device(0))
+        );
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+            unsafe(HardwareDevice.FromD3D12Device(0))
+        );
     }
 
     // FFmpeg prefers libdav1d for AV1, which has no hardware path; the hardware-aware lookup must find

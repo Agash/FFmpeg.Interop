@@ -7,7 +7,7 @@ using System.Runtime.CompilerServices;
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVSubtitleRect
+public partial struct AVSubtitleRect
 {
     public int x;
 
@@ -36,7 +36,7 @@ public unsafe partial struct AVSubtitleRect
     [NativeTypeName("char *")]
     public sbyte* ass;
 
-    public unsafe partial struct _data_e__FixedBuffer
+    public partial struct _data_e__FixedBuffer
     {
         public byte* e0;
         public byte* e1;
@@ -48,9 +48,12 @@ public unsafe partial struct AVSubtitleRect
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
             {
+                ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)index, 4u);
+
+                // SAFETY: the index is one of the fields above, which follow each other.
                 fixed (byte** pThis = &e0)
                 {
-                    return ref pThis[index];
+                    return ref unsafe(pThis[index]);
                 }
             }
         }

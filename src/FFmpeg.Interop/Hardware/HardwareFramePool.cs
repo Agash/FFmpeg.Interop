@@ -7,7 +7,7 @@ namespace FFmpeg.Interop;
 /// A pool of hardware surfaces of one format and size on one device (<see cref="AVHWFramesContext"/>).
 /// Hardware encoders take their input frames from one, and uploads go into one.
 /// </summary>
-public sealed unsafe class HardwareFramePool : IDisposable
+public sealed class HardwareFramePool : IDisposable
 {
     private readonly SafeBufferHandle _reference;
     private readonly Lock _gate = new();
@@ -26,19 +26,22 @@ public sealed unsafe class HardwareFramePool : IDisposable
     }
 
     /// <summary>The native frames context.</summary>
-    public AVHWFramesContext* Context => (AVHWFramesContext*)NativePointer->data;
+    public AVHWFramesContext* Context => unsafe((AVHWFramesContext*)NativePointer->data);
+
+    // SAFETY: the buffer this object holds a reference to is the context.
+    internal ref AVHWFramesContext Native => ref unsafe(*Context);
 
     /// <summary>The hardware pixel format of the surfaces.</summary>
-    public PixelFormat Format => Context->format;
+    public PixelFormat Format => Native.format;
 
     /// <summary>The layout of the data inside the surfaces, for example NV12.</summary>
-    public PixelFormat SoftwareFormat => Context->sw_format;
+    public PixelFormat SoftwareFormat => Native.sw_format;
 
     /// <summary>The surface width.</summary>
-    public int Width => Context->width;
+    public int Width => Native.width;
 
     /// <summary>The surface height.</summary>
-    public int Height => Context->height;
+    public int Height => Native.height;
 
     /// <summary>Creates a pool.</summary>
     /// <param name="device">The device the surfaces live on.</param>
@@ -74,25 +77,31 @@ public sealed unsafe class HardwareFramePool : IDisposable
             throw new ArgumentException($"{format} is not a hardware format.", nameof(format));
         }
 
-        HardwareFramePool pool = new(
-            SafeBufferHandle.Own(av_hwframe_ctx_alloc(device.NativePointer), "av_hwframe_ctx_alloc")
-        );
-        try
+        unsafe
         {
-            AVHWFramesContext* context = pool.Context;
-            context->format = format;
-            context->sw_format = softwareFormat;
-            context->width = width;
-            context->height = height;
-            context->initial_pool_size = initialSize;
-            configure?.Invoke(pool);
-            FFmpegError.ThrowIfError(av_hwframe_ctx_init(pool.NativePointer));
-            return pool;
-        }
-        catch
-        {
-            pool.Dispose();
-            throw;
+            HardwareFramePool pool = new(
+                SafeBufferHandle.Own(
+                    av_hwframe_ctx_alloc(device.NativePointer),
+                    "av_hwframe_ctx_alloc"
+                )
+            );
+            try
+            {
+                AVHWFramesContext* context = pool.Context;
+                context->format = format;
+                context->sw_format = softwareFormat;
+                context->width = width;
+                context->height = height;
+                context->initial_pool_size = initialSize;
+                configure?.Invoke(pool);
+                FFmpegError.ThrowIfError(av_hwframe_ctx_init(pool.NativePointer));
+                return pool;
+            }
+            catch
+            {
+                pool.Dispose();
+                throw;
+            }
         }
     }
 
@@ -107,13 +116,13 @@ public sealed unsafe class HardwareFramePool : IDisposable
     public static HardwareFramePool Of(Frame frame)
     {
         ArgumentNullException.ThrowIfNull(frame);
-        AVBufferRef* context = frame.NativePointer->hw_frames_ctx;
+        AVBufferRef* context = frame.Native.hw_frames_ctx;
         if (context is null)
         {
             throw new ArgumentException("The frame is not a hardware frame.", nameof(frame));
         }
 
-        return new(SafeBufferHandle.Own(av_buffer_ref(context), "av_buffer_ref"));
+        return unsafe(new(SafeBufferHandle.Own(av_buffer_ref(context), "av_buffer_ref")));
     }
 
     /// <summary>Fills <paramref name="frame"/> with a surface from the pool, replacing what it held.</summary>
@@ -122,8 +131,11 @@ public sealed unsafe class HardwareFramePool : IDisposable
     {
         ArgumentNullException.ThrowIfNull(frame);
         AVFrame* native = frame.NativePointer;
-        av_frame_unref(native);
-        FFmpegError.ThrowIfError(av_hwframe_get_buffer(NativePointer, native, 0));
+        unsafe
+        {
+            av_frame_unref(native);
+            FFmpegError.ThrowIfError(av_hwframe_get_buffer(NativePointer, native, 0));
+        }
     }
 
     /// <summary>Uploads a system-memory frame into a surface from the pool.</summary>
@@ -163,15 +175,18 @@ public sealed unsafe class HardwareFramePool : IDisposable
 
     // Makes destination a frame of this pool over a surface an import built, in the shape FFmpeg's own
     // frames of the pool's type have: buffer owns the surface and data[dataIndex] points at it.
-    internal void Adopt(Frame destination, AVBufferRef* buffer, int dataIndex, void* data)
+    internal unsafe void Adopt(Frame destination, AVBufferRef* buffer, int dataIndex, void* data)
     {
         AVFrame* frame = destination.NativePointer;
-        av_frame_unref(frame);
-        frame->buf.e0 = buffer;
-        frame->data[dataIndex] = (byte*)data;
-        frame->format = (int)Format.Value;
-        frame->width = Width;
-        frame->height = Height;
-        frame->hw_frames_ctx = NewReference();
+        unsafe
+        {
+            av_frame_unref(frame);
+            frame->buf.e0 = buffer;
+            frame->data[dataIndex] = (byte*)data;
+            frame->format = (int)Format.Value;
+            frame->width = Width;
+            frame->height = Height;
+            frame->hw_frames_ctx = NewReference();
+        }
     }
 }

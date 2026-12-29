@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVStreamGroupTREF
+public partial struct AVStreamGroupTREF
 {
     [NativeTypeName("const AVClass *")]
     public AVClass* av_class;

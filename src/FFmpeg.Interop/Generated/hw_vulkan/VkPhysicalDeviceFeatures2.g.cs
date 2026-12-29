@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct VkPhysicalDeviceFeatures2
+public partial struct VkPhysicalDeviceFeatures2
 {
     public VkStructureType sType;
 

@@ -1,6 +1,7 @@
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using FFmpeg.Interop.Native;
-using Windows.Win32.Graphics.Direct3D11;
+using FFmpeg.Interop.Native.Direct3D;
 
 namespace FFmpeg.Interop;
 
@@ -9,7 +10,7 @@ namespace FFmpeg.Interop;
 /// (FFmpeg's <c>hwcontext_d3d11va.h</c>).
 /// </summary>
 [SupportedOSPlatform("windows6.1")]
-public static unsafe class D3D11VAExtensions
+public static class D3D11VAExtensions
 {
     extension(HardwareDevice)
     {
@@ -20,7 +21,7 @@ public static unsafe class D3D11VAExtensions
         /// </summary>
         /// <param name="device">The <c>ID3D11Device*</c>. It is AddRef'd; FFmpeg releases it when the device is freed.</param>
         /// <returns>The device.</returns>
-        public static HardwareDevice FromD3D11Device(nint device)
+        public static unsafe HardwareDevice FromD3D11Device(nint device)
         {
             if (device == 0)
             {
@@ -31,8 +32,12 @@ public static unsafe class D3D11VAExtensions
             try
             {
                 // FFmpeg's D3D11 uninit releases the device, also after a failed init.
-                _ = Dxgi.AddRef(device);
-                ((AVD3D11VADeviceContext*)created.Context->hwctx)->device = (void*)device;
+                unsafe
+                {
+                    _ = Marshal.AddRef(device);
+                    ((AVD3D11VADeviceContext*)created.Context->hwctx)->device = (void*)device;
+                }
+
                 created.Initialize();
                 return created;
             }
@@ -49,10 +54,10 @@ public static unsafe class D3D11VAExtensions
         /// </summary>
         /// <param name="texture">The <c>ID3D11Texture2D*</c> or any other <c>ID3D11DeviceChild*</c>.</param>
         /// <returns>The device.</returns>
-        public static HardwareDevice FromD3D11Texture(nint texture) =>
-            texture == 0
+        public static unsafe HardwareDevice FromD3D11Texture(nint texture) =>
+            unsafe(texture == 0
                 ? throw new ArgumentNullException(nameof(texture))
-                : HardwareDevice.FromD3D11Device(D3D11.GetDevice(texture));
+                : HardwareDevice.FromD3D11Device(D3D11.GetDevice(texture)));
     }
 
     extension(HardwareDevice device)
@@ -68,13 +73,17 @@ public static unsafe class D3D11VAExtensions
                 return false;
             }
 
-            AVD3D11VADeviceContext* context = (AVD3D11VADeviceContext*)device.Context->hwctx;
-            objects = new(
-                (nint)context->device,
-                (nint)context->device_context,
-                (nint)context->video_device,
-                (nint)context->video_context
-            );
+            unsafe
+            {
+                AVD3D11VADeviceContext* context = (AVD3D11VADeviceContext*)device.Context->hwctx;
+                objects = new(
+                    (nint)context->device,
+                    (nint)context->device_context,
+                    (nint)context->video_device,
+                    (nint)context->video_context
+                );
+            }
+
             return true;
         }
     }
@@ -96,14 +105,15 @@ public static unsafe class D3D11VAExtensions
         /// The frame to receive the texture; its previous content is released. The texture must not be
         /// written again until the encoder has emitted the frame's packet.
         /// </param>
-        public void WrapD3D11Texture(nint texture, int subresource, Frame destination)
+        public unsafe void WrapD3D11Texture(nint texture, int subresource, Frame destination)
         {
-            D3D11_TEXTURE2D_DESC source = CheckD3D11Texture(
+            D3D11_TEXTURE2D_DESC source =
+                unsafe(CheckD3D11Texture(
                 pool,
                 texture,
                 subresource,
                 destination
-            );
+            ));
             if (source.Width != (uint)pool.Width || source.Height != (uint)pool.Height)
             {
                 throw new ArgumentException(
@@ -120,23 +130,27 @@ public static unsafe class D3D11VAExtensions
                 );
             }
 
-            _ = Dxgi.AddRef(texture);
-            AVBufferRef* buffer = LibAVUtil.av_buffer_create(
-                (byte*)texture,
-                0,
-                D3D11.TextureRelease,
-                null,
-                0
-            );
-            if (buffer is null)
+            unsafe
             {
-                _ = Dxgi.Release(texture);
-                FFmpegError.ThrowOutOfMemory("av_buffer_create");
+                _ = Marshal.AddRef(texture);
+                AVBufferRef* buffer = LibAVUtil.av_buffer_create(
+                    (byte*)texture,
+                    0,
+                    D3D11.TextureRelease,
+                    null,
+                    0
+                );
+                if (buffer is null)
+                {
+                    _ = Marshal.Release(texture);
+                    FFmpegError.ThrowOutOfMemory("av_buffer_create");
+                }
+
+                // data[0] is the texture, data[1] the array slice, as FFmpeg's own D3D11 surfaces are.
+                pool.Adopt(destination, buffer, 0, (void*)texture);
             }
 
-            // data[0] is the texture, data[1] the array slice, as FFmpeg's own D3D11 surfaces are.
-            pool.Adopt(destination, buffer, 0, (void*)texture);
-            destination.NativePointer->data[1] = (byte*)(nint)subresource;
+            destination.Native.data[1] = (byte*)(nint)subresource;
         }
 
         /// <summary>
@@ -151,8 +165,13 @@ public static unsafe class D3D11VAExtensions
         /// </param>
         /// <param name="subresource">The source subresource: the array slice, for a texture array.</param>
         /// <param name="destination">The frame to receive the surface; its previous content is released.</param>
-        public void CopyFromD3D11Texture(nint texture, int subresource, Frame destination) =>
-            pool.CopyFromD3D11Texture(texture, subresource, destination, default);
+        public unsafe void CopyFromD3D11Texture(nint texture, int subresource, Frame destination)
+        {
+            unsafe
+            {
+                pool.CopyFromD3D11Texture(texture, subresource, destination, default);
+            }
+        }
 
         /// <summary>
         /// Copies a Direct3D 11 texture another queue writes into a surface from this pool, ordered on the
@@ -166,69 +185,74 @@ public static unsafe class D3D11VAExtensions
         /// <param name="subresource">The source subresource.</param>
         /// <param name="destination">The frame to receive the surface; its previous content is released.</param>
         /// <param name="sync">The fences to wait for and to signal; either may be zero.</param>
-        public void CopyFromD3D11Texture(
+        public unsafe void CopyFromD3D11Texture(
             nint texture,
             int subresource,
             Frame destination,
             D3D11FenceSync sync
         )
         {
-            _ = CheckD3D11Texture(pool, texture, subresource, destination);
-            AVD3D11VADeviceContext* device = (AVD3D11VADeviceContext*)
-                pool.Context->device_ctx->hwctx;
-            pool.GetFrame(destination);
-            if (!destination.TryGetD3D11Texture(out D3D11Texture surface))
+            _ = unsafe(CheckD3D11Texture(pool, texture, subresource, destination));
+            unsafe
             {
-                throw new InvalidOperationException("The pool did not produce a D3D11 surface.");
-            }
-
-            D3D11_TEXTURE2D_DESC source = D3D11.GetDescription(texture);
-            D3D11_TEXTURE2D_DESC target = D3D11.GetDescription(surface.Texture);
-            if (
-                source.Format != target.Format
-                || source.Width < (uint)pool.Width
-                || source.Height < (uint)pool.Height
-            )
-            {
-                throw new ArgumentException(
-                    $"The texture is {source.Width}x{source.Height} in DXGI format {source.Format}; the pool needs at least {pool.Width}x{pool.Height} in format {target.Format}.",
-                    nameof(texture)
-                );
-            }
-
-            // The device's immediate context is shared with FFmpeg's encoders and transfers, which take
-            // this lock around it.
-            device->@lock(device->lock_ctx);
-            try
-            {
-                if (sync.Wait != 0)
+                AVD3D11VADeviceContext* device = (AVD3D11VADeviceContext*)
+                    pool.Context->device_ctx->hwctx;
+                pool.GetFrame(destination);
+                if (!destination.TryGetD3D11Texture(out D3D11Texture surface))
                 {
-                    D3D11.Wait((nint)device->device_context, sync.Wait, sync.WaitValue);
+                    throw new InvalidOperationException(
+                        "The pool did not produce a D3D11 surface."
+                    );
                 }
 
-                D3D11.CopySubresourceRegion(
-                    (nint)device->device_context,
-                    surface.Texture,
-                    (uint)surface.ArraySlice,
-                    texture,
-                    (uint)subresource,
-                    (uint)pool.Width,
-                    (uint)pool.Height
-                );
-                if (sync.Signal != 0)
+                D3D11_TEXTURE2D_DESC source = D3D11.GetDescription(texture);
+                D3D11_TEXTURE2D_DESC target = D3D11.GetDescription(surface.Texture);
+                if (
+                    source.Format != target.Format
+                    || source.Width < (uint)pool.Width
+                    || source.Height < (uint)pool.Height
+                )
                 {
-                    D3D11.Signal((nint)device->device_context, sync.Signal, sync.SignalValue);
+                    throw new ArgumentException(
+                        $"The texture is {source.Width}x{source.Height} in DXGI format {source.Format}; the pool needs at least {pool.Width}x{pool.Height} in format {target.Format}.",
+                        nameof(texture)
+                    );
                 }
-            }
-            finally
-            {
-                device->unlock(device->lock_ctx);
+
+                // The device's immediate context is shared with FFmpeg's encoders and transfers, which take
+                // this lock around it.
+                device->@lock(device->lock_ctx);
+                try
+                {
+                    if (sync.Wait != 0)
+                    {
+                        D3D11.Wait((nint)device->device_context, sync.Wait, sync.WaitValue);
+                    }
+
+                    D3D11.CopySubresourceRegion(
+                        (nint)device->device_context,
+                        surface.Texture,
+                        (uint)surface.ArraySlice,
+                        texture,
+                        (uint)subresource,
+                        (uint)pool.Width,
+                        (uint)pool.Height
+                    );
+                    if (sync.Signal != 0)
+                    {
+                        D3D11.Signal((nint)device->device_context, sync.Signal, sync.SignalValue);
+                    }
+                }
+                finally
+                {
+                    device->unlock(device->lock_ctx);
+                }
             }
         }
     }
 
     // What a texture handed to a pool is checked for: a texture on the pool's device, for a D3D11 pool.
-    private static D3D11_TEXTURE2D_DESC CheckD3D11Texture(
+    private static unsafe D3D11_TEXTURE2D_DESC CheckD3D11Texture(
         HardwareFramePool pool,
         nint texture,
         int subresource,
@@ -249,27 +273,28 @@ public static unsafe class D3D11VAExtensions
             );
         }
 
-        AVD3D11VADeviceContext* device = (AVD3D11VADeviceContext*)pool.Context->device_ctx->hwctx;
-        if (D3D11.GetDevice(texture) != (nint)device->device)
+        unsafe
         {
-            throw new ArgumentException(
-                "The texture belongs to another D3D11 device; open the pool's device from the application's device.",
-                nameof(texture)
-            );
+            AVD3D11VADeviceContext* device = (AVD3D11VADeviceContext*)
+                pool.Context->device_ctx->hwctx;
+            if (D3D11.GetDevice(texture) != (nint)device->device)
+            {
+                throw new ArgumentException(
+                    "The texture belongs to another D3D11 device; open the pool's device from the application's device.",
+                    nameof(texture)
+                );
+            }
         }
 
-        return D3D11.GetDescription(texture);
+        return unsafe(D3D11.GetDescription(texture));
     }
 
     // The DXGI format FFmpeg's D3D11 pools allocate a software format in.
-    private static Windows.Win32.Graphics.Dxgi.Common.DXGI_FORMAT? DxgiFormat(PixelFormat format) =>
-        format == PixelFormat.Nv12 ? Windows.Win32.Graphics.Dxgi.Common.DXGI_FORMAT.DXGI_FORMAT_NV12
-        : format == PixelFormat.P010
-            ? Windows.Win32.Graphics.Dxgi.Common.DXGI_FORMAT.DXGI_FORMAT_P010
-        : format == PixelFormat.Bgra
-            ? Windows.Win32.Graphics.Dxgi.Common.DXGI_FORMAT.DXGI_FORMAT_B8G8R8A8_UNORM
-        : format == PixelFormat.Rgba
-            ? Windows.Win32.Graphics.Dxgi.Common.DXGI_FORMAT.DXGI_FORMAT_R8G8B8A8_UNORM
+    private static DXGI_FORMAT? DxgiFormat(PixelFormat format) =>
+        format == PixelFormat.Nv12 ? DXGI_FORMAT.DXGI_FORMAT_NV12
+        : format == PixelFormat.P010 ? DXGI_FORMAT.DXGI_FORMAT_P010
+        : format == PixelFormat.Bgra ? DXGI_FORMAT.DXGI_FORMAT_B8G8R8A8_UNORM
+        : format == PixelFormat.Rgba ? DXGI_FORMAT.DXGI_FORMAT_R8G8B8A8_UNORM
         : null;
 
     extension(Frame frame)
@@ -280,14 +305,18 @@ public static unsafe class D3D11VAExtensions
         public bool TryGetD3D11Texture(out D3D11Texture texture)
         {
             AVFrame* native = frame.NativePointer;
-            if (frame.PixelFormat != PixelFormat.D3D11 || native->data[0] is null)
+            unsafe
             {
-                texture = default;
-                return false;
+                if (frame.PixelFormat != PixelFormat.D3D11 || native->data[0] is null)
+                {
+                    texture = default;
+                    return false;
+                }
+
+                // data[0] is the ID3D11Texture2D (usually a texture array), data[1] the slice index.
+                texture = new((nint)native->data[0], (int)(nint)native->data[1]);
             }
 
-            // data[0] is the ID3D11Texture2D (usually a texture array), data[1] the slice index.
-            texture = new((nint)native->data[0], (int)(nint)native->data[1]);
             return true;
         }
     }

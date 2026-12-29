@@ -35,6 +35,7 @@ using System.Text.RegularExpressions;
 const int ClangMajor = 23;
 const string LibClangVersion = "23.1.5";
 const string LibClangSharpVersion = "23.1.5";
+const string WindowsSdkVersion = "10.0.28000.0";
 
 string repoRoot = FindRepoRoot();
 string generateDir = Path.Combine(repoRoot, "generate");
@@ -82,6 +83,7 @@ Dictionary<string, string> includeRoots = new()
     ["libva"] = vaInclude,
     ["vulkan"] = vulkanInclude,
     ["nvcodec"] = nvInclude,
+    ["windows"] = $"C:/Program Files (x86)/Windows Kits/10/Include/{WindowsSdkVersion}",
 };
 
 string resourceDir = FindClangResourceDirectory();
@@ -292,7 +294,9 @@ async Task<bool> RunPassAsync(Pass pass)
         aliasTypes = discovered;
     }
 
-    int files = Publish(rawOut, Path.Combine(outputRoot, pass.Name), static text => text);
+    int files = Publish(rawOut, Path.Combine(outputRoot, pass.Name), (type, text) =>
+        MarkSafety(KeepMethods(pass, type, text))
+    );
     // The layout tests hard-code the sizes clang computed for this host. A struct holding a C long is
     // sized per OS (32-bit on Windows, 64-bit elsewhere), so its generated size test is only right on
     // one of them; those structs are covered by hand-written per-OS tests instead.
@@ -308,7 +312,9 @@ async Task<bool> RunPassAsync(Pass pass)
         File.Delete(Path.Combine(rawTests, skipped + ".cs"));
     }
 
-    int tests = Publish(rawTests, Path.Combine(testOutputRoot, pass.Name), XunitToMSTest);
+    int tests = Publish(rawTests, Path.Combine(testOutputRoot, pass.Name), static (_, text) =>
+        XunitToMSTest(text)
+    );
     Console.WriteLine(
         $"ok    {pass.Name}: {files} files, {tests} layout tests, {aliasTypes.Count} enum-typed macros"
     );
@@ -339,16 +345,21 @@ List<string> BuildResponseFile(Pass pass, Dictionary<string, string> aliasTypes)
         "--header-file",
         headerFile,
         "--namespace",
-        "FFmpeg.Interop.Native",
+        pass.Namespace,
         "--method-class-name",
         pass.ClassName,
         "--library-path",
         pass.Library,
         "--language",
-        "c",
+        pass.IsCom ? "c++" : "c",
         "--std",
-        "c11",
+        pass.IsCom ? "c++17" : "c11",
     ];
+    if (pass.IsCom)
+    {
+        rsp.AddRange(["--with-access-specifier", "*=Internal"]);
+    }
+
     foreach (string root in pass.IncludeRoots.Prepend("ffmpeg").Distinct())
     {
         rsp.Add("--include-directory");
@@ -506,7 +517,7 @@ static IEnumerable<string> Diagnostics(string log) =>
             || l.StartsWith("Warning", StringComparison.Ordinal)
         );
 
-int Publish(string from, string to, Func<string, string> transform)
+int Publish(string from, string to, Func<string, string, string> transform)
 {
     DeleteDirectory(to);
     if (!Directory.Exists(from))
@@ -519,6 +530,7 @@ int Publish(string from, string to, Func<string, string> transform)
     foreach (string file in Directory.EnumerateFiles(from, "*.cs"))
     {
         string text = transform(
+            Path.GetFileNameWithoutExtension(file),
             File.ReadAllText(file).Replace("\r\n", "\n", StringComparison.Ordinal)
         );
         File.WriteAllText(
@@ -535,22 +547,135 @@ int Publish(string from, string to, Func<string, string> transform)
 // The generator writes its layout tests for xUnit or NUnit only; the repository tests with MSTest. The
 // generated tests use a fixed, small vocabulary (Fact, Assert.Equal, Assert.True, static test classes),
 // so the translation is a set of exact substitutions, and anything outside it fails the build.
+// An interface's identifier has no second source to compare it with, so that test is left out.
 static string XunitToMSTest(string text) =>
-    text.Replace("using Xunit;\n", string.Empty, StringComparison.Ordinal)
-        .Replace(
-            "namespace FFmpeg.Interop.Native.UnitTests;",
-            "namespace FFmpeg.Interop.Native.Tests;",
-            StringComparison.Ordinal
-        )
+    IdentifierTest()
+        .Replace(text, string.Empty)
+        .Replace("using Xunit;\n", string.Empty, StringComparison.Ordinal)
+        .Replace(".UnitTests;", ".Tests;", StringComparison.Ordinal)
         .Replace(
             "public static unsafe partial class",
-            "[TestClass]\npublic sealed unsafe partial class",
+            "[TestClass]\npublic sealed partial class",
             StringComparison.Ordinal
         )
         .Replace("[Fact]", "[TestMethod]", StringComparison.Ordinal)
         .Replace("public static void", "public void", StringComparison.Ordinal)
         .Replace("Assert.Equal(", "Assert.AreEqual(", StringComparison.Ordinal)
         .Replace("Assert.True(", "Assert.IsTrue(", StringComparison.Ordinal);
+
+// A COM interface with only the methods the library calls.
+static string KeepMethods(Pass pass, string type, string text)
+{
+    if (!pass.Methods.TryGetValue(type, out string[]? kept))
+    {
+        return text;
+    }
+
+    HashSet<string> missing = [.. kept];
+    text = ComMethod()
+        .Replace(text, m => missing.Remove(m.Groups["name"].Value) ? m.Value : string.Empty);
+    return missing.Count == 0
+        ? text.Replace("\n\n}", "\n}", StringComparison.Ordinal)
+        : throw new InvalidOperationException(
+            $"{type} has no method {string.Join(", ", missing)}."
+        );
+}
+
+// C# 15's memory safety rules want extern methods and the fields of explicit layouts marked, which
+// ClangSharp does not do yet. A pointer argument is an obligation of the caller, and so is a number the
+// function trusts; a function that takes other numbers alone has none.
+static string MarkSafety(string text)
+{
+    // An unsafe type has no meaning under these rules: the members carry it.
+    text = UnsafeType().Replace(text, "$1partial ");
+    text = ComCall()
+        .Replace(text, static m =>
+        {
+            string call = m.Groups["call"].Value;
+            return "    /// <safety>The object is alive, and every pointer is one the documentation of the method allows.</safety>\n"
+                + $"{m.Groups["attributes"].Value}    public unsafe {m.Groups["signature"].Value}\n    {{\n{m.Groups["local"].Value}"
+                + (
+                    m.Groups["return"].Success
+                        ? $"        return unsafe({call});\n"
+                        : $"        unsafe\n        {{\n            {call};\n        }}\n"
+                )
+                + "    }\n";
+        });
+    text = OverlappingField()
+        .Replace(
+            text,
+            "${indent}/// <remarks>Shares its bytes with the other fields, all of them plain numbers and pointers.</remarks>\n"
+                + "${indent}${offset}\n${attributes}${indent}public safe "
+        );
+
+    // An array of pointers in a struct is a run of fields, which C# cannot index by itself.
+    text = PointerTable()
+        .Replace(text, static m =>
+            $$"""
+                {{m.Groups["fields"].Value}}
+                        public ref {{m.Groups["type"].Value}} this[int index]
+                        {
+                            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+                            get
+                            {
+                                ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)index, {{m.Groups[
+                    "field"
+                ].Captures.Count}}u);
+
+                                // SAFETY: the index is one of the fields above, which follow each other.
+                                fixed ({{m.Groups["type"].Value}}* pThis = &e0)
+                                {
+                                    return ref unsafe(pThis[index]);
+                                }
+                            }
+                        }
+
+                """.Replace(
+                "\r\n",
+                "\n",
+                StringComparison.Ordinal
+            )
+        );
+
+    StringBuilder marked = new(text.Length);
+    List<string> pending = [];
+    foreach (string line in text.Split('\n'))
+    {
+        // The documentation goes before the attributes of the method.
+        if (line.StartsWith("    [", StringComparison.Ordinal))
+        {
+            pending.Add(line);
+            continue;
+        }
+
+        const string Extern = "    public static extern ";
+        string declaration = line;
+        if (line.StartsWith(Extern, StringComparison.Ordinal))
+        {
+            int open = line.IndexOf('(', StringComparison.Ordinal);
+            string name = line[(line.LastIndexOf(' ', open) + 1)..open];
+            string? obligation = line[open..].Contains("* ", StringComparison.Ordinal)
+                ? "Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call."
+                : Passes.TrustedNumbers.GetValueOrDefault(name);
+            _ = marked.Append(
+                $"    /// <safety>{obligation ?? "The function takes no pointer."}</safety>\n"
+            );
+            declaration =
+                $"    public static {(obligation is null ? "safe" : "unsafe")} extern {line[Extern.Length..]}";
+        }
+
+        foreach (string attribute in pending)
+        {
+            _ = marked.Append(attribute).Append('\n');
+        }
+
+        pending.Clear();
+        _ = marked.Append(declaration).Append('\n');
+    }
+
+    marked.Length--;
+    return marked.ToString();
+}
 
 async Task<string> FetchAndExtractAsync(string name, string url, string sha256)
 {
@@ -784,6 +909,16 @@ sealed record Pass(
     // Per-declaration namespaces (--with-namespace).
     public string[] Namespaces { get; init; } = [];
 
+    public string Namespace { get; init; } = "FFmpeg.Interop.Native";
+
+    // The methods kept of each COM interface; the others are dropped with the types only they mention. The
+    // kept ones call through the slot clang computed for them, so the vtable stays whole.
+    public Dictionary<string, string[]> Methods { get; init; } = [];
+
+    // A pass over COM headers, whose interfaces are C++ classes. The library calls them itself, so its
+    // bindings are internal.
+    public bool IsCom => Methods.Count > 0;
+
     // The assembly-wide attributes and helper types come from a pass of their own over an empty
     // header: with helper-types on, the generator writes no layout tests for that pass, so a real
     // library pass cannot also carry them.
@@ -856,6 +991,15 @@ static class Passes
         "av_frame_is_writable",
         "av_buffer_is_writable",
     ];
+
+    // Functions without a pointer argument that still trust their caller with memory.
+    public static readonly Dictionary<string, string> TrustedNumbers = new(StringComparer.Ordinal)
+    {
+        ["av_image_get_linesize"] =
+            "The plane is between 0 and 3: FFmpeg indexes a table of four with it unchecked.",
+        ["av_force_cpu_flags"] =
+            "The processor has every feature in the flags: FFmpeg runs the code written for them.",
+    };
 
     private const string Util = "ffmpeg:libavutil/";
 
@@ -987,6 +1131,7 @@ static class Passes
                 "D3D12_HEAP_FLAGS=int",
             ]
         ),
+        Direct3D(),
     ];
 
     // hwcontext_vulkan.h embeds Vulkan values (enums and VkPhysicalDeviceFeatures2 by value), which are
@@ -1112,6 +1257,110 @@ static class Passes
             ],
         };
 
+    // The Direct3D and DXGI calls behind the D3D11VA and D3D12VA extensions, from the Windows SDK.
+    private static Pass Direct3D() =>
+        new(
+            "direct3d",
+            "d3d12",
+            "Direct3DConstants",
+            Host.Windows,
+            ["d3d11_4.h", "d3d12.h", "d3d12video.h", "dxgi.h"],
+            [
+                "windows:um/d3d11.h",
+                "windows:um/d3d11_3.h",
+                "windows:um/d3d11_4.h",
+                "windows:um/d3d12.h",
+                "windows:um/d3d12video.h",
+                "windows:shared/dxgi.h",
+                "windows:shared/dxgiformat.h",
+                "windows:um/winnt.h",
+                "windows:shared/dxgicommon.h",
+            ],
+            [],
+            ["wchar_t=char", "ID3D12PipelineState=void"],
+            // Each interface carries its identifier as its [Guid].
+            ["IID_*"]
+        )
+        {
+            Namespace = "FFmpeg.Interop.Native.Direct3D",
+            Methods = new(StringComparer.Ordinal)
+            {
+                ["ID3D11DeviceChild"] = ["GetDevice"],
+                ["ID3D11Texture2D"] = ["GetDesc"],
+                ["ID3D11DeviceContext"] = ["CopySubresourceRegion", "Flush"],
+                ["ID3D11DeviceContext4"] = ["Signal", "Wait"],
+                ["ID3D12DeviceChild"] = ["GetDevice"],
+                ["ID3D12Device"] =
+                [
+                    "CreateCommandQueue",
+                    "CreateCommandAllocator",
+                    "CreateCommandList",
+                    "CreateFence",
+                ],
+                ["ID3D11Device"] = [],
+                ["ID3D11Resource"] = [],
+                ["ID3D11Fence"] = [],
+                ["ID3D12Resource"] = ["GetDesc"],
+                ["ID3D12Fence"] = ["GetCompletedValue", "SetEventOnCompletion", "Signal"],
+                ["ID3D12CommandQueue"] = ["ExecuteCommandLists", "Signal", "Wait"],
+                ["ID3D12CommandAllocator"] = ["Reset"],
+                ["ID3D12CommandList"] = [],
+                ["ID3D12GraphicsCommandList"] = ["Close", "Reset", "CopyTextureRegion"],
+                ["ID3D12VideoDevice"] = ["CheckFeatureSupport"],
+                ["ID3D12VideoDevice3"] = [],
+                ["IDXGIFactory1"] = ["EnumAdapters1"],
+                ["IDXGIAdapter1"] = ["GetDesc1"],
+            },
+            DeclarationFilter =
+            [
+                "ID3D11Device",
+                "ID3D11DeviceChild",
+                "ID3D11Resource",
+                "ID3D11Fence",
+                "ID3D11Texture2D",
+                "ID3D11DeviceContext",
+                "ID3D11DeviceContext4",
+                "D3D11_TEXTURE2D_DESC",
+                "D3D11_USAGE",
+                "D3D11_BOX",
+                "ID3D12DeviceChild",
+                "ID3D12Device",
+                "ID3D12Resource",
+                "ID3D12Fence",
+                "ID3D12CommandQueue",
+                "ID3D12CommandAllocator",
+                "ID3D12CommandList",
+                "ID3D12GraphicsCommandList",
+                "ID3D12VideoDevice",
+                "ID3D12VideoDevice3",
+                "D3D12_BOX",
+                "D3D12_TEXTURE_COPY_LOCATION",
+                "D3D12_TEXTURE_COPY_TYPE",
+                "D3D12_PLACED_SUBRESOURCE_FOOTPRINT",
+                "D3D12_SUBRESOURCE_FOOTPRINT",
+                "D3D12_COMMAND_QUEUE_DESC",
+                "D3D12_COMMAND_QUEUE_FLAGS",
+                "D3D12_COMMAND_LIST_TYPE",
+                "D3D12_FENCE_FLAGS",
+                "D3D12_RESOURCE_DESC",
+                "D3D12_RESOURCE_DIMENSION",
+                "D3D12_RESOURCE_FLAGS",
+                "D3D12_TEXTURE_LAYOUT",
+                "D3D12_FEATURE_VIDEO",
+                "D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC",
+                "D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_MODE",
+                "D3D12_VIDEO_ENCODER_CODEC",
+                "D3D12_VIDEO_ENCODER_RATE_CONTROL_MODE",
+                "IDXGIFactory1",
+                "IDXGIAdapter1",
+                "DXGI_ADAPTER_DESC1",
+                "_LUID",
+                "DXGI_ADAPTER_FLAG",
+                "DXGI_FORMAT",
+                "DXGI_SAMPLE_DESC",
+            ],
+        };
+
     // AVCUDAFramesContext holds a CUDA_ARRAY3D_DESCRIPTOR by value, so that descriptor and its format
     // enum are bound from the CUDA driver header with their layout; the handles stay opaque.
     private static Pass CudaContext() =>
@@ -1192,4 +1441,39 @@ internal partial class Program
         RegexOptions.Multiline | RegexOptions.Singleline
     )]
     private static partial Regex TestClass();
+
+    // An instance method of a COM interface, with its attributes and the empty line after it.
+    [GeneratedRegex(
+        @"^(?:    \[[^\n]*\n)*    (?:public|internal) [^\n(=]*?(?<name>\w+)\([^\n]*\n    \{\n.*?^    \}\n\n?",
+        RegexOptions.Multiline | RegexOptions.Singleline
+    )]
+    private static partial Regex ComMethod();
+
+    // The same, when its body is one call through the vtable.
+    [GeneratedRegex(
+        @"^(?<attributes>(?:    \[[^\n]*\n)*)    (?:public|internal) (?<signature>[^\n(=]*?\w+\([^\n]*)\n    \{\n(?<local>        \w+ result;\n)?        (?<return>return )?(?<call>\*?\(\(delegate\* unmanaged[^\n]*);\n    \}\n",
+        RegexOptions.Multiline
+    )]
+    private static partial Regex ComCall();
+
+    [GeneratedRegex(
+        @"^(?<indent> +)(?<offset>\[FieldOffset\(\d+\)\])\n(?<attributes>(?:\k<indent>\[[^\n]*\n)*)\k<indent>(?:public|internal) ",
+        RegexOptions.Multiline
+    )]
+    private static partial Regex OverlappingField();
+
+    [GeneratedRegex(@"((?:public|internal|private) (?:static |sealed |readonly )?)unsafe partial ")]
+    private static partial Regex UnsafeType();
+
+    [GeneratedRegex(
+        @"^(?:using static FFmpeg\.Interop\.Native\.Direct3D\.\w+;\n|    /// <summary>Validates that the <see cref=""Guid"" />[^\n]*\n.*?^    \}\n\n)",
+        RegexOptions.Multiline | RegexOptions.Singleline
+    )]
+    private static partial Regex IdentifierTest();
+
+    [GeneratedRegex(
+        @"(?<fields>(?<field>        public [^\n]*? e\d+;\n)+)\n        public ref (?<type>[^\n]*?) this\[int index\]\n        \{\n            \[MethodImpl[^\n]*\n            get\n            \{\n                fixed .*?\n        \}\n",
+        RegexOptions.Singleline
+    )]
+    private static partial Regex PointerTable();
 }

@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVOptionRanges
+public partial struct AVOptionRanges
 {
     public AVOptionRange** range;
 

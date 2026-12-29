@@ -90,7 +90,9 @@ public sealed class CodecApiTests
 
         short[] samples = [1, -1, 2, -2, 3, -3];
         using Packet packet = new();
-        packet.CopyFrom(System.Runtime.InteropServices.MemoryMarshal.AsBytes<short>(samples));
+        packet.CopyFrom(
+            unsafe(System.Runtime.InteropServices.MemoryMarshal.AsBytes<short>(samples))
+        );
         using Frame frame = new();
 
         Assert.IsTrue(decoder.TrySend(packet));
@@ -266,7 +268,10 @@ public sealed class CodecApiTests
 
         using (System.Buffers.MemoryHandle handle = lease.Memory[1..].Pin())
         {
-            Assert.AreEqual(2, *(byte*)handle.Pointer);
+            unsafe
+            {
+                Assert.AreEqual(2, *(byte*)handle.Pointer);
+            }
         }
 
         System.Buffers.MemoryManager<byte> manager = GetManager(lease);
@@ -296,10 +301,10 @@ public sealed class CodecApiTests
     private static System.Buffers.MemoryManager<byte> GetManager(NativeMemoryLease lease)
     {
         Assert.IsTrue(
-            System.Runtime.InteropServices.MemoryMarshal.TryGetMemoryManager(
+            unsafe(System.Runtime.InteropServices.MemoryMarshal.TryGetMemoryManager(
                 lease.Memory,
                 out System.Buffers.MemoryManager<byte>? manager
-            )
+            ))
         );
         return manager!;
     }

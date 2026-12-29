@@ -5,14 +5,14 @@ namespace FFmpeg.Interop;
 
 /// <summary>An opened encoder or decoder (<see cref="AVCodecContext"/>).</summary>
 /// <remarks>Not thread-safe: send and receive from one thread at a time.</remarks>
-public abstract unsafe class CodecContext : IDisposable
+public abstract class CodecContext : IDisposable
 {
     private readonly SafeCodecContextHandle _handle;
 
     private protected CodecContext(Codec codec)
     {
         Codec = codec;
-        _handle = SafeCodecContextHandle.Allocate(codec.NativePointer);
+        _handle = unsafe(SafeCodecContextHandle.Allocate(codec.NativePointer));
     }
 
     /// <summary>The codec implementation.</summary>
@@ -28,51 +28,60 @@ public abstract unsafe class CodecContext : IDisposable
         }
     }
 
+    // SAFETY: the pointer is checked above, and this object owns what it points at.
+    internal ref AVCodecContext Native => ref unsafe(*NativePointer);
+
     /// <summary>The time base of the timestamps the context works in.</summary>
-    public Rational TimeBase => NativePointer->time_base;
+    public Rational TimeBase => Native.time_base;
 
     /// <summary>The picture width.</summary>
-    public int Width => NativePointer->width;
+    public int Width => Native.width;
 
     /// <summary>The picture height.</summary>
-    public int Height => NativePointer->height;
+    public int Height => Native.height;
 
     /// <summary>The pixel format of the pictures (a hardware format when hardware accelerated).</summary>
-    public PixelFormat PixelFormat => NativePointer->pix_fmt;
+    public PixelFormat PixelFormat => Native.pix_fmt;
 
     /// <summary>The range of sample values the stream signals.</summary>
-    public ColorRange ColorRange => (ColorRange)NativePointer->color_range;
+    public ColorRange ColorRange => (ColorRange)Native.color_range;
 
     /// <summary>The colour primaries the stream signals.</summary>
-    public ColorPrimaries ColorPrimaries => (ColorPrimaries)NativePointer->color_primaries;
+    public ColorPrimaries ColorPrimaries => (ColorPrimaries)Native.color_primaries;
 
     /// <summary>The transfer characteristics the stream signals.</summary>
-    public ColorTransfer ColorTransfer => (ColorTransfer)NativePointer->color_trc;
+    public ColorTransfer ColorTransfer => (ColorTransfer)Native.color_trc;
 
     /// <summary>The matrix from RGB to luma and chroma the stream signals.</summary>
-    public ColorSpace ColorSpace => (ColorSpace)NativePointer->colorspace;
+    public ColorSpace ColorSpace => (ColorSpace)Native.colorspace;
 
     /// <summary>The audio sample rate.</summary>
-    public int SampleRate => NativePointer->sample_rate;
+    public int SampleRate => Native.sample_rate;
 
     /// <summary>The audio sample format.</summary>
-    public SampleFormat SampleFormat => NativePointer->sample_fmt;
+    public SampleFormat SampleFormat => Native.sample_fmt;
 
     /// <summary>The audio channel layout.</summary>
-    public ChannelLayout ChannelLayout => ChannelLayout.FromNative(&NativePointer->ch_layout);
+    public ChannelLayout ChannelLayout =>
+        unsafe(ChannelLayout.FromNative(&NativePointer->ch_layout));
 
     /// <summary>
     /// Codec-specific setup data: for H.264 in global-header mode the SPS and PPS, for AV1 the sequence
     /// header OBU. Empty when the codec carries it in band.
     /// </summary>
-    public ReadOnlySpan<byte> ExtraData =>
-        new(NativePointer->extradata, NativePointer->extradata_size);
+    public ReadOnlySpan<byte> ExtraData => unsafe(new(Native.extradata, Native.extradata_size));
 
     /// <summary>
     /// Discards buffered input and output so the context can continue from a new position; after end of
     /// stream it makes a decoder, or an encoder with <see cref="CodecCapabilities.EncoderFlush"/>, reusable.
     /// </summary>
-    public void Flush() => avcodec_flush_buffers(NativePointer);
+    public void Flush()
+    {
+        unsafe
+        {
+            avcodec_flush_buffers(NativePointer);
+        }
+    }
 
     /// <inheritdoc/>
     public void Dispose()
@@ -82,21 +91,30 @@ public abstract unsafe class CodecContext : IDisposable
     }
 
     // Gives the context state for its callbacks: native memory from NativeMemory, freed with the context.
-    private protected void SetCallbackState(void* state) => _handle.SetOpaque(state);
+    private protected unsafe void SetCallbackState(void* state)
+    {
+        unsafe
+        {
+            _handle.SetOpaque(state);
+        }
+    }
 
     private protected void Open(IReadOnlyDictionary<string, string>? options)
     {
         AVDictionary* dictionary = NativeOptions.Create(options);
-        try
+        unsafe
         {
-            FFmpegError.ThrowIfError(
-                avcodec_open2(NativePointer, Codec.NativePointer, &dictionary)
-            );
-            NativeOptions.ThrowIfUnused(dictionary, Codec.Name);
-        }
-        finally
-        {
-            LibAVUtil.av_dict_free(&dictionary);
+            try
+            {
+                FFmpegError.ThrowIfError(
+                    avcodec_open2(NativePointer, Codec.NativePointer, &dictionary)
+                );
+                NativeOptions.ThrowIfUnused(dictionary, Codec.Name);
+            }
+            finally
+            {
+                LibAVUtil.av_dict_free(&dictionary);
+            }
         }
     }
 
@@ -115,9 +133,12 @@ public abstract unsafe class CodecContext : IDisposable
             FFmpegError.ThrowOutOfMemory("av_mallocz");
         }
 
-        data.CopyTo(new Span<byte>(copy, data.Length));
-        context->extradata = copy;
-        context->extradata_size = data.Length;
+        unsafe
+        {
+            data.CopyTo(new Span<byte>(copy, data.Length));
+            context->extradata = copy;
+            context->extradata_size = data.Length;
+        }
     }
 
     // Maps send/receive return codes to the three outcomes callers act on.

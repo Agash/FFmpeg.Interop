@@ -10,7 +10,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="AVStreamGroupTileGrid" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class AVStreamGroupTileGridTests
+public sealed partial class AVStreamGroupTileGridTests
 {
     /// <summary>Validates that the <see cref="AVStreamGroupTileGrid" /> struct is blittable.</summary>
     [TestMethod]

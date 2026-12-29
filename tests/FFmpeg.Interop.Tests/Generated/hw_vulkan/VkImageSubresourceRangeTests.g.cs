@@ -9,7 +9,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="VkImageSubresourceRange" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class VkImageSubresourceRangeTests
+public sealed partial class VkImageSubresourceRangeTests
 {
     /// <summary>Validates that the <see cref="VkImageSubresourceRange" /> struct is blittable.</summary>
     [TestMethod]

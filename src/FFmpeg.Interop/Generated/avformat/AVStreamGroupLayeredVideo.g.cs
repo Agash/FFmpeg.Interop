@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVStreamGroupLayeredVideo
+public partial struct AVStreamGroupLayeredVideo
 {
     [NativeTypeName("const AVClass *")]
     public AVClass* av_class;
@@ -46,13 +46,15 @@ public unsafe partial struct AVStreamGroupLayeredVideo
     [StructLayout(LayoutKind.Explicit)]
     public partial struct _Anonymous_e__Union
     {
+        /// <remarks>Shares its bytes with the other fields, all of them plain numbers and pointers.</remarks>
         [FieldOffset(0)]
         [NativeTypeName("unsigned int")]
-        public uint el_index;
+        public safe uint el_index;
 
+        /// <remarks>Shares its bytes with the other fields, all of them plain numbers and pointers.</remarks>
         [FieldOffset(0)]
         [NativeTypeName("unsigned int")]
         [Obsolete]
-        public uint lcevc_index;
+        public safe uint lcevc_index;
     }
 }

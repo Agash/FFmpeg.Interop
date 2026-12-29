@@ -85,7 +85,7 @@ public sealed partial record DrmPrimeImage(
     // way to size a dma-buf), and leaves the descriptor usable.
     private static long SizeOf(int fileDescriptor)
     {
-        long size = OperatingSystem.IsLinux() ? lseek(fileDescriptor, 0, SeekEnd) : -1;
+        long size = OperatingSystem.IsLinux() ? Libc.Seek(fileDescriptor, 0, SeekEnd) : -1;
         if (size <= 0)
         {
             throw new ArgumentException(
@@ -93,15 +93,12 @@ public sealed partial record DrmPrimeImage(
             );
         }
 
-        _ = lseek(fileDescriptor, 0, SeekSet);
+        _ = Libc.Seek(fileDescriptor, 0, SeekSet);
         return size;
     }
 
     private const int SeekSet = 0;
     private const int SeekEnd = 2;
-
-    [LibraryImport("libc", SetLastError = true)]
-    private static partial long lseek(int fileDescriptor, long offset, int whence);
 }
 
 /// <summary>One layer of a DRM PRIME image: a DRM format and the planes that make it up.</summary>
@@ -122,17 +119,18 @@ public readonly record struct DrmObject(int FileDescriptor, long Size, ulong Mod
 public readonly record struct DrmPlane(int ObjectIndex, long Offset, long Pitch);
 
 /// <summary>A view of the DMA-BUF descriptors of a DRM PRIME frame (<see cref="AVDRMFrameDescriptor"/>).</summary>
-public readonly unsafe ref struct DrmFrameDescriptor
+public readonly ref struct DrmFrameDescriptor
 {
     private readonly AVDRMFrameDescriptor* _descriptor;
 
-    internal DrmFrameDescriptor(AVDRMFrameDescriptor* descriptor) => _descriptor = descriptor;
+    internal unsafe DrmFrameDescriptor(AVDRMFrameDescriptor* descriptor) =>
+        _descriptor = descriptor;
 
     /// <summary>The number of DMA-BUF objects.</summary>
-    public int ObjectCount => _descriptor->nb_objects;
+    public int ObjectCount => unsafe(_descriptor->nb_objects);
 
     /// <summary>The number of layers; each layer is one DRM format (for example NV12, or R8 plus GR88).</summary>
-    public int LayerCount => _descriptor->nb_layers;
+    public int LayerCount => unsafe(_descriptor->nb_layers);
 
     /// <summary>The native descriptor.</summary>
     public AVDRMFrameDescriptor* NativePointer => _descriptor;
@@ -147,19 +145,19 @@ public readonly unsafe ref struct DrmFrameDescriptor
             (uint)ObjectCount,
             nameof(index)
         );
-        AVDRMObjectDescriptor native = _descriptor->objects[index];
+        AVDRMObjectDescriptor native = unsafe(_descriptor->objects[index]);
         return new(native.fd, (long)native.size, native.format_modifier);
     }
 
     /// <summary>The DRM fourcc of one layer.</summary>
     /// <param name="layer">The layer index.</param>
     /// <returns>The <c>DRM_FORMAT_*</c> code.</returns>
-    public uint GetLayerFormat(int layer) => Layer(layer)->format;
+    public uint GetLayerFormat(int layer) => unsafe(Layer(layer)->format);
 
     /// <summary>The number of planes in one layer.</summary>
     /// <param name="layer">The layer index.</param>
     /// <returns>The plane count.</returns>
-    public int GetPlaneCount(int layer) => Layer(layer)->nb_planes;
+    public int GetPlaneCount(int layer) => unsafe(Layer(layer)->nb_planes);
 
     /// <summary>One plane of one layer.</summary>
     /// <param name="layer">The layer index.</param>
@@ -168,13 +166,16 @@ public readonly unsafe ref struct DrmFrameDescriptor
     public DrmPlane GetPlane(int layer, int plane)
     {
         AVDRMLayerDescriptor* native = Layer(layer);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(
-            (uint)plane,
-            (uint)native->nb_planes,
-            nameof(plane)
-        );
-        AVDRMPlaneDescriptor descriptor = native->planes[plane];
-        return new(descriptor.object_index, descriptor.offset, descriptor.pitch);
+        unsafe
+        {
+            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(
+                (uint)plane,
+                (uint)native->nb_planes,
+                nameof(plane)
+            );
+            AVDRMPlaneDescriptor descriptor = native->planes[plane];
+            return new(descriptor.object_index, descriptor.offset, descriptor.pitch);
+        }
     }
 
     private AVDRMLayerDescriptor* Layer(int layer)
@@ -184,6 +185,6 @@ public readonly unsafe ref struct DrmFrameDescriptor
             (uint)LayerCount,
             nameof(layer)
         );
-        return (AVDRMLayerDescriptor*)Unsafe.AsPointer(ref _descriptor->layers[layer]);
+        return unsafe((AVDRMLayerDescriptor*)Unsafe.AsPointer(ref _descriptor->layers[layer]));
     }
 }

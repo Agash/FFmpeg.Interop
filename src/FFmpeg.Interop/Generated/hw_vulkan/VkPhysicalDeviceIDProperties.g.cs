@@ -7,7 +7,7 @@ using System.Runtime.CompilerServices;
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct VkPhysicalDeviceIDProperties
+public partial struct VkPhysicalDeviceIDProperties
 {
     public VkStructureType sType;
 

@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct VkMemoryDedicatedAllocateInfo
+public partial struct VkMemoryDedicatedAllocateInfo
 {
     public VkStructureType sType;
 

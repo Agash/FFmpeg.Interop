@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVOptionArrayDef
+public partial struct AVOptionArrayDef
 {
     [NativeTypeName("const char *")]
     public sbyte* def;

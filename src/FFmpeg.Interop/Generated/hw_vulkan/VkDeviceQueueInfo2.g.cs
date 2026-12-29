@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct VkDeviceQueueInfo2
+public partial struct VkDeviceQueueInfo2
 {
     public VkStructureType sType;
 

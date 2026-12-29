@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVSubtitle
+public partial struct AVSubtitle
 {
     [NativeTypeName("uint16_t")]
     public ushort format;

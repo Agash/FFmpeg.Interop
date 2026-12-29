@@ -10,7 +10,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="AVVulkanDeviceContext" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class AVVulkanDeviceContextTests
+public sealed partial class AVVulkanDeviceContextTests
 {
     /// <summary>Validates that the <see cref="AVVulkanDeviceContext" /> struct is blittable.</summary>
     [TestMethod]

@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVStreamGroupEntry
+public partial struct AVStreamGroupEntry
 {
     [NativeTypeName("enum AVStreamGroupEntryType")]
     public AVStreamGroupEntryType type;
@@ -38,13 +38,15 @@ public unsafe partial struct AVStreamGroupEntry
     }
 
     [StructLayout(LayoutKind.Explicit)]
-    public unsafe partial struct _Anonymous_e__Union
+    public partial struct _Anonymous_e__Union
     {
+        /// <remarks>Shares its bytes with the other fields, all of them plain numbers and pointers.</remarks>
         [FieldOffset(0)]
-        public AVStream* stream;
+        public safe AVStream* stream;
 
+        /// <remarks>Shares its bytes with the other fields, all of them plain numbers and pointers.</remarks>
         [FieldOffset(0)]
         [NativeTypeName("struct AVStreamGroup *")]
-        public AVStreamGroup* stream_group;
+        public safe AVStreamGroup* stream_group;
     }
 }

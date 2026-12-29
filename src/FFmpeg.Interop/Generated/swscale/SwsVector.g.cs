@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct SwsVector
+public partial struct SwsVector
 {
     public double* coeff;
 

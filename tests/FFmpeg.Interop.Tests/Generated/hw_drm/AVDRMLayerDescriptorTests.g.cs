@@ -10,7 +10,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="AVDRMLayerDescriptor" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class AVDRMLayerDescriptorTests
+public sealed partial class AVDRMLayerDescriptorTests
 {
     /// <summary>Validates that the <see cref="AVDRMLayerDescriptor" /> struct is blittable.</summary>
     [TestMethod]

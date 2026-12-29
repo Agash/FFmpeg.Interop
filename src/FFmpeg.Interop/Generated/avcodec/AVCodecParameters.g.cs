@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVCodecParameters
+public partial struct AVCodecParameters
 {
     [NativeTypeName("enum AVMediaType")]
     public AVMediaType codec_type;

@@ -10,7 +10,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="AVBitStreamFilterContext" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class AVBitStreamFilterContextTests
+public sealed partial class AVBitStreamFilterContextTests
 {
     /// <summary>Validates that the <see cref="AVBitStreamFilterContext" /> struct is blittable.</summary>
     [TestMethod]

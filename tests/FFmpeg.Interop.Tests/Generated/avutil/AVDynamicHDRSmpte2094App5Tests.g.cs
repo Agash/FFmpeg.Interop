@@ -9,7 +9,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="AVDynamicHDRSmpte2094App5" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class AVDynamicHDRSmpte2094App5Tests
+public sealed partial class AVDynamicHDRSmpte2094App5Tests
 {
     /// <summary>Validates that the <see cref="AVDynamicHDRSmpte2094App5" /> struct is blittable.</summary>
     [TestMethod]

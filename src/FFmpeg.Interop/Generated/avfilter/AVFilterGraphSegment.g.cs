@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVFilterGraphSegment
+public partial struct AVFilterGraphSegment
 {
     public AVFilterGraph* graph;
 

@@ -241,14 +241,17 @@ public sealed class CodingTests
         );
         using Decoder buffered = Decoder.Create(Codec.FindDecoder(CodecId.H264));
 
-        Assert.AreNotEqual(
-            0,
-            lowDelay.NativePointer->flags & Native.LibAVCodec.AV_CODEC_FLAG_LOW_DELAY
-        );
-        Assert.AreEqual(
-            0,
-            buffered.NativePointer->flags & Native.LibAVCodec.AV_CODEC_FLAG_LOW_DELAY
-        );
+        unsafe
+        {
+            Assert.AreNotEqual(
+                0,
+                lowDelay.NativePointer->flags & Native.LibAVCodec.AV_CODEC_FLAG_LOW_DELAY
+            );
+            Assert.AreEqual(
+                0,
+                buffered.NativePointer->flags & Native.LibAVCodec.AV_CODEC_FLAG_LOW_DELAY
+            );
+        }
     }
 
     [TestMethod]

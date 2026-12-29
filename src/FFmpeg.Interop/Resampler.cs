@@ -4,7 +4,7 @@ using static FFmpeg.Interop.Native.LibSwResample;
 namespace FFmpeg.Interop;
 
 /// <summary>Converts audio between sample rates, sample formats and channel layouts (<see cref="SwrContext"/>).</summary>
-public sealed unsafe class Resampler : IDisposable
+public sealed class Resampler : IDisposable
 {
     private readonly SafeResamplerHandle _handle;
 
@@ -32,25 +32,28 @@ public sealed unsafe class Resampler : IDisposable
         AVChannelLayout input = inputLayout.ToNative();
         AVChannelLayout output = outputLayout.ToNative();
         SwrContext* context = null;
-        FFmpegError.ThrowIfError(
-            swr_alloc_set_opts2(
-                &context,
-                &output,
-                outputFormat,
-                outputRate,
-                &input,
-                inputFormat,
-                inputRate,
-                0,
-                null
-            )
-        );
-        _handle = SafeResamplerHandle.Own(context);
-        int initialized = swr_init(context);
-        if (initialized < 0)
+        unsafe
         {
-            _handle.Dispose();
-            FFmpegError.Throw(initialized, "swr_init");
+            FFmpegError.ThrowIfError(
+                swr_alloc_set_opts2(
+                    &context,
+                    &output,
+                    outputFormat,
+                    outputRate,
+                    &input,
+                    inputFormat,
+                    inputRate,
+                    0,
+                    null
+                )
+            );
+            _handle = SafeResamplerHandle.Own(context);
+            int initialized = swr_init(context);
+            if (initialized < 0)
+            {
+                _handle.Dispose();
+                FFmpegError.Throw(initialized, "swr_init");
+            }
         }
 
         _outputLayout = output;
@@ -91,13 +94,13 @@ public sealed unsafe class Resampler : IDisposable
     public int OutputChannels { get; }
 
     /// <summary>The samples buffered inside the resampler, in output samples per channel.</summary>
-    public long Delay => swr_get_delay(NativePointer, OutputRate);
+    public long Delay => unsafe(swr_get_delay(NativePointer, OutputRate));
 
     /// <summary>An upper bound on the output samples per channel the next conversion can produce.</summary>
     /// <param name="inputSamples">The input samples per channel about to be converted.</param>
     /// <returns>The bound.</returns>
     public int GetMaxOutputSamples(int inputSamples) =>
-        FFmpegError.ThrowIfError(swr_get_out_samples(NativePointer, inputSamples));
+        unsafe(FFmpegError.ThrowIfError(swr_get_out_samples(NativePointer, inputSamples)));
 
     /// <summary>
     /// Converts interleaved samples. Both formats must be interleaved; planar audio goes through
@@ -116,20 +119,23 @@ public sealed unsafe class Resampler : IDisposable
         CheckInterleaved<TOut>(OutputFormat, nameof(output));
         int inputSamples = input.Length / InputChannels;
         int outputCapacity = output.Length / OutputChannels;
-        fixed (TIn* source = input)
-        fixed (TOut* target = output)
+        unsafe
         {
-            byte* inPlane = (byte*)source;
-            byte* outPlane = (byte*)target;
-            return FFmpegError.ThrowIfError(
-                swr_convert(
-                    NativePointer,
-                    &outPlane,
-                    outputCapacity,
-                    inputSamples == 0 ? null : &inPlane,
-                    inputSamples
-                )
-            );
+            fixed (TIn* source = input)
+            fixed (TOut* target = output)
+            {
+                byte* inPlane = (byte*)source;
+                byte* outPlane = (byte*)target;
+                return FFmpegError.ThrowIfError(
+                    swr_convert(
+                        NativePointer,
+                        &outPlane,
+                        outputCapacity,
+                        inputSamples == 0 ? null : &inPlane,
+                        inputSamples
+                    )
+                );
+            }
         }
     }
 
@@ -144,13 +150,20 @@ public sealed unsafe class Resampler : IDisposable
     {
         ArgumentNullException.ThrowIfNull(destination);
         AVFrame* output = destination.NativePointer;
-        LibAVUtil.av_frame_unref(output);
-        output->format = (int)OutputFormat.Value;
-        output->sample_rate = OutputRate;
-        output->ch_layout = _outputLayout;
-        FFmpegError.ThrowIfError(
-            swr_convert_frame(NativePointer, output, source is null ? null : source.NativePointer)
-        );
+        unsafe
+        {
+            LibAVUtil.av_frame_unref(output);
+            output->format = (int)OutputFormat.Value;
+            output->sample_rate = OutputRate;
+            output->ch_layout = _outputLayout;
+            FFmpegError.ThrowIfError(
+                swr_convert_frame(
+                    NativePointer,
+                    output,
+                    source is null ? null : source.NativePointer
+                )
+            );
+        }
     }
 
     /// <inheritdoc/>

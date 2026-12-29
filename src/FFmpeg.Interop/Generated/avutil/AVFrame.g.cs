@@ -7,7 +7,7 @@ using System.Runtime.CompilerServices;
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVFrame
+public partial struct AVFrame
 {
     [NativeTypeName("uint8_t *[8]")]
     public _data_e__FixedBuffer data;
@@ -108,7 +108,7 @@ public unsafe partial struct AVFrame
     [NativeTypeName("enum AVAlphaMode")]
     public AVAlphaMode alpha_mode;
 
-    public unsafe partial struct _data_e__FixedBuffer
+    public partial struct _data_e__FixedBuffer
     {
         public byte* e0;
         public byte* e1;
@@ -124,9 +124,12 @@ public unsafe partial struct AVFrame
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
             {
+                ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)index, 8u);
+
+                // SAFETY: the index is one of the fields above, which follow each other.
                 fixed (byte** pThis = &e0)
                 {
-                    return ref pThis[index];
+                    return ref unsafe(pThis[index]);
                 }
             }
         }
@@ -138,7 +141,7 @@ public unsafe partial struct AVFrame
         public int e0;
     }
 
-    public unsafe partial struct _buf_e__FixedBuffer
+    public partial struct _buf_e__FixedBuffer
     {
         public AVBufferRef* e0;
         public AVBufferRef* e1;
@@ -154,9 +157,12 @@ public unsafe partial struct AVFrame
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
             {
+                ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)index, 8u);
+
+                // SAFETY: the index is one of the fields above, which follow each other.
                 fixed (AVBufferRef** pThis = &e0)
                 {
-                    return ref pThis[index];
+                    return ref unsafe(pThis[index]);
                 }
             }
         }

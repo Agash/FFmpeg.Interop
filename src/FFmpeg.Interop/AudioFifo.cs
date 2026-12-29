@@ -7,7 +7,7 @@ namespace FFmpeg.Interop;
 /// A first-in first-out buffer of audio samples (<c>AVAudioFifo</c>): takes frames of any size and gives
 /// frames of the size asked for, as an encoder's fixed frame size needs (AAC's 1024, Opus's 960).
 /// </summary>
-public sealed unsafe class AudioFifo : IDisposable
+public sealed class AudioFifo : IDisposable
 {
     private readonly SampleFormat _format;
     private readonly ChannelLayout _layout;
@@ -34,7 +34,7 @@ public sealed unsafe class AudioFifo : IDisposable
     }
 
     /// <summary>The samples held, per channel.</summary>
-    public int Count => av_audio_fifo_size(Fifo);
+    public int Count => unsafe(av_audio_fifo_size(Fifo));
 
     /// <summary>Appends a frame's samples.</summary>
     /// <param name="frame">A frame in the buffer's format and layout.</param>
@@ -42,19 +42,26 @@ public sealed unsafe class AudioFifo : IDisposable
     {
         ArgumentNullException.ThrowIfNull(frame);
         AVFrame* native = frame.NativePointer;
-        if (
-            native->format != (int)_format.Value
-            || native->ch_layout.nb_channels != _layout.ChannelCount
-        )
+        unsafe
         {
-            throw new ArgumentException(
-                "The frame's format or channels differ from the buffer's.",
-                nameof(frame)
-            );
-        }
+            if (
+                native->format != (int)_format.Value
+                || native->ch_layout.nb_channels != _layout.ChannelCount
+            )
+            {
+                throw new ArgumentException(
+                    "The frame's format or channels differ from the buffer's.",
+                    nameof(frame)
+                );
+            }
 
-        int written = av_audio_fifo_write(Fifo, (void**)native->extended_data, native->nb_samples);
-        FFmpegError.ThrowIfError(written, "av_audio_fifo_write");
+            int written = av_audio_fifo_write(
+                Fifo,
+                (void**)native->extended_data,
+                native->nb_samples
+            );
+            FFmpegError.ThrowIfError(written, "av_audio_fifo_write");
+        }
     }
 
     /// <summary>
@@ -74,32 +81,42 @@ public sealed unsafe class AudioFifo : IDisposable
         }
 
         AVFrame* native = frame.NativePointer;
-        bool fits =
-            native->buf[0] is not null
-            && native->nb_samples == samples
-            && native->format == (int)_format.Value
-            && native->ch_layout.nb_channels == _layout.ChannelCount;
-        if (!fits)
+        unsafe
         {
-            av_frame_unref(native);
-            native->nb_samples = samples;
-            native->format = (int)_format.Value;
-            native->sample_rate = _sampleRate;
-            frame.ChannelLayout = _layout;
-            FFmpegError.ThrowIfError(av_frame_get_buffer(native, 0), "av_frame_get_buffer");
-        }
-        else
-        {
-            FFmpegError.ThrowIfError(av_frame_make_writable(native), "av_frame_make_writable");
+            bool fits =
+                native->buf[0] is not null
+                && native->nb_samples == samples
+                && native->format == (int)_format.Value
+                && native->ch_layout.nb_channels == _layout.ChannelCount;
+            if (!fits)
+            {
+                av_frame_unref(native);
+                native->nb_samples = samples;
+                native->format = (int)_format.Value;
+                native->sample_rate = _sampleRate;
+                frame.ChannelLayout = _layout;
+                FFmpegError.ThrowIfError(av_frame_get_buffer(native, 0), "av_frame_get_buffer");
+            }
+            else
+            {
+                FFmpegError.ThrowIfError(av_frame_make_writable(native), "av_frame_make_writable");
+            }
+
+            int read = av_audio_fifo_read(Fifo, (void**)native->extended_data, samples);
+            FFmpegError.ThrowIfError(read, "av_audio_fifo_read");
         }
 
-        int read = av_audio_fifo_read(Fifo, (void**)native->extended_data, samples);
-        FFmpegError.ThrowIfError(read, "av_audio_fifo_read");
         return true;
     }
 
     /// <summary>Drops every sample held.</summary>
-    public void Clear() => av_audio_fifo_reset(Fifo);
+    public void Clear()
+    {
+        unsafe
+        {
+            av_audio_fifo_reset(Fifo);
+        }
+    }
 
     /// <inheritdoc/>
     public void Dispose()
@@ -108,7 +125,10 @@ public sealed unsafe class AudioFifo : IDisposable
         _fifo = null;
         if (fifo is not null)
         {
-            av_audio_fifo_free(fifo);
+            unsafe
+            {
+                av_audio_fifo_free(fifo);
+            }
         }
     }
 

@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVFilterFormatsConfig
+public partial struct AVFilterFormatsConfig
 {
     public AVFilterFormats* formats;
 

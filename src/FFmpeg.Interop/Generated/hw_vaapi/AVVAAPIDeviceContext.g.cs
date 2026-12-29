@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVVAAPIDeviceContext
+public partial struct AVVAAPIDeviceContext
 {
     [NativeTypeName("VADisplay")]
     public void* display;

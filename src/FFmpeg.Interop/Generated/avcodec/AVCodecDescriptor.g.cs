@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVCodecDescriptor
+public partial struct AVCodecDescriptor
 {
     [NativeTypeName("enum AVCodecID")]
     public AVCodecID id;

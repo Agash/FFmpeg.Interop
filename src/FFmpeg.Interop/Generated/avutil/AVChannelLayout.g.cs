@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVChannelLayout
+public partial struct AVChannelLayout
 {
     [NativeTypeName("enum AVChannelOrder")]
     public AVChannelOrder order;
@@ -20,13 +20,15 @@ public unsafe partial struct AVChannelLayout
     public void* opaque;
 
     [StructLayout(LayoutKind.Explicit)]
-    public unsafe partial struct _u_e__Union
+    public partial struct _u_e__Union
     {
+        /// <remarks>Shares its bytes with the other fields, all of them plain numbers and pointers.</remarks>
         [FieldOffset(0)]
         [NativeTypeName("uint64_t")]
-        public ulong mask;
+        public safe ulong mask;
 
+        /// <remarks>Shares its bytes with the other fields, all of them plain numbers and pointers.</remarks>
         [FieldOffset(0)]
-        public AVChannelCustom* map;
+        public safe AVChannelCustom* map;
     }
 }

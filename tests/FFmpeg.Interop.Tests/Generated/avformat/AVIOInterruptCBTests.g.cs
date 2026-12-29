@@ -10,7 +10,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="AVIOInterruptCB" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class AVIOInterruptCBTests
+public sealed partial class AVIOInterruptCBTests
 {
     /// <summary>Validates that the <see cref="AVIOInterruptCB" /> struct is blittable.</summary>
     [TestMethod]

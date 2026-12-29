@@ -13,7 +13,7 @@ namespace FFmpeg.Interop;
 /// <remarks>
 /// <see cref="Frame.CopyTo"/> is the one-off form, which waits for its copy before returning.
 /// </remarks>
-public sealed unsafe class VulkanFrameCopier : IDisposable
+public sealed class VulkanFrameCopier : IDisposable
 {
     private readonly Lock _gate = new();
     private readonly SafeBufferHandle _device;
@@ -31,15 +31,18 @@ public sealed unsafe class VulkanFrameCopier : IDisposable
             throw new ArgumentException($"{device.Type} is not a Vulkan device.", nameof(device));
         }
 
-        _device = SafeBufferHandle.Own(av_buffer_ref(device.NativePointer), "av_buffer_ref");
-        try
+        unsafe
         {
-            _work = new VulkanQueueWork((AVHWDeviceContext*)_device.Pointer->data);
-        }
-        catch
-        {
-            _device.Dispose();
-            throw;
+            _device = SafeBufferHandle.Own(av_buffer_ref(device.NativePointer), "av_buffer_ref");
+            try
+            {
+                _work = new VulkanQueueWork((AVHWDeviceContext*)_device.Pointer->data);
+            }
+            catch
+            {
+                _device.Dispose();
+                throw;
+            }
         }
     }
 
@@ -64,7 +67,7 @@ public sealed unsafe class VulkanFrameCopier : IDisposable
             ObjectDisposedException.ThrowIf(_disposed, this);
             ulong done = VulkanCopy.Record(_work, source, destination);
             FFmpegError.ThrowIfError(
-                av_frame_copy_props(destination.NativePointer, source.NativePointer)
+                unsafe(av_frame_copy_props(destination.NativePointer, source.NativePointer))
             );
             return done;
         }

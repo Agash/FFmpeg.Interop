@@ -103,7 +103,7 @@ public sealed record AudioEncoderOptions : EncoderOptions
 }
 
 /// <summary>Turns frames into packets.</summary>
-public sealed unsafe class Encoder : CodecContext
+public sealed class Encoder : CodecContext
 {
     // Whether a frame was ever accepted, and whether end of stream came before one was.
     private bool _fed;
@@ -116,10 +116,10 @@ public sealed unsafe class Encoder : CodecContext
     /// The number of samples per channel every audio frame but the last must have, or 0 when the
     /// encoder accepts any.
     /// </summary>
-    public int FrameSize => NativePointer->frame_size;
+    public int FrameSize => Native.frame_size;
 
     /// <summary>The current target bit rate in bits per second.</summary>
-    public long BitRate => NativePointer->bit_rate;
+    public long BitRate => Native.bit_rate;
 
     /// <summary>
     /// Whether the encoder takes a rate control change while running; see
@@ -159,41 +159,47 @@ public sealed unsafe class Encoder : CodecContext
         }
 
         AVDictionary* options = null;
-        try
+        unsafe
         {
-            Set(&options, "b"u8, bitRate);
-            if (maxRate is { } maximum)
+            try
             {
-                Set(&options, "maxrate"u8, maximum);
-            }
+                Set(&options, "b"u8, bitRate);
+                if (maxRate is { } maximum)
+                {
+                    Set(&options, "maxrate"u8, maximum);
+                }
 
-            if (bufferSize is { } buffer)
+                if (bufferSize is { } buffer)
+                {
+                    Set(&options, "bufsize"u8, buffer);
+                }
+
+                int result = LibAVCodec.avcodec_encode_reconfigure(NativePointer, &options);
+                if (result == LibAVUtil.AVERROR(Errno.ENOSYS))
+                {
+                    return false;
+                }
+
+                FFmpegError.ThrowIfError(result, "avcodec_encode_reconfigure");
+                return true;
+            }
+            finally
             {
-                Set(&options, "bufsize"u8, buffer);
+                LibAVUtil.av_dict_free(&options);
             }
-
-            int result = LibAVCodec.avcodec_encode_reconfigure(NativePointer, &options);
-            if (result == LibAVUtil.AVERROR(Errno.ENOSYS))
-            {
-                return false;
-            }
-
-            FFmpegError.ThrowIfError(result, "avcodec_encode_reconfigure");
-            return true;
-        }
-        finally
-        {
-            LibAVUtil.av_dict_free(&options);
         }
 
         static void Set(AVDictionary** options, ReadOnlySpan<byte> key, long value)
         {
-            fixed (byte* name = key)
+            unsafe
             {
-                FFmpegError.ThrowIfError(
-                    LibAVUtil.av_dict_set_int(options, (sbyte*)name, value, 0),
-                    "av_dict_set_int"
-                );
+                fixed (byte* name = key)
+                {
+                    FFmpegError.ThrowIfError(
+                        LibAVUtil.av_dict_set_int(options, (sbyte*)name, value, 0),
+                        "av_dict_set_int"
+                    );
+                }
             }
         }
     }
@@ -207,53 +213,56 @@ public sealed unsafe class Encoder : CodecContext
         ArgumentNullException.ThrowIfNull(options);
         return Create(codec, MediaType.Video, options, context =>
         {
-            context->width = options.Width;
-            context->height = options.Height;
-            context->pix_fmt = options.PixelFormat;
-            context->time_base = options.TimeBase;
-            if (options.FrameRate is { } rate)
+            unsafe
             {
-                context->framerate = rate;
-            }
+                context->width = options.Width;
+                context->height = options.Height;
+                context->pix_fmt = options.PixelFormat;
+                context->time_base = options.TimeBase;
+                if (options.FrameRate is { } rate)
+                {
+                    context->framerate = rate;
+                }
 
-            if (options.GopSize is { } gop)
-            {
-                context->gop_size = gop;
-            }
+                if (options.GopSize is { } gop)
+                {
+                    context->gop_size = gop;
+                }
 
-            if (options.MaxBFrames is { } bFrames)
-            {
-                context->max_b_frames = bFrames;
-            }
+                if (options.MaxBFrames is { } bFrames)
+                {
+                    context->max_b_frames = bFrames;
+                }
 
-            if (options.ColorRange is { } range)
-            {
-                context->color_range = (AVColorRange)range;
-            }
+                if (options.ColorRange is { } range)
+                {
+                    context->color_range = (AVColorRange)range;
+                }
 
-            if (options.ColorPrimaries is { } primaries)
-            {
-                context->color_primaries = (AVColorPrimaries)primaries;
-            }
+                if (options.ColorPrimaries is { } primaries)
+                {
+                    context->color_primaries = (AVColorPrimaries)primaries;
+                }
 
-            if (options.ColorTransfer is { } transfer)
-            {
-                context->color_trc = (AVColorTransferCharacteristic)transfer;
-            }
+                if (options.ColorTransfer is { } transfer)
+                {
+                    context->color_trc = (AVColorTransferCharacteristic)transfer;
+                }
 
-            if (options.ColorSpace is { } space)
-            {
-                context->colorspace = (AVColorSpace)space;
-            }
+                if (options.ColorSpace is { } space)
+                {
+                    context->colorspace = (AVColorSpace)space;
+                }
 
-            if (options.HardwareFrames is { } pool)
-            {
-                context->hw_frames_ctx = pool.NewReference();
-            }
+                if (options.HardwareFrames is { } pool)
+                {
+                    context->hw_frames_ctx = pool.NewReference();
+                }
 
-            if (options.HardwareDevice is { } device)
-            {
-                context->hw_device_ctx = device.NewReference();
+                if (options.HardwareDevice is { } device)
+                {
+                    context->hw_device_ctx = device.NewReference();
+                }
             }
         });
     }
@@ -267,11 +276,14 @@ public sealed unsafe class Encoder : CodecContext
         ArgumentNullException.ThrowIfNull(options);
         return Create(codec, MediaType.Audio, options, context =>
         {
-            context->sample_rate = options.SampleRate;
-            context->sample_fmt = options.SampleFormat;
-            LibAVUtil.av_channel_layout_uninit(&context->ch_layout);
-            context->ch_layout = options.ChannelLayout.ToNative();
-            context->time_base = options.TimeBase ?? new Rational(1, options.SampleRate);
+            unsafe
+            {
+                context->sample_rate = options.SampleRate;
+                context->sample_fmt = options.SampleFormat;
+                LibAVUtil.av_channel_layout_uninit(&context->ch_layout);
+                context->ch_layout = options.ChannelLayout.ToNative();
+                context->time_base = options.TimeBase ?? new Rational(1, options.SampleRate);
+            }
         });
     }
 
@@ -284,11 +296,17 @@ public sealed unsafe class Encoder : CodecContext
     public bool TrySend(Frame frame)
     {
         ArgumentNullException.ThrowIfNull(frame);
-        return Send(frame.NativePointer);
+        return unsafe(Send(frame.NativePointer));
     }
 
     /// <summary>Signals end of stream, so the encoder outputs the packets it still holds.</summary>
-    public void SendEndOfStream() => _ = Send(null);
+    public void SendEndOfStream()
+    {
+        unsafe
+        {
+            _ = Send(null);
+        }
+    }
 
     /// <summary>Receives the next encoded packet, if there is one.</summary>
     /// <param name="packet">The packet to fill; its previous content is released.</param>
@@ -302,16 +320,19 @@ public sealed unsafe class Encoder : CodecContext
         }
 
         AVCodecContext* context = NativePointer;
-        CodecStatus status = Status(
-            avcodec_receive_packet(context, packet.NativePointer),
-            "avcodec_receive_packet"
-        );
-        if (status == CodecStatus.Available)
+        unsafe
         {
-            packet.NativePointer->time_base = context->time_base;
-        }
+            CodecStatus status = Status(
+                avcodec_receive_packet(context, packet.NativePointer),
+                "avcodec_receive_packet"
+            );
+            if (status == CodecStatus.Available)
+            {
+                packet.Native.time_base = context->time_base;
+            }
 
-        return status;
+            return status;
+        }
     }
 
     /// <summary>
@@ -347,30 +368,33 @@ public sealed unsafe class Encoder : CodecContext
         {
             AVCodecContext* context = encoder.NativePointer;
             configure(context);
-            context->thread_count = options.ThreadCount;
-            if (options.BitRate is { } bitRate)
+            unsafe
             {
-                context->bit_rate = bitRate;
-            }
+                context->thread_count = options.ThreadCount;
+                if (options.BitRate is { } bitRate)
+                {
+                    context->bit_rate = bitRate;
+                }
 
-            if (options.MaxRate is { } maxRate)
-            {
-                context->rc_max_rate = maxRate;
-            }
+                if (options.MaxRate is { } maxRate)
+                {
+                    context->rc_max_rate = maxRate;
+                }
 
-            if (options.BufferSize is { } bufferSize)
-            {
-                context->rc_buffer_size = bufferSize;
-            }
+                if (options.BufferSize is { } bufferSize)
+                {
+                    context->rc_buffer_size = bufferSize;
+                }
 
-            if (options.GlobalHeader)
-            {
-                context->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
-            }
+                if (options.GlobalHeader)
+                {
+                    context->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
+                }
 
-            if (options.LowDelay)
-            {
-                context->flags |= AV_CODEC_FLAG_LOW_DELAY;
+                if (options.LowDelay)
+                {
+                    context->flags |= AV_CODEC_FLAG_LOW_DELAY;
+                }
             }
 
             encoder.Open(options.CodecOptions);
@@ -383,7 +407,7 @@ public sealed unsafe class Encoder : CodecContext
         }
     }
 
-    private bool Send(AVFrame* frame)
+    private unsafe bool Send(AVFrame* frame)
     {
         // End of stream for an encoder that never took a frame ends here: there is nothing to drain,
         // and hardware encoders (VA-API among them) dereference state their first frame sets up.
@@ -393,7 +417,7 @@ public sealed unsafe class Encoder : CodecContext
             return true;
         }
 
-        int result = avcodec_send_frame(NativePointer, frame);
+        int result = unsafe(avcodec_send_frame(NativePointer, frame));
         if (result == LibAVUtil.AVERROR_EAGAIN)
         {
             return false;
@@ -437,27 +461,30 @@ public sealed unsafe class Encoder : CodecContext
         /// <returns>Whether a packet is available.</returns>
         public bool MoveNext()
         {
-            while (true)
+            unsafe
             {
-                if (!_sent)
+                while (true)
                 {
-                    _sent = _frame is null
-                        ? _encoder.Send(null)
-                        : _encoder.Send(_frame.NativePointer);
-                }
+                    if (!_sent)
+                    {
+                        _sent = _frame is null
+                            ? _encoder.Send(null)
+                            : _encoder.Send(_frame.NativePointer);
+                    }
 
-                switch (_encoder.Receive(_packet))
-                {
-                    case CodecStatus.Available:
-                        return true;
-                    case CodecStatus.EndOfStream:
-                        return false;
-                    case CodecStatus.NeedsInput when _sent:
-                        return false;
-                    default:
-                        throw new InvalidOperationException(
-                            "The encoder neither accepted input nor produced output."
-                        );
+                    switch (_encoder.Receive(_packet))
+                    {
+                        case CodecStatus.Available:
+                            return true;
+                        case CodecStatus.EndOfStream:
+                            return false;
+                        case CodecStatus.NeedsInput when _sent:
+                            return false;
+                        default:
+                            throw new InvalidOperationException(
+                                "The encoder neither accepted input nor produced output."
+                            );
+                    }
                 }
             }
         }

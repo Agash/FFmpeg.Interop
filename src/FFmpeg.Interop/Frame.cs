@@ -18,7 +18,7 @@ namespace FFmpeg.Interop;
 /// thread-safe.
 /// </para>
 /// </remarks>
-public sealed unsafe class Frame : IDisposable
+public sealed class Frame : IDisposable
 {
     private readonly SafeFrameHandle _handle;
 
@@ -40,89 +40,95 @@ public sealed unsafe class Frame : IDisposable
         }
     }
 
+    // SAFETY: the pointer is checked above, and this object owns what it points at.
+    internal ref AVFrame Native => ref unsafe(*NativePointer);
+
     /// <summary>The picture width in pixels; 0 for audio.</summary>
     public int Width
     {
-        get => NativePointer->width;
-        set => NativePointer->width = value;
+        get => Native.width;
+        set => Native.width = value;
     }
 
     /// <summary>The picture height in pixels; 0 for audio.</summary>
     public int Height
     {
-        get => NativePointer->height;
-        set => NativePointer->height = value;
+        get => Native.height;
+        set => Native.height = value;
     }
 
     /// <summary>The pixel format of a video frame.</summary>
     public PixelFormat PixelFormat
     {
-        get => (AVPixelFormat)NativePointer->format;
-        set => NativePointer->format = (int)value.Value;
+        get => (AVPixelFormat)Native.format;
+        set => Native.format = (int)value.Value;
     }
 
     /// <summary>The sample format of an audio frame.</summary>
     public SampleFormat SampleFormat
     {
-        get => (AVSampleFormat)NativePointer->format;
-        set => NativePointer->format = (int)value.Value;
+        get => (AVSampleFormat)Native.format;
+        set => Native.format = (int)value.Value;
     }
 
     /// <summary>The number of samples per channel in an audio frame.</summary>
     public int SampleCount
     {
-        get => NativePointer->nb_samples;
-        set => NativePointer->nb_samples = value;
+        get => Native.nb_samples;
+        set => Native.nb_samples = value;
     }
 
     /// <summary>The sample rate of an audio frame.</summary>
     public int SampleRate
     {
-        get => NativePointer->sample_rate;
-        set => NativePointer->sample_rate = value;
+        get => Native.sample_rate;
+        set => Native.sample_rate = value;
     }
 
     /// <summary>The channel layout of an audio frame.</summary>
     public ChannelLayout ChannelLayout
     {
-        get => ChannelLayout.FromNative(&NativePointer->ch_layout);
+        get => unsafe(ChannelLayout.FromNative(&NativePointer->ch_layout));
         set
         {
             AVFrame* frame = NativePointer;
-            av_channel_layout_uninit(&frame->ch_layout);
-            frame->ch_layout = value.ToNative();
+            unsafe
+            {
+                av_channel_layout_uninit(&frame->ch_layout);
+                frame->ch_layout = value.ToNative();
+            }
         }
     }
 
     /// <summary>The presentation timestamp in <see cref="TimeBase"/> units, or null when unset.</summary>
     public long? PresentationTimestamp
     {
-        get => NativePointer->pts == AV_NOPTS_VALUE ? null : NativePointer->pts;
-        set => NativePointer->pts = value ?? AV_NOPTS_VALUE;
+        get => Native.pts == AV_NOPTS_VALUE ? null : Native.pts;
+        set => Native.pts = value ?? AV_NOPTS_VALUE;
     }
 
     /// <summary>The duration in <see cref="TimeBase"/> units, or 0 when unknown.</summary>
     public long Duration
     {
-        get => NativePointer->duration;
-        set => NativePointer->duration = value;
+        get => Native.duration;
+        set => Native.duration = value;
     }
 
     /// <summary>The time base of <see cref="PresentationTimestamp"/> and <see cref="Duration"/>.</summary>
     public Rational TimeBase
     {
-        get => NativePointer->time_base;
-        set => NativePointer->time_base = value;
+        get => Native.time_base;
+        set => Native.time_base = value;
     }
 
     /// <summary>Whether the frame is a key frame.</summary>
     public bool IsKeyFrame
     {
-        get => (NativePointer->flags & AV_FRAME_FLAG_KEY) != 0;
+        get => (Native.flags & AV_FRAME_FLAG_KEY) != 0;
         set =>
-            NativePointer->flags = value
-                ? NativePointer->flags | AV_FRAME_FLAG_KEY
-                : NativePointer->flags & ~AV_FRAME_FLAG_KEY;
+            Native.flags = value
+                ? Native.flags | AV_FRAME_FLAG_KEY
+                : Native.flags & ~AV_FRAME_FLAG_KEY;
     }
 
     /// <summary>
@@ -132,36 +138,36 @@ public sealed unsafe class Frame : IDisposable
     /// </summary>
     public PictureType PictureType
     {
-        get => (PictureType)NativePointer->pict_type;
-        set => NativePointer->pict_type = (AVPictureType)value;
+        get => (PictureType)Native.pict_type;
+        set => Native.pict_type = (AVPictureType)value;
     }
 
     /// <summary>The range of the frame's sample values.</summary>
     public ColorRange ColorRange
     {
-        get => (ColorRange)NativePointer->color_range;
-        set => NativePointer->color_range = (AVColorRange)value;
+        get => (ColorRange)Native.color_range;
+        set => Native.color_range = (AVColorRange)value;
     }
 
     /// <summary>The frame's colour primaries.</summary>
     public ColorPrimaries ColorPrimaries
     {
-        get => (ColorPrimaries)NativePointer->color_primaries;
-        set => NativePointer->color_primaries = (AVColorPrimaries)value;
+        get => (ColorPrimaries)Native.color_primaries;
+        set => Native.color_primaries = (AVColorPrimaries)value;
     }
 
     /// <summary>The frame's transfer characteristics.</summary>
     public ColorTransfer ColorTransfer
     {
-        get => (ColorTransfer)NativePointer->color_trc;
-        set => NativePointer->color_trc = (AVColorTransferCharacteristic)value;
+        get => (ColorTransfer)Native.color_trc;
+        set => Native.color_trc = (AVColorTransferCharacteristic)value;
     }
 
     /// <summary>The matrix from RGB to the frame's luma and chroma.</summary>
     public ColorSpace ColorSpace
     {
-        get => (ColorSpace)NativePointer->colorspace;
-        set => NativePointer->colorspace = (AVColorSpace)value;
+        get => (ColorSpace)Native.colorspace;
+        set => Native.colorspace = (AVColorSpace)value;
     }
 
     /// <summary>
@@ -170,18 +176,18 @@ public sealed unsafe class Frame : IDisposable
     /// </summary>
     public ChromaLocation ChromaLocation
     {
-        get => (ChromaLocation)NativePointer->chroma_location;
-        set => NativePointer->chroma_location = (AVChromaLocation)value;
+        get => (ChromaLocation)Native.chroma_location;
+        set => Native.chroma_location = (AVChromaLocation)value;
     }
 
     /// <summary>Whether the frame holds picture or sample data.</summary>
-    public bool HasData => NativePointer->buf.e0 is not null;
+    public bool HasData => Native.buf.e0 is not null;
 
     /// <summary>Whether the data can be written in place: this frame holds the only reference to it.</summary>
-    public bool IsWritable => av_frame_is_writable(NativePointer) != 0;
+    public bool IsWritable => unsafe(av_frame_is_writable(NativePointer) != 0);
 
     /// <summary>Whether the frame's data is in a hardware surface rather than system memory.</summary>
-    public bool IsHardwareFrame => NativePointer->hw_frames_ctx is not null;
+    public bool IsHardwareFrame => Native.hw_frames_ctx is not null;
 
     /// <summary>
     /// Allocates new picture buffers, releasing any the frame held. Their contents are undefined until
@@ -204,11 +210,14 @@ public sealed unsafe class Frame : IDisposable
         }
 
         AVFrame* frame = NativePointer;
-        av_frame_unref(frame);
-        frame->width = width;
-        frame->height = height;
-        frame->format = (int)format.Value;
-        FFmpegError.ThrowIfError(av_frame_get_buffer(frame, alignment));
+        unsafe
+        {
+            av_frame_unref(frame);
+            frame->width = width;
+            frame->height = height;
+            frame->format = (int)format.Value;
+            FFmpegError.ThrowIfError(av_frame_get_buffer(frame, alignment));
+        }
     }
 
     /// <summary>
@@ -221,21 +230,24 @@ public sealed unsafe class Frame : IDisposable
         AVFrame* frame = SoftwareVideoFrame();
         MakeWritable();
         nint* lineSizes = stackalloc nint[4];
-        for (int plane = 0; plane < 4; plane++)
+        unsafe
         {
-            lineSizes[plane] = frame->linesize[plane];
-        }
+            for (int plane = 0; plane < 4; plane++)
+            {
+                lineSizes[plane] = frame->linesize[plane];
+            }
 
-        FFmpegError.ThrowIfError(
-            av_image_fill_black(
-                (byte**)&frame->data,
-                lineSizes,
-                (AVPixelFormat)frame->format,
-                frame->color_range,
-                frame->width,
-                frame->height
-            )
-        );
+            FFmpegError.ThrowIfError(
+                av_image_fill_black(
+                    (byte**)&frame->data,
+                    lineSizes,
+                    (AVPixelFormat)frame->format,
+                    frame->color_range,
+                    frame->width,
+                    frame->height
+                )
+            );
+        }
     }
 
     /// <summary>Allocates new sample buffers, releasing any the frame held.</summary>
@@ -253,12 +265,15 @@ public sealed unsafe class Frame : IDisposable
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sampleCount);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sampleRate);
         AVFrame* frame = NativePointer;
-        av_frame_unref(frame);
-        frame->nb_samples = sampleCount;
-        frame->format = (int)format.Value;
-        frame->ch_layout = layout.ToNative();
-        frame->sample_rate = sampleRate;
-        FFmpegError.ThrowIfError(av_frame_get_buffer(frame, 0));
+        unsafe
+        {
+            av_frame_unref(frame);
+            frame->nb_samples = sampleCount;
+            frame->format = (int)format.Value;
+            frame->ch_layout = layout.ToNative();
+            frame->sample_rate = sampleRate;
+            FFmpegError.ThrowIfError(av_frame_get_buffer(frame, 0));
+        }
     }
 
     /// <summary>
@@ -290,21 +305,25 @@ public sealed unsafe class Frame : IDisposable
         try
         {
             AVFrame* frame = result._handle.Pointer;
-            frame->buf.e0 = ManagedBuffer.Create(image[..size], readOnly: true);
-            frame->width = width;
-            frame->height = height;
-            frame->format = (int)format.Value;
-            FFmpegError.ThrowIfError(
-                av_image_fill_arrays(
-                    (byte**)&frame->data,
-                    (int*)&frame->linesize,
-                    frame->buf.e0->data,
-                    format,
-                    width,
-                    height,
-                    alignment
-                )
-            );
+            unsafe
+            {
+                frame->buf.e0 = ManagedBuffer.Create(image[..size], readOnly: true);
+                frame->width = width;
+                frame->height = height;
+                frame->format = (int)format.Value;
+                FFmpegError.ThrowIfError(
+                    av_image_fill_arrays(
+                        (byte**)&frame->data,
+                        (int*)&frame->linesize,
+                        frame->buf.e0->data,
+                        format,
+                        width,
+                        height,
+                        alignment
+                    )
+                );
+            }
+
             return result;
         }
         catch
@@ -315,10 +334,22 @@ public sealed unsafe class Frame : IDisposable
     }
 
     /// <summary>Releases the frame's data and clears its properties, keeping the instance for reuse.</summary>
-    public void Reset() => av_frame_unref(NativePointer);
+    public void Reset()
+    {
+        unsafe
+        {
+            av_frame_unref(NativePointer);
+        }
+    }
 
     /// <summary>Copies the data if it is shared, so it can be written without affecting other references.</summary>
-    public void MakeWritable() => FFmpegError.ThrowIfError(av_frame_make_writable(NativePointer));
+    public void MakeWritable()
+    {
+        unsafe
+        {
+            FFmpegError.ThrowIfError(av_frame_make_writable(NativePointer));
+        }
+    }
 
     /// <summary>Makes this frame another reference to <paramref name="source"/>'s data, without copying it.</summary>
     /// <param name="source">The frame to share.</param>
@@ -331,8 +362,11 @@ public sealed unsafe class Frame : IDisposable
         }
 
         AVFrame* frame = NativePointer;
-        av_frame_unref(frame);
-        FFmpegError.ThrowIfError(av_frame_ref(frame, source.NativePointer));
+        unsafe
+        {
+            av_frame_unref(frame);
+            FFmpegError.ThrowIfError(av_frame_ref(frame, source.NativePointer));
+        }
     }
 
     /// <summary>Moves <paramref name="source"/>'s data and properties into this frame, leaving it empty.</summary>
@@ -346,21 +380,24 @@ public sealed unsafe class Frame : IDisposable
         }
 
         AVFrame* frame = NativePointer;
-        av_frame_unref(frame);
-        av_frame_move_ref(frame, source.NativePointer);
+        unsafe
+        {
+            av_frame_unref(frame);
+            av_frame_move_ref(frame, source.NativePointer);
+        }
     }
 
     /// <summary>A new frame referencing the same data, without copying it.</summary>
     /// <returns>The new frame.</returns>
     public Frame Clone() =>
-        new(SafeFrameHandle.Wrap(av_frame_clone(NativePointer), "av_frame_clone"));
+        unsafe(new(SafeFrameHandle.Wrap(av_frame_clone(NativePointer), "av_frame_clone")));
 
     /// <summary>Copies timestamps, flags and metadata, but not data, from another frame.</summary>
     /// <param name="source">The frame to copy from.</param>
     public void CopyPropertiesFrom(Frame source)
     {
         ArgumentNullException.ThrowIfNull(source);
-        FFmpegError.ThrowIfError(av_frame_copy_props(NativePointer, source.NativePointer));
+        FFmpegError.ThrowIfError(unsafe(av_frame_copy_props(NativePointer, source.NativePointer)));
     }
 
     /// <summary>One plane of a video frame in system memory, read-only.</summary>
@@ -369,12 +406,12 @@ public sealed unsafe class Frame : IDisposable
     public ReadOnlyImagePlane GetPlane(int plane)
     {
         AVFrame* frame = VideoPlaneFrame(plane);
-        return new(
+        return unsafe(new(
             frame->data[plane],
             frame->linesize[plane],
             RowLength(frame, plane),
             PixelFormat.PlaneHeight(plane, frame->height)
-        );
+        ));
     }
 
     /// <summary>One plane of a video frame in system memory, made writable first.</summary>
@@ -384,12 +421,12 @@ public sealed unsafe class Frame : IDisposable
     {
         AVFrame* frame = VideoPlaneFrame(plane);
         MakeWritable();
-        return new(
+        return unsafe(new(
             frame->data[plane],
             frame->linesize[plane],
             RowLength(frame, plane),
             PixelFormat.PlaneHeight(plane, frame->height)
-        );
+        ));
     }
 
     /// <summary>The size of the picture packed with the given row alignment.</summary>
@@ -405,20 +442,23 @@ public sealed unsafe class Frame : IDisposable
     public int CopyImageTo(Span<byte> destination, int alignment = 1)
     {
         AVFrame* frame = SoftwareVideoFrame();
-        fixed (byte* target = destination)
+        unsafe
         {
-            return FFmpegError.ThrowIfError(
-                av_image_copy_to_buffer(
-                    target,
-                    destination.Length,
-                    (byte**)&frame->data,
-                    (int*)&frame->linesize,
-                    (AVPixelFormat)frame->format,
-                    frame->width,
-                    frame->height,
-                    alignment
-                )
-            );
+            fixed (byte* target = destination)
+            {
+                return FFmpegError.ThrowIfError(
+                    av_image_copy_to_buffer(
+                        target,
+                        destination.Length,
+                        (byte**)&frame->data,
+                        (int*)&frame->linesize,
+                        (AVPixelFormat)frame->format,
+                        frame->width,
+                        frame->height,
+                        alignment
+                    )
+                );
+            }
         }
     }
 
@@ -437,28 +477,31 @@ public sealed unsafe class Frame : IDisposable
 
         byte** planes = stackalloc byte*[4];
         int* strides = stackalloc int[4];
-        fixed (byte* packed = source)
+        unsafe
         {
-            FFmpegError.ThrowIfError(
-                av_image_fill_arrays(
+            fixed (byte* packed = source)
+            {
+                FFmpegError.ThrowIfError(
+                    av_image_fill_arrays(
+                        planes,
+                        strides,
+                        packed,
+                        (AVPixelFormat)frame->format,
+                        frame->width,
+                        frame->height,
+                        alignment
+                    )
+                );
+                av_image_copy(
+                    (byte**)&frame->data,
+                    (int*)&frame->linesize,
                     planes,
                     strides,
-                    packed,
                     (AVPixelFormat)frame->format,
                     frame->width,
-                    frame->height,
-                    alignment
-                )
-            );
-            av_image_copy(
-                (byte**)&frame->data,
-                (int*)&frame->linesize,
-                planes,
-                strides,
-                (AVPixelFormat)frame->format,
-                frame->width,
-                frame->height
-            );
+                    frame->height
+                );
+            }
         }
     }
 
@@ -492,10 +535,13 @@ public sealed unsafe class Frame : IDisposable
     public void TransferTo(Frame destination)
     {
         ArgumentNullException.ThrowIfNull(destination);
-        FFmpegError.ThrowIfError(
-            av_hwframe_transfer_data(destination.NativePointer, NativePointer, 0)
-        );
-        FFmpegError.ThrowIfError(av_frame_copy_props(destination.NativePointer, NativePointer));
+        unsafe
+        {
+            FFmpegError.ThrowIfError(
+                av_hwframe_transfer_data(destination.NativePointer, NativePointer, 0)
+            );
+            FFmpegError.ThrowIfError(av_frame_copy_props(destination.NativePointer, NativePointer));
+        }
     }
 
     /// <summary>
@@ -511,30 +557,33 @@ public sealed unsafe class Frame : IDisposable
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(pool);
         AVFrame* source = NativePointer;
-        if (source->hw_frames_ctx is null)
+        unsafe
         {
-            throw new InvalidOperationException("Only a hardware frame is downloaded.");
+            if (source->hw_frames_ctx is null)
+            {
+                throw new InvalidOperationException("Only a hardware frame is downloaded.");
+            }
+
+            var frames = (AVHWFramesContext*)source->hw_frames_ctx->data;
+            AVPixelFormat* formats = null;
+            FFmpegError.ThrowIfError(
+                av_hwframe_transfer_get_formats(
+                    source->hw_frames_ctx,
+                    AVHWFrameTransferDirection.AV_HWFRAME_TRANSFER_DIRECTION_FROM,
+                    &formats,
+                    0
+                )
+            );
+            AVPixelFormat format = formats[0];
+            av_freep(&formats);
+
+            pool.Allocate(destination, frames->width, frames->height, new PixelFormat(format));
+            AVFrame* target = destination.NativePointer;
+            FFmpegError.ThrowIfError(av_hwframe_transfer_data(target, source, 0));
+            FFmpegError.ThrowIfError(av_frame_copy_props(target, source));
+            target->width = source->width;
+            target->height = source->height;
         }
-
-        var frames = (AVHWFramesContext*)source->hw_frames_ctx->data;
-        AVPixelFormat* formats = null;
-        FFmpegError.ThrowIfError(
-            av_hwframe_transfer_get_formats(
-                source->hw_frames_ctx,
-                AVHWFrameTransferDirection.AV_HWFRAME_TRANSFER_DIRECTION_FROM,
-                &formats,
-                0
-            )
-        );
-        AVPixelFormat format = formats[0];
-        av_freep(&formats);
-
-        pool.Allocate(destination, frames->width, frames->height, new PixelFormat(format));
-        AVFrame* target = destination.NativePointer;
-        FFmpegError.ThrowIfError(av_hwframe_transfer_data(target, source, 0));
-        FFmpegError.ThrowIfError(av_frame_copy_props(target, source));
-        target->width = source->width;
-        target->height = source->height;
     }
 
     /// <summary>
@@ -554,33 +603,36 @@ public sealed unsafe class Frame : IDisposable
         ArgumentNullException.ThrowIfNull(destination);
         PixelFormat source = PixelFormat;
         PixelFormat target = destination.PixelFormat;
-        if (source.IsHardware || target.IsHardware)
+        unsafe
         {
-            if (source != PixelFormat.Vulkan || target != PixelFormat.Vulkan)
+            if (source.IsHardware || target.IsHardware)
             {
-                throw new NotSupportedException(
-                    $"Copying {source} to {target} is not supported: hardware frames copy between Vulkan "
-                        + $"surfaces of one device; {nameof(TransferTo)} moves pictures to and from system memory."
-                );
+                if (source != PixelFormat.Vulkan || target != PixelFormat.Vulkan)
+                {
+                    throw new NotSupportedException(
+                        $"Copying {source} to {target} is not supported: hardware frames copy between Vulkan "
+                            + $"surfaces of one device; {nameof(TransferTo)} moves pictures to and from system memory."
+                    );
+                }
+
+                VulkanCopy.Copy(this, destination);
+            }
+            else
+            {
+                if (Width != destination.Width || Height != destination.Height || source != target)
+                {
+                    throw new ArgumentException(
+                        $"The frames differ ({Width}x{Height} {source}, {destination.Width}x{destination.Height} {target}).",
+                        nameof(destination)
+                    );
+                }
+
+                destination.MakeWritable();
+                FFmpegError.ThrowIfError(av_frame_copy(destination.NativePointer, NativePointer));
             }
 
-            VulkanCopy.Copy(this, destination);
+            FFmpegError.ThrowIfError(av_frame_copy_props(destination.NativePointer, NativePointer));
         }
-        else
-        {
-            if (Width != destination.Width || Height != destination.Height || source != target)
-            {
-                throw new ArgumentException(
-                    $"The frames differ ({Width}x{Height} {source}, {destination.Width}x{destination.Height} {target}).",
-                    nameof(destination)
-                );
-            }
-
-            destination.MakeWritable();
-            FFmpegError.ThrowIfError(av_frame_copy(destination.NativePointer, NativePointer));
-        }
-
-        FFmpegError.ThrowIfError(av_frame_copy_props(destination.NativePointer, NativePointer));
     }
 
     /// <summary>
@@ -593,7 +645,7 @@ public sealed unsafe class Frame : IDisposable
     {
         ArgumentNullException.ThrowIfNull(destination);
         FFmpegError.ThrowIfError(
-            av_hwframe_map(destination.NativePointer, NativePointer, (int)access)
+            unsafe(av_hwframe_map(destination.NativePointer, NativePointer, (int)access))
         );
     }
 
@@ -610,40 +662,46 @@ public sealed unsafe class Frame : IDisposable
         ArgumentNullException.ThrowIfNull(pool);
         ArgumentNullException.ThrowIfNull(destination);
         AVFrame* target = destination.NativePointer;
-        av_frame_unref(target);
-        target->format = (int)pool.Format.Value;
-        target->hw_frames_ctx = pool.NewReference();
-        FFmpegError.ThrowIfError(av_hwframe_map(target, NativePointer, (int)access));
-        FFmpegError.ThrowIfError(av_frame_copy_props(target, NativePointer));
+        unsafe
+        {
+            av_frame_unref(target);
+            target->format = (int)pool.Format.Value;
+            target->hw_frames_ctx = pool.NewReference();
+            FFmpegError.ThrowIfError(av_hwframe_map(target, NativePointer, (int)access));
+            FFmpegError.ThrowIfError(av_frame_copy_props(target, NativePointer));
+        }
     }
 
     /// <inheritdoc/>
     public void Dispose() => _handle.Dispose();
 
-    private static int RowLength(AVFrame* frame, int plane) =>
-        FFmpegError.ThrowIfError(
+    private static unsafe int RowLength(AVFrame* frame, int plane) =>
+        unsafe(FFmpegError.ThrowIfError(
             av_image_get_linesize((AVPixelFormat)frame->format, frame->width, plane)
-        );
+        ));
 
     private AVFrame* SoftwareVideoFrame()
     {
         AVFrame* frame = NativePointer;
-        PixelFormat format = (AVPixelFormat)frame->format;
-        if (frame->width <= 0 || format == PixelFormat.None)
+        unsafe
         {
-            throw new InvalidOperationException("The frame is not a video frame.");
-        }
+            PixelFormat format = (AVPixelFormat)frame->format;
+            if (frame->width <= 0 || format == PixelFormat.None)
+            {
+                throw new InvalidOperationException("The frame is not a video frame.");
+            }
 
-        if (format.IsHardware)
-        {
-            throw new InvalidOperationException(
-                $"The frame is a {format} hardware surface; {nameof(TransferTo)} a system-memory frame to read its pixels."
-            );
-        }
+            if (format.IsHardware)
+            {
+                throw new InvalidOperationException(
+                    $"The frame is a {format} hardware surface; {nameof(TransferTo)} a system-memory frame to read its pixels."
+                );
+            }
 
-        if (frame->data[0] is null)
-        {
-            throw new InvalidOperationException("The frame has no picture data.");
+            if (frame->data[0] is null)
+            {
+                throw new InvalidOperationException("The frame has no picture data.");
+            }
         }
 
         return frame;
@@ -664,34 +722,39 @@ public sealed unsafe class Frame : IDisposable
         where T : unmanaged
     {
         AVFrame* frame = NativePointer;
-        SampleFormat format = (AVSampleFormat)frame->format;
-        if (
-            frame->nb_samples <= 0
-            || frame->width != 0
-            || format == SampleFormat.None
-            || frame->extended_data is null
-        )
+        unsafe
         {
-            throw new InvalidOperationException("The frame is not an audio frame with samples.");
-        }
+            SampleFormat format = (AVSampleFormat)frame->format;
+            if (
+                frame->nb_samples <= 0
+                || frame->width != 0
+                || format == SampleFormat.None
+                || frame->extended_data is null
+            )
+            {
+                throw new InvalidOperationException(
+                    "The frame is not an audio frame with samples."
+                );
+            }
 
-        if (sizeof(T) != format.BytesPerSample)
-        {
-            throw new ArgumentException(
-                $"{typeof(T).Name} is {sizeof(T)} bytes; {format} samples are {format.BytesPerSample}.",
-                nameof(T)
+            if (sizeof(T) != format.BytesPerSample)
+            {
+                throw new ArgumentException(
+                    $"{typeof(T).Name} is {sizeof(T)} bytes; {format} samples are {format.BytesPerSample}.",
+                    nameof(T)
+                );
+            }
+
+            int channels = frame->ch_layout.nb_channels;
+            int planes = format.IsPlanar ? channels : 1;
+            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(
+                (uint)plane,
+                (uint)planes,
+                nameof(plane)
             );
+            int count = format.IsPlanar ? frame->nb_samples : frame->nb_samples * channels;
+            return new Span<T>(frame->extended_data[plane], count);
         }
-
-        int channels = frame->ch_layout.nb_channels;
-        int planes = format.IsPlanar ? channels : 1;
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(
-            (uint)plane,
-            (uint)planes,
-            nameof(plane)
-        );
-        int count = format.IsPlanar ? frame->nb_samples : frame->nb_samples * channels;
-        return new Span<T>(frame->extended_data[plane], count);
     }
 }
 

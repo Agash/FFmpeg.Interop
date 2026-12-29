@@ -11,7 +11,7 @@ namespace FFmpeg.Interop;
 /// Only the unspecified and native orders are represented. Custom and ambisonic layouts own a heap
 /// allocated channel map; code that needs them uses <see cref="AVChannelLayout"/> directly.
 /// </remarks>
-public readonly unsafe record struct ChannelLayout
+public readonly record struct ChannelLayout
 {
     private ChannelLayout(AVChannelOrder order, int channelCount, ulong mask)
     {
@@ -44,8 +44,12 @@ public readonly unsafe record struct ChannelLayout
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(channelCount);
         AVChannelLayout native = default;
-        LibAVUtil.av_channel_layout_default(&native, channelCount);
-        return FromNative(&native);
+        unsafe
+        {
+            LibAVUtil.av_channel_layout_default(&native, channelCount);
+        }
+
+        return unsafe(FromNative(&native));
     }
 
     /// <summary>A native-order layout from its <c>AV_CH_*</c> bits.</summary>
@@ -54,8 +58,8 @@ public readonly unsafe record struct ChannelLayout
     public static ChannelLayout FromMask(ulong mask)
     {
         AVChannelLayout native = default;
-        FFmpegError.ThrowIfError(LibAVUtil.av_channel_layout_from_mask(&native, mask));
-        return FromNative(&native);
+        FFmpegError.ThrowIfError(unsafe(LibAVUtil.av_channel_layout_from_mask(&native, mask)));
+        return unsafe(FromNative(&native));
     }
 
     /// <summary>FFmpeg's description of the layout, for example <c>stereo</c> or <c>5.1</c>.</summary>
@@ -64,13 +68,13 @@ public readonly unsafe record struct ChannelLayout
     {
         AVChannelLayout native = ToNative();
         sbyte* buffer = stackalloc sbyte[64];
-        return LibAVUtil.av_channel_layout_describe(&native, buffer, 64) < 0
+        return unsafe(LibAVUtil.av_channel_layout_describe(&native, buffer, 64) < 0
             ? $"{ChannelCount} channels"
-            : NativeString.Read(buffer) ?? string.Empty;
+            : NativeString.Read(buffer) ?? string.Empty);
     }
 
-    internal static ChannelLayout FromNative(AVChannelLayout* native) =>
-        native->order is AV_CHANNEL_ORDER_NATIVE or AV_CHANNEL_ORDER_UNSPEC
+    internal static unsafe ChannelLayout FromNative(AVChannelLayout* native) =>
+        unsafe(native->order is AV_CHANNEL_ORDER_NATIVE or AV_CHANNEL_ORDER_UNSPEC
             ? new(
                 native->order,
                 native->nb_channels,
@@ -78,7 +82,7 @@ public readonly unsafe record struct ChannelLayout
             )
             : throw new NotSupportedException(
                 $"Channel order {native->order} is not represented by ChannelLayout."
-            );
+            ));
 
     internal AVChannelLayout ToNative()
     {

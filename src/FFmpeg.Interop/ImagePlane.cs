@@ -38,10 +38,10 @@ public readonly ref struct ReadOnlyImagePlane
     public ReadOnlySpan<byte> GetRow(int row)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)row, (uint)Height, nameof(row));
-        return MemoryMarshal.CreateReadOnlySpan(
+        return unsafe(MemoryMarshal.CreateReadOnlySpan(
             ref Unsafe.Add(ref _origin, (nint)row * Stride),
             RowLength
-        );
+        ));
     }
 
     /// <summary>Copies the plane into a tightly packed buffer of <c>RowLength * Height</c> bytes.</summary>
@@ -70,7 +70,7 @@ public readonly ref struct ImagePlane
 
     internal unsafe ImagePlane(byte* origin, int stride, int rowLength, int height)
     {
-        _origin = ref Unsafe.AsRef<byte>(origin);
+        _origin = ref unsafe(Unsafe.AsRef<byte>(origin));
         Stride = stride;
         RowLength = rowLength;
         Height = height;
@@ -91,7 +91,7 @@ public readonly ref struct ImagePlane
     public Span<byte> GetRow(int row)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)row, (uint)Height, nameof(row));
-        return MemoryMarshal.CreateSpan(ref Unsafe.Add(ref _origin, (nint)row * Stride), RowLength);
+        return unsafe(MemoryMarshal.CreateSpan(ref Unsafe.Add(ref _origin, (nint)row * Stride), RowLength));
     }
 
     /// <summary>Fills the plane from a tightly packed buffer of <c>RowLength * Height</c> bytes.</summary>

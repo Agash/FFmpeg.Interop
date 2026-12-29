@@ -10,7 +10,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="VkSubmitInfo" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class VkSubmitInfoTests
+public sealed partial class VkSubmitInfoTests
 {
     /// <summary>Validates that the <see cref="VkSubmitInfo" /> struct is blittable.</summary>
     [TestMethod]

@@ -38,7 +38,7 @@ public readonly record struct SampleFormat(AVSampleFormat Value)
     public static SampleFormat DoublePlanar => new(AV_SAMPLE_FMT_DBLP);
 
     /// <summary>FFmpeg's name for the format, or null for <see cref="None"/>.</summary>
-    public unsafe string? Name => NativeString.Read(LibAVUtil.av_get_sample_fmt_name(Value));
+    public string? Name => unsafe(NativeString.Read(LibAVUtil.av_get_sample_fmt_name(Value)));
 
     /// <summary>The size of one sample of one channel, in bytes; 0 for <see cref="None"/>.</summary>
     public int BytesPerSample => Math.Max(0, LibAVUtil.av_get_bytes_per_sample(Value));
@@ -56,11 +56,11 @@ public readonly record struct SampleFormat(AVSampleFormat Value)
     /// <param name="name">The name.</param>
     /// <param name="format">The format, or <see cref="None"/>.</param>
     /// <returns>Whether the name is known.</returns>
-    public static unsafe bool TryParse(string name, out SampleFormat format)
+    public static bool TryParse(string name, out SampleFormat format)
     {
         ArgumentNullException.ThrowIfNull(name);
         using Utf8String native = new(name);
-        format = new(LibAVUtil.av_get_sample_fmt(native));
+        format = unsafe(new(LibAVUtil.av_get_sample_fmt(native)));
         return format != None;
     }
 

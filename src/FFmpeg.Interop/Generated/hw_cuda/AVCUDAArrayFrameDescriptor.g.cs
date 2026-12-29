@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVCUDAArrayFrameDescriptor
+public partial struct AVCUDAArrayFrameDescriptor
 {
     [NativeTypeName("CUarray")]
     public void* array;

@@ -10,7 +10,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="CUDA_ARRAY3D_DESCRIPTOR_st" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class CUDA_ARRAY3D_DESCRIPTOR_stTests
+public sealed partial class CUDA_ARRAY3D_DESCRIPTOR_stTests
 {
     /// <summary>Validates that the <see cref="CUDA_ARRAY3D_DESCRIPTOR_st" /> struct is blittable.</summary>
     [TestMethod]

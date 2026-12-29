@@ -1,7 +1,8 @@
 using System.Collections.Immutable;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
-using Windows.Win32.Graphics.Direct3D12;
+using FFmpeg.Interop.Native.Direct3D;
 
 namespace FFmpeg.Interop.Tests;
 
@@ -484,11 +485,14 @@ public sealed class HardwareCodecTests
             Adapter(GpuVendor.Nvidia)
         );
         Assert.IsTrue(opened.TryGetD3D11(out D3D11Device application));
-        using HardwareDevice wrapped = HardwareDevice.FromD3D11Device(application.Device);
-        Assert.IsTrue(wrapped.TryGetD3D11(out D3D11Device shared));
-        Assert.AreEqual(application.Device, shared.Device);
+        unsafe
+        {
+            using HardwareDevice wrapped = HardwareDevice.FromD3D11Device(application.Device);
+            Assert.IsTrue(wrapped.TryGetD3D11(out D3D11Device shared));
+            Assert.AreEqual(application.Device, shared.Device);
 
-        await AssertEncodeOnDeviceAsync("h264_nvenc", wrapped, EncoderInput.Surfaces);
+            await AssertEncodeOnDeviceAsync("h264_nvenc", wrapped, EncoderInput.Surfaces);
+        }
     }
 
     [TestMethod]
@@ -501,9 +505,12 @@ public sealed class HardwareCodecTests
             Adapter(GpuVendor.Nvidia)
         );
         Assert.IsTrue(opened.TryGetD3D12(out D3D12Device application));
-        using HardwareDevice wrapped = HardwareDevice.FromD3D12Device(application.Device);
+        unsafe
+        {
+            using HardwareDevice wrapped = HardwareDevice.FromD3D12Device(application.Device);
 
-        await AssertEncodeOnDeviceAsync("h264_d3d12va", wrapped, EncoderInput.Surfaces);
+            await AssertEncodeOnDeviceAsync("h264_d3d12va", wrapped, EncoderInput.Surfaces);
+        }
     }
 
     // FFmpeg's D3D12 uninit does not release the device; a wrapped device must not keep the
@@ -520,7 +527,7 @@ public sealed class HardwareCodecTests
         Assert.IsTrue(opened.TryGetD3D12(out D3D12Device application));
         uint before = References(application.Device);
 
-        HardwareDevice wrapped = HardwareDevice.FromD3D12Device(application.Device);
+        HardwareDevice wrapped = unsafe(HardwareDevice.FromD3D12Device(application.Device));
         // The wrapper holds the device, and FFmpeg's init takes its ID3D12VideoDevice, which is the
         // same object.
         Assert.IsGreaterThan(before, References(application.Device));
@@ -530,8 +537,11 @@ public sealed class HardwareCodecTests
 
         static uint References(nint unknown)
         {
-            _ = Dxgi.AddRef(unknown);
-            return Dxgi.Release(unknown);
+            unsafe
+            {
+                _ = Marshal.AddRef(unknown);
+                return (uint)Marshal.Release(unknown);
+            }
         }
     }
 
@@ -555,9 +565,12 @@ public sealed class HardwareCodecTests
         );
         RequireD3D12Encode(opened, encoder, vendor);
         Assert.IsTrue(opened.TryGetD3D12(out D3D12Device application));
-        using HardwareDevice device = HardwareDevice.FromD3D12Device(application.Device);
+        unsafe
+        {
+            using HardwareDevice device = HardwareDevice.FromD3D12Device(application.Device);
 
-        await AssertEncodeOnDeviceAsync(encoder, device, EncoderInput.WrappedD3D12Textures);
+            await AssertEncodeOnDeviceAsync(encoder, device, EncoderInput.WrappedD3D12Textures);
+        }
     }
 
     // A decoder pads its surfaces to the codec's block size (1088 rows for 1080p); the encoder reads the
@@ -597,55 +610,65 @@ public sealed class HardwareCodecTests
     public void WrapD3D11Texture_HoldsTheTextureWhileTheFrameDoes()
     {
         using HardwareDevice device = HardwareDevice.Create(HardwareDeviceType.D3D11VA);
-        using HardwareFramePool pool = HardwareFramePool.Create(
-            device,
-            PixelFormat.D3D11,
-            PixelFormat.Nv12,
-            64,
-            48,
-            initialSize: 2,
-            configure: HardwareTests.UseAsDecoderTarget
-        );
-        using HardwareFramePool textures = HardwareFramePool.Create(
-            device,
-            PixelFormat.D3D11,
-            PixelFormat.Nv12,
-            64,
-            48
-        );
-        using HardwareFramePool larger = HardwareFramePool.Create(
-            device,
-            PixelFormat.D3D11,
-            PixelFormat.Nv12,
-            128,
-            96
-        );
-        using Frame application = new();
-        textures.GetFrame(application);
-        Assert.IsTrue(application.TryGetD3D11Texture(out D3D11Texture texture));
-        using Frame big = new();
-        larger.GetFrame(big);
-        Assert.IsTrue(big.TryGetD3D11Texture(out D3D11Texture bigTexture));
-        uint before = References(texture.Texture);
+        unsafe
+        {
+            using HardwareFramePool pool = HardwareFramePool.Create(
+                device,
+                PixelFormat.D3D11,
+                PixelFormat.Nv12,
+                64,
+                48,
+                initialSize: 2,
+                configure: HardwareTests.UseAsDecoderTarget
+            );
+            using HardwareFramePool textures = HardwareFramePool.Create(
+                device,
+                PixelFormat.D3D11,
+                PixelFormat.Nv12,
+                64,
+                48
+            );
+            using HardwareFramePool larger = HardwareFramePool.Create(
+                device,
+                PixelFormat.D3D11,
+                PixelFormat.Nv12,
+                128,
+                96
+            );
+            using Frame application = new();
+            textures.GetFrame(application);
+            Assert.IsTrue(application.TryGetD3D11Texture(out D3D11Texture texture));
+            using Frame big = new();
+            larger.GetFrame(big);
+            Assert.IsTrue(big.TryGetD3D11Texture(out D3D11Texture bigTexture));
+            uint before = References(texture.Texture);
 
-        Frame wrapped = new();
-        pool.WrapD3D11Texture(texture.Texture, texture.ArraySlice, wrapped);
+            Frame wrapped = new();
+            pool.WrapD3D11Texture(texture.Texture, texture.ArraySlice, wrapped);
 
-        Assert.IsTrue(wrapped.TryGetD3D11Texture(out D3D11Texture inPool));
-        Assert.AreEqual(texture.Texture, inPool.Texture);
-        Assert.IsGreaterThan(before, References(texture.Texture));
-        wrapped.Dispose();
-        Assert.AreEqual(before, References(texture.Texture));
+            Assert.IsTrue(wrapped.TryGetD3D11Texture(out D3D11Texture inPool));
+            Assert.AreEqual(texture.Texture, inPool.Texture);
+            Assert.IsGreaterThan(before, References(texture.Texture));
+            wrapped.Dispose();
+            Assert.AreEqual(before, References(texture.Texture));
 
-        using Frame refused = new();
-        _ = Assert.ThrowsExactly<ArgumentException>(() =>
-            pool.WrapD3D11Texture(bigTexture.Texture, 0, refused)
-        );
+            using Frame refused = new();
+            _ = Assert.ThrowsExactly<ArgumentException>(() =>
+            {
+                unsafe
+                {
+                    pool.WrapD3D11Texture(bigTexture.Texture, 0, refused);
+                }
+            });
+        }
 
         static uint References(nint unknown)
         {
-            _ = Dxgi.AddRef(unknown);
-            return Dxgi.Release(unknown);
+            unsafe
+            {
+                _ = Marshal.AddRef(unknown);
+                return (uint)Marshal.Release(unknown);
+            }
         }
     }
 
@@ -685,45 +708,47 @@ public sealed class HardwareCodecTests
         producer.Upload(source, rendered);
         Assert.IsTrue(rendered.TryGetD3D12Texture(out D3D12Texture texture));
 
-        ID3D12Device* d3d12 = (ID3D12Device*)objects.Device;
-        D3D12_COMMAND_QUEUE_DESC description = new()
-        {
-            Type = D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_DIRECT,
-        };
-        d3d12->CreateCommandQueue(in description, out ID3D12CommandQueue* queue);
-        d3d12->CreateFence(0, D3D12_FENCE_FLAGS.D3D12_FENCE_FLAG_NONE, out ID3D12Fence* gate);
-        try
-        {
-            queue->Wait(gate, 1);
-            using Frame wrapped = new();
-            pool.WrapD3D12Texture(texture.Resource, (nint)queue, wrapped);
-            Assert.IsTrue(wrapped.TryGetD3D12Texture(out D3D12Texture frame));
-            Assert.AreEqual(texture.Resource, frame.Resource);
-            Assert.AreEqual(1UL, frame.FenceValue);
-            ID3D12Fence* ready = (ID3D12Fence*)frame.Fence;
-            Assert.AreEqual(
-                0UL,
-                ready->GetCompletedValue(),
-                "The frame was ready before its producer."
-            );
+        using D3D12Fence gate = new(device);
 
-            gate->Signal(1);
-            SpinWait.SpinUntil(() => ready->GetCompletedValue() >= 1, TimeSpan.FromSeconds(10));
-            Assert.AreEqual(1UL, ready->GetCompletedValue());
-
-            // Reading the wrapped frame reads the producer's texture: nothing was copied.
-            using Frame back = new();
-            wrapped.TransferTo(back);
-            byte[] downloaded = new byte[back.GetImageSize()];
-            _ = back.CopyImageTo(downloaded);
-            CollectionAssert.AreEqual(pixels, downloaded);
-        }
-        finally
+        // SAFETY: the device outlives the queue, which is released below.
+        nint queue =
+            unsafe(
+            (nint)D3D12.CreateQueue(
+                objects.Device,
+                D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_DIRECT
+            )
+        );
+        unsafe
         {
-            // The queue is idle once the gate is open and its signal has landed.
-            gate->Signal(1);
-            _ = gate->Release();
-            _ = queue->Release();
+            try
+            {
+                Marshal.ThrowExceptionForHR(
+                    unsafe(((ID3D12CommandQueue*)queue)->Wait((ID3D12Fence*)gate.Handle, 1))
+                );
+                using Frame wrapped = new();
+                pool.WrapD3D12Texture(texture.Resource, queue, wrapped);
+                Assert.IsTrue(wrapped.TryGetD3D12Texture(out D3D12Texture frame));
+                Assert.AreEqual(texture.Resource, frame.Resource);
+                Assert.AreEqual(1UL, frame.FenceValue);
+                using D3D12Fence ready = new(frame);
+                Assert.AreEqual(0UL, ready.Value, "The frame was ready before its producer.");
+
+                gate.Signal(1);
+                ready.WaitFor(1);
+
+                // Reading the wrapped frame reads the producer's texture: nothing was copied.
+                using Frame back = new();
+                wrapped.TransferTo(back);
+                byte[] downloaded = new byte[back.GetImageSize()];
+                _ = back.CopyImageTo(downloaded);
+                CollectionAssert.AreEqual(pixels, downloaded);
+            }
+            finally
+            {
+                // The queue is idle once the gate is open and its signal has landed.
+                gate.Signal(1);
+                _ = Marshal.Release(queue);
+            }
         }
     }
 
@@ -738,7 +763,6 @@ public sealed class HardwareCodecTests
             HardwareDeviceType.D3D12VA,
             Adapter(GpuVendor.Nvidia)
         );
-        Assert.IsTrue(device.TryGetD3D12(out D3D12Device objects));
         using HardwareFramePool producer = HardwareFramePool.Create(
             device,
             PixelFormat.D3D12,
@@ -762,51 +786,37 @@ public sealed class HardwareCodecTests
         producer.Upload(source, rendered);
         Assert.IsTrue(rendered.TryGetD3D12Texture(out D3D12Texture texture));
 
-        ID3D12Device* d3d12 = (ID3D12Device*)objects.Device;
-        d3d12->CreateFence(
-            0,
-            D3D12_FENCE_FLAGS.D3D12_FENCE_FLAG_NONE,
-            out ID3D12Fence* producerFence
-        );
+        using D3D12Fence producerFence = new(device);
         try
         {
             using Frame wrapped = new();
-            pool.WrapD3D12Texture(texture.Resource, (nint)producerFence, 5, wrapped);
+            unsafe
+            {
+                pool.WrapD3D12Texture(texture.Resource, producerFence.Handle, 5, wrapped);
+            }
+
             Assert.IsTrue(wrapped.TryGetD3D12Texture(out D3D12Texture frame));
-            ID3D12Fence* ready = (ID3D12Fence*)frame.Fence;
+            using D3D12Fence ready = new(frame);
             Assert.AreNotEqual(
-                (nint)producerFence,
+                producerFence.Handle,
                 frame.Fence,
                 "The producer's fence was taken over."
             );
-            Assert.AreEqual(
-                0UL,
-                ready->GetCompletedValue(),
-                "The frame was ready before its producer."
-            );
+            Assert.AreEqual(0UL, ready.Value, "The frame was ready before its producer.");
 
-            producerFence->Signal(5);
-            SpinWait.SpinUntil(
-                () => ready->GetCompletedValue() >= frame.FenceValue,
-                TimeSpan.FromSeconds(10)
-            );
-            Assert.AreEqual(frame.FenceValue, ready->GetCompletedValue());
+            producerFence.Signal(5);
+            ready.WaitFor(frame.FenceValue);
 
             using Frame back = new();
             wrapped.TransferTo(back);
             byte[] downloaded = new byte[back.GetImageSize()];
             _ = back.CopyImageTo(downloaded);
             CollectionAssert.AreEqual(pixels, downloaded);
-            Assert.AreEqual(
-                5UL,
-                producerFence->GetCompletedValue(),
-                "The producer's fence was advanced."
-            );
+            Assert.AreEqual(5UL, producerFence.Value, "The producer's fence was advanced.");
         }
         finally
         {
-            producerFence->Signal(5);
-            _ = producerFence->Release();
+            producerFence.Signal(5);
         }
     }
 
@@ -845,13 +855,17 @@ public sealed class HardwareCodecTests
         Assert.IsTrue(rendered.TryGetD3D12Texture(out D3D12Texture texture));
 
         using Frame copy = new();
-        pool.CopyFromD3D12Texture(
-            texture.Resource,
-            texture.Subresource,
-            texture.Fence,
-            texture.FenceValue,
-            copy
-        );
+        unsafe
+        {
+            pool.CopyFromD3D12Texture(
+                texture.Resource,
+                texture.Subresource,
+                texture.Fence,
+                texture.FenceValue,
+                copy
+            );
+        }
+
         using Frame back = new();
         copy.TransferTo(back);
 
@@ -911,17 +925,33 @@ public sealed class HardwareCodecTests
             96
         );
         _ = Assert.ThrowsExactly<ArgumentException>(() =>
-            p010.WrapD3D12Texture(texture.Resource, 0, wrapped)
-        );
+        {
+            unsafe
+            {
+                p010.WrapD3D12Texture(texture.Resource, 0, wrapped);
+            }
+        });
         _ = Assert.ThrowsExactly<ArgumentException>(() =>
-            larger.WrapD3D12Texture(texture.Resource, 0, wrapped)
-        );
+        {
+            unsafe
+            {
+                larger.WrapD3D12Texture(texture.Resource, 0, wrapped);
+            }
+        });
         _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
-            producer.WrapD3D12Texture(0, 0, wrapped)
-        );
+        {
+            unsafe
+            {
+                producer.WrapD3D12Texture(0, 0, wrapped);
+            }
+        });
         _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
-            producer.WrapD3D12Texture(texture.Resource, 0, null!)
-        );
+        {
+            unsafe
+            {
+                producer.WrapD3D12Texture(texture.Resource, 0, null!);
+            }
+        });
 
         using HardwareDevice d3d11 = HardwareDevice.CreateForAdapter(
             HardwareDeviceType.D3D11VA,
@@ -935,8 +965,12 @@ public sealed class HardwareCodecTests
             48
         );
         _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
-            d3d11Pool.WrapD3D12Texture(texture.Resource, 0, wrapped)
-        );
+        {
+            unsafe
+            {
+                d3d11Pool.WrapD3D12Texture(texture.Resource, 0, wrapped);
+            }
+        });
     }
 
     [TestMethod]
@@ -997,7 +1031,11 @@ public sealed class HardwareCodecTests
         Assert.IsTrue(captured.TryGetD3D11Texture(out D3D11Texture texture));
 
         using Frame copy = new();
-        encoderPool.CopyFromD3D11Texture(texture.Texture, texture.ArraySlice, copy);
+        unsafe
+        {
+            encoderPool.CopyFromD3D11Texture(texture.Texture, texture.ArraySlice, copy);
+        }
+
         using Frame downloaded = new();
         copy.TransferTo(downloaded);
         byte[] back = new byte[downloaded.GetImageSize()];
@@ -1017,8 +1055,12 @@ public sealed class HardwareCodecTests
             48
         );
         _ = Assert.ThrowsExactly<ArgumentException>(() =>
-            otherGpu.CopyFromD3D11Texture(texture.Texture, texture.ArraySlice, copy)
-        );
+        {
+            unsafe
+            {
+                otherGpu.CopyFromD3D11Texture(texture.Texture, texture.ArraySlice, copy);
+            }
+        });
 
         // A texture in another format, or smaller than the pool, cannot fill its surfaces.
         using HardwareFramePool p010 = HardwareFramePool.Create(
@@ -1036,14 +1078,26 @@ public sealed class HardwareCodecTests
             96
         );
         _ = Assert.ThrowsExactly<ArgumentException>(() =>
-            p010.CopyFromD3D11Texture(texture.Texture, texture.ArraySlice, copy)
-        );
+        {
+            unsafe
+            {
+                p010.CopyFromD3D11Texture(texture.Texture, texture.ArraySlice, copy);
+            }
+        });
         _ = Assert.ThrowsExactly<ArgumentException>(() =>
-            larger.CopyFromD3D11Texture(texture.Texture, texture.ArraySlice, copy)
-        );
+        {
+            unsafe
+            {
+                larger.CopyFromD3D11Texture(texture.Texture, texture.ArraySlice, copy);
+            }
+        });
         _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
-            encoderPool.CopyFromD3D11Texture(0, 0, copy)
-        );
+        {
+            unsafe
+            {
+                encoderPool.CopyFromD3D11Texture(0, 0, copy);
+            }
+        });
     }
 
     // A PipeWire screencast hands over DMA-BUFs; they are imported as a DRM PRIME frame and mapped into
@@ -1140,7 +1194,11 @@ public sealed class HardwareCodecTests
         Assert.IsTrue(producer.TryGetCVPixelBuffer(out nint pixelBuffer));
 
         using Frame wrapped = new();
-        pool.WrapCVPixelBuffer(pixelBuffer, wrapped);
+        unsafe
+        {
+            pool.WrapCVPixelBuffer(pixelBuffer, wrapped);
+        }
+
         producer.Reset();
 
         Assert.IsTrue(wrapped.TryGetCVPixelBuffer(out nint shared));
@@ -1181,40 +1239,53 @@ public sealed class HardwareCodecTests
         using Frame producer = new();
         pool.Upload(source, producer);
         Assert.IsTrue(producer.TryGetCVPixelBuffer(out nint pixelBuffer));
-        nint surface = CVPixelBufferGetIOSurface(pixelBuffer);
-        Assert.AreNotEqual(0, surface, "VideoToolbox pools are IOSurface-backed.");
+        unsafe
+        {
+            nint surface = CVPixelBufferGetIOSurface(pixelBuffer);
+            Assert.AreNotEqual(0, surface, "VideoToolbox pools are IOSurface-backed.");
 
-        using Frame wrapped = new();
-        pool.WrapIOSurface(surface, wrapped);
-        Assert.IsTrue(wrapped.TryGetCVPixelBuffer(out nint shared));
-        Assert.AreEqual(surface, CVPixelBufferGetIOSurface(shared));
-        Assert.IsTrue(wrapped.TryGetIOSurface(out nint wrappedSurface));
-        Assert.AreEqual(surface, wrappedSurface);
-        using Frame downloaded = new();
-        wrapped.TransferTo(downloaded);
-        byte[] back = new byte[downloaded.GetImageSize()];
-        _ = downloaded.CopyImageTo(back);
-        CollectionAssert.AreEqual(pixels, back);
+            using Frame wrapped = new();
+            pool.WrapIOSurface(surface, wrapped);
+            Assert.IsTrue(wrapped.TryGetCVPixelBuffer(out nint shared));
+            Assert.AreEqual(surface, CVPixelBufferGetIOSurface(shared));
+            Assert.IsTrue(wrapped.TryGetIOSurface(out nint wrappedSurface));
+            Assert.AreEqual(surface, wrappedSurface);
+            using Frame downloaded = new();
+            wrapped.TransferTo(downloaded);
+            byte[] back = new byte[downloaded.GetImageSize()];
+            _ = downloaded.CopyImageTo(back);
+            CollectionAssert.AreEqual(pixels, back);
 
-        using HardwareFramePool smaller = HardwareFramePool.Create(
-            device,
-            PixelFormat.VideoToolbox,
-            PixelFormat.Nv12,
-            32,
-            32
-        );
-        using Frame refused = new();
-        ArgumentException error = Assert.ThrowsExactly<ArgumentException>(() =>
-            smaller.WrapIOSurface(surface, refused)
-        );
-        StringAssert.Contains(error.Message, "64x48 '420v'");
-        _ = Assert.ThrowsExactly<ArgumentNullException>(() => pool.WrapIOSurface(0, refused));
+            using HardwareFramePool smaller = HardwareFramePool.Create(
+                device,
+                PixelFormat.VideoToolbox,
+                PixelFormat.Nv12,
+                32,
+                32
+            );
+            using Frame refused = new();
+            ArgumentException error = Assert.ThrowsExactly<ArgumentException>(() =>
+            {
+                unsafe
+                {
+                    smaller.WrapIOSurface(surface, refused);
+                }
+            });
+            StringAssert.Contains(error.Message, "64x48 '420v'");
+            _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+            {
+                unsafe
+                {
+                    pool.WrapIOSurface(0, refused);
+                }
+            });
+        }
     }
 
     [System.Runtime.InteropServices.DllImport(
         "/System/Library/Frameworks/CoreVideo.framework/CoreVideo"
     )]
-    private static extern nint CVPixelBufferGetIOSurface(nint pixelBuffer);
+    private static extern unsafe nint CVPixelBufferGetIOSurface(nint pixelBuffer);
 
     internal static GpuAdapter Adapter(GpuVendor vendor)
     {
@@ -1507,108 +1578,123 @@ public sealed class HardwareCodecTests
                 : null;
         List<Frame> imported = [];
 
-        using (MediaWriter writer = MediaWriter.Create(output))
-        using (
-            Encoder encoder = Encoder.Create(
-                Codec.FindEncoder(encoderName),
-                new VideoEncoderOptions
-                {
-                    Width = TestMedia.Width,
-                    Height = height,
-                    PixelFormat = pool?.Format ?? PixelFormat.Nv12,
-                    TimeBase = new(1, TestMedia.FrameRate),
-                    FrameRate = new(TestMedia.FrameRate, 1),
-                    BitRate = 4_000_000,
-                    MaxBFrames = 0,
-                    HardwareFrames = pool,
-                    HardwareDevice = pool is null ? device : null,
-                    GlobalHeader = writer.RequiresGlobalHeader,
-                }
-            )
-        )
-        using (Packet packet = new())
-        using (Frame surface = new())
+        unsafe
         {
-            int stream = writer.AddStream(encoder);
-            writer.WriteHeader();
-            for (int i = 0; i < TestMedia.FrameCount; i++)
+            using (MediaWriter writer = MediaWriter.Create(output))
+            using (
+                Encoder encoder = Encoder.Create(
+                    Codec.FindEncoder(encoderName),
+                    new VideoEncoderOptions
+                    {
+                        Width = TestMedia.Width,
+                        Height = height,
+                        PixelFormat = pool?.Format ?? PixelFormat.Nv12,
+                        TimeBase = new(1, TestMedia.FrameRate),
+                        FrameRate = new(TestMedia.FrameRate, 1),
+                        BitRate = 4_000_000,
+                        MaxBFrames = 0,
+                        HardwareFrames = pool,
+                        HardwareDevice = pool is null ? device : null,
+                        GlobalHeader = writer.RequiresGlobalHeader,
+                    }
+                )
+            )
+            using (Packet packet = new())
+            using (Frame surface = new())
             {
-                using Frame frame = Frame.WrapImage(
-                    video.AsMemory(i * frameSize, frameSize),
-                    TestMedia.Width,
-                    TestMedia.Height,
-                    PixelFormat.Nv12
-                );
-                Frame fed = frame;
-                if (
-                    input == EncoderInput.WrappedD3D11Textures
-                    && producer is not null
-                    && pool is not null
-                    && OperatingSystem.IsWindowsVersionAtLeast(6, 1)
-                )
+                int stream = writer.AddStream(encoder);
+                writer.WriteHeader();
+                for (int i = 0; i < TestMedia.FrameCount; i++)
                 {
-                    Frame texture = new();
-                    produced.Add(texture);
-                    producer.Upload(frame, texture);
-                    Assert.IsTrue(texture.TryGetD3D11Texture(out D3D11Texture rendered));
-                    pool.WrapD3D11Texture(rendered.Texture, rendered.ArraySlice, surface);
-                    Assert.IsTrue(surface.TryGetD3D11Texture(out D3D11Texture wrapped));
-                    Assert.AreEqual(rendered.Texture, wrapped.Texture, "The texture was copied.");
-                    fed = surface;
-                }
-                else if (
-                    producer is not null
-                    && pool is not null
-                    && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10240)
-                )
-                {
-                    Frame texture = new();
-                    produced.Add(texture);
-                    producer.Upload(frame, texture);
-                    Assert.IsTrue(texture.TryGetD3D12Texture(out D3D12Texture rendered));
-                    pool.WrapD3D12Texture(rendered.Resource, 0, surface);
-                    Assert.IsTrue(surface.TryGetD3D12Texture(out D3D12Texture wrapped));
-                    Assert.AreEqual(rendered.Resource, wrapped.Resource, "The texture was copied.");
-                    fed = surface;
-                }
-                else if (importer is not null && dmaBufs is not null && OperatingSystem.IsLinux())
-                {
-                    Frame vaSurface = new();
-                    produced.Add(vaSurface);
-                    dmaBufs.Upload(frame, vaSurface);
-                    using Frame drm = new();
-                    drm.PixelFormat = PixelFormat.DrmPrime;
-                    vaSurface.MapTo(drm, HardwareMapAccess.Read);
-                    DrmPrimeImage image = HardwareTests.SingleLayer(drm);
-                    Assert.IsTrue(
-                        importer.Supports(image.Objects[0].Modifier),
-                        $"Modifier 0x{image.Objects[0].Modifier:x16} is not importable for encoding."
+                    using Frame frame = Frame.WrapImage(
+                        video.AsMemory(i * frameSize, frameSize),
+                        TestMedia.Width,
+                        TestMedia.Height,
+                        PixelFormat.Nv12
                     );
-                    Frame vulkan = new();
-                    imported.Add(vulkan);
-                    importer.Import(image, TestMedia.Width, TestMedia.Height, vulkan);
-                    importer.Acquire(vulkan);
-                    fed = vulkan;
-                }
-                else if (pool is not null)
-                {
-                    pool.Upload(frame, surface);
-                    fed = surface;
+                    Frame fed = frame;
+                    if (
+                        input == EncoderInput.WrappedD3D11Textures
+                        && producer is not null
+                        && pool is not null
+                        && OperatingSystem.IsWindowsVersionAtLeast(6, 1)
+                    )
+                    {
+                        Frame texture = new();
+                        produced.Add(texture);
+                        producer.Upload(frame, texture);
+                        Assert.IsTrue(texture.TryGetD3D11Texture(out D3D11Texture rendered));
+                        pool.WrapD3D11Texture(rendered.Texture, rendered.ArraySlice, surface);
+                        Assert.IsTrue(surface.TryGetD3D11Texture(out D3D11Texture wrapped));
+                        Assert.AreEqual(
+                            rendered.Texture,
+                            wrapped.Texture,
+                            "The texture was copied."
+                        );
+                        fed = surface;
+                    }
+                    else if (
+                        producer is not null
+                        && pool is not null
+                        && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10240)
+                    )
+                    {
+                        Frame texture = new();
+                        produced.Add(texture);
+                        producer.Upload(frame, texture);
+                        Assert.IsTrue(texture.TryGetD3D12Texture(out D3D12Texture rendered));
+                        pool.WrapD3D12Texture(rendered.Resource, 0, surface);
+                        Assert.IsTrue(surface.TryGetD3D12Texture(out D3D12Texture wrapped));
+                        Assert.AreEqual(
+                            rendered.Resource,
+                            wrapped.Resource,
+                            "The texture was copied."
+                        );
+                        fed = surface;
+                    }
+                    else if (
+                        importer is not null
+                        && dmaBufs is not null
+                        && OperatingSystem.IsLinux()
+                    )
+                    {
+                        Frame vaSurface = new();
+                        produced.Add(vaSurface);
+                        dmaBufs.Upload(frame, vaSurface);
+                        using Frame drm = new();
+                        drm.PixelFormat = PixelFormat.DrmPrime;
+                        vaSurface.MapTo(drm, HardwareMapAccess.Read);
+                        DrmPrimeImage image = HardwareTests.SingleLayer(drm);
+                        Assert.IsTrue(
+                            importer.Supports(image.Objects[0].Modifier),
+                            $"Modifier 0x{image.Objects[0].Modifier:x16} is not importable for encoding."
+                        );
+                        Frame vulkan = new();
+                        imported.Add(vulkan);
+                        importer.Import(image, TestMedia.Width, TestMedia.Height, vulkan);
+                        importer.Acquire(vulkan);
+                        fed = vulkan;
+                    }
+                    else if (pool is not null)
+                    {
+                        pool.Upload(frame, surface);
+                        fed = surface;
+                    }
+
+                    fed.PresentationTimestamp = i;
+                    foreach (Packet encoded in encoder.Encode(fed, packet))
+                    {
+                        writer.Write(encoded, stream);
+                    }
                 }
 
-                fed.PresentationTimestamp = i;
-                foreach (Packet encoded in encoder.Encode(fed, packet))
+                foreach (Packet encoded in encoder.Encode(null, packet))
                 {
                     writer.Write(encoded, stream);
                 }
-            }
 
-            foreach (Packet encoded in encoder.Encode(null, packet))
-            {
-                writer.Write(encoded, stream);
+                writer.Complete();
             }
-
-            writer.Complete();
         }
 
         // The encoder is drained: every imported picture goes back to its producer.

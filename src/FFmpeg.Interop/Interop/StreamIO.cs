@@ -10,7 +10,7 @@ namespace FFmpeg.Interop;
 /// writes and seeks through it, so a demuxer or muxer works on any stream, not only files and URLs. The
 /// format context is marked <c>AVFMT_FLAG_CUSTOM_IO</c>, so freeing the context is this owner's job.
 /// </summary>
-internal sealed unsafe class StreamIO : IDisposable
+internal sealed class StreamIO : IDisposable
 {
     // libavformat's own default buffer size for protocols.
     private const int BufferSize = 64 * 1024;
@@ -33,26 +33,29 @@ internal sealed unsafe class StreamIO : IDisposable
         _stream = stream;
         _self = GCHandle.Alloc(this);
         byte* buffer = (byte*)LibAVUtil.av_malloc(BufferSize);
-        if (buffer is null)
+        unsafe
         {
-            _self.Free();
-            FFmpegError.ThrowOutOfMemory("av_malloc");
-        }
+            if (buffer is null)
+            {
+                _self.Free();
+                FFmpegError.ThrowOutOfMemory("av_malloc");
+            }
 
-        _context = avio_alloc_context(
-            buffer,
-            BufferSize,
-            write ? 1 : 0,
-            (void*)GCHandle.ToIntPtr(_self),
-            write ? null : &Read,
-            write ? &Write : null,
-            stream.CanSeek ? &Seek : null
-        );
-        if (_context is null)
-        {
-            LibAVUtil.av_free(buffer);
-            _self.Free();
-            FFmpegError.ThrowOutOfMemory("avio_alloc_context");
+            _context = avio_alloc_context(
+                buffer,
+                BufferSize,
+                write ? 1 : 0,
+                (void*)GCHandle.ToIntPtr(_self),
+                write ? null : &Read,
+                write ? &Write : null,
+                stream.CanSeek ? &Seek : null
+            );
+            if (_context is null)
+            {
+                LibAVUtil.av_free(buffer);
+                _self.Free();
+                FFmpegError.ThrowOutOfMemory("avio_alloc_context");
+            }
         }
     }
 
@@ -61,29 +64,33 @@ internal sealed unsafe class StreamIO : IDisposable
 
     public void Dispose()
     {
-        if (_context is not null)
+        unsafe
         {
-            // The buffer may have been replaced by FFmpeg since; the context holds the current one.
-            AVIOContext* context = _context;
-            LibAVUtil.av_freep(&context->buffer);
-            avio_context_free(&context);
-            _context = null;
-        }
+            if (_context is not null)
+            {
+                // The buffer may have been replaced by FFmpeg since; the context holds the current one.
+                AVIOContext* context = _context;
+                LibAVUtil.av_freep(&context->buffer);
+                avio_context_free(&context);
+                _context = null;
+            }
 
-        if (_self.IsAllocated)
-        {
-            _self.Free();
+            if (_self.IsAllocated)
+            {
+                _self.Free();
+            }
         }
     }
 
-    private static StreamIO Of(void* opaque) => (StreamIO)GCHandle.FromIntPtr((nint)opaque).Target!;
+    private static unsafe StreamIO Of(void* opaque) =>
+        unsafe((StreamIO)GCHandle.FromIntPtr((nint)opaque).Target!);
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static int Read(void* opaque, byte* buffer, int size)
     {
         try
         {
-            int read = Of(opaque)._stream.Read(new Span<byte>(buffer, size));
+            int read = unsafe(Of(opaque)._stream.Read(new Span<byte>(buffer, size)));
             return read == 0 ? LibAVUtil.AVERROR_EOF : read;
         }
         catch (Exception exception) when (exception is IOException or ObjectDisposedException)
@@ -99,7 +106,11 @@ internal sealed unsafe class StreamIO : IDisposable
     {
         try
         {
-            Of(opaque)._stream.Write(new ReadOnlySpan<byte>(buffer, size));
+            unsafe
+            {
+                Of(opaque)._stream.Write(unsafe(new ReadOnlySpan<byte>(buffer, size)));
+            }
+
             return size;
         }
         catch (Exception exception) when (exception is IOException or ObjectDisposedException)
@@ -115,7 +126,7 @@ internal sealed unsafe class StreamIO : IDisposable
     {
         try
         {
-            Stream stream = Of(opaque)._stream;
+            Stream stream = unsafe(Of(opaque)._stream);
 
             // AVSEEK_SIZE asks for the stream's size without moving; AVSEEK_FORCE is only a hint.
             if ((whence & AVSEEK_SIZE) != 0)

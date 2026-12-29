@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVD3D12VAFramesContext
+public partial struct AVD3D12VAFramesContext
 {
     [NativeTypeName("DXGI_FORMAT")]
     public int format;

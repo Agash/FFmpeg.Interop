@@ -10,7 +10,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="VkMemoryAllocateInfo" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class VkMemoryAllocateInfoTests
+public sealed partial class VkMemoryAllocateInfoTests
 {
     /// <summary>Validates that the <see cref="VkMemoryAllocateInfo" /> struct is blittable.</summary>
     [TestMethod]

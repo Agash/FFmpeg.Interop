@@ -9,7 +9,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="AVHDRPlusColorTransformParams" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class AVHDRPlusColorTransformParamsTests
+public sealed partial class AVHDRPlusColorTransformParamsTests
 {
     /// <summary>Validates that the <see cref="AVHDRPlusColorTransformParams" /> struct is blittable.</summary>
     [TestMethod]

@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct VkExternalImageFormatProperties
+public partial struct VkExternalImageFormatProperties
 {
     public VkStructureType sType;
 

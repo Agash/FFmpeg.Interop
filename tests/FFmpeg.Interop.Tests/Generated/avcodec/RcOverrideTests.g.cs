@@ -9,7 +9,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="RcOverride" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class RcOverrideTests
+public sealed partial class RcOverrideTests
 {
     /// <summary>Validates that the <see cref="RcOverride" /> struct is blittable.</summary>
     [TestMethod]

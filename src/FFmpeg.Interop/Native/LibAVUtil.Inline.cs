@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 
 namespace FFmpeg.Interop.Native;
 
-public static unsafe partial class LibAVUtil
+public static partial class LibAVUtil
 {
     static LibAVUtil() => global::FFmpeg.Interop.FFmpegLibraries.EnsureResolverInstalled();
 
@@ -91,16 +91,16 @@ public static unsafe partial class LibAVUtil
     /// <param name="p">The preferred pointer.</param>
     /// <param name="x">The fallback.</param>
     /// <returns>The first non-null pointer.</returns>
-    public static void* av_x_if_null(void* p, void* x) => p is not null ? p : x;
+    public static unsafe void* av_x_if_null(void* p, void* x) => p is not null ? p : x;
 
     /// <summary><c>av_make_error_string</c>: writes the description of an error code into a buffer.</summary>
     /// <param name="errbuf">The destination buffer.</param>
     /// <param name="errbuf_size">Its size in bytes.</param>
     /// <param name="errnum">The error code.</param>
     /// <returns><paramref name="errbuf"/>.</returns>
-    public static sbyte* av_make_error_string(sbyte* errbuf, nuint errbuf_size, int errnum)
+    public static unsafe sbyte* av_make_error_string(sbyte* errbuf, nuint errbuf_size, int errnum)
     {
-        _ = av_strerror(errnum, errbuf, errbuf_size);
+        _ = unsafe(av_strerror(errnum, errbuf, errbuf_size));
         return errbuf;
     }
 
@@ -110,7 +110,10 @@ public static unsafe partial class LibAVUtil
     public static string av_err2str(int errnum)
     {
         sbyte* buffer = stackalloc sbyte[AV_ERROR_MAX_STRING_SIZE];
-        _ = av_strerror(errnum, buffer, AV_ERROR_MAX_STRING_SIZE);
-        return Marshal.PtrToStringUTF8((nint)buffer) ?? string.Empty;
+        unsafe
+        {
+            _ = av_strerror(errnum, buffer, AV_ERROR_MAX_STRING_SIZE);
+            return Marshal.PtrToStringUTF8((nint)buffer) ?? string.Empty;
+        }
     }
 }

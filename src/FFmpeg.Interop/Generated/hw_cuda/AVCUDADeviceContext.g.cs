@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVCUDADeviceContext
+public partial struct AVCUDADeviceContext
 {
     [NativeTypeName("CUcontext")]
     public void* cuda_ctx;

@@ -7,7 +7,7 @@ using System.Runtime.CompilerServices;
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVCodecParserContext
+public partial struct AVCodecParserContext
 {
     public void* priv_data;
 

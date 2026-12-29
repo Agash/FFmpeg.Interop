@@ -9,7 +9,7 @@ namespace FFmpeg.Interop;
 /// </summary>
 [SupportedOSPlatform("windows")]
 [SupportedOSPlatform("linux")]
-public static unsafe class CudaExtensions
+public static class CudaExtensions
 {
     extension(HardwareDevice device)
     {
@@ -19,9 +19,9 @@ public static unsafe class CudaExtensions
         public bool TryGetCudaContext(out nint context)
         {
             context =
-                device.Type == HardwareDeviceType.Cuda
+                unsafe(device.Type == HardwareDeviceType.Cuda
                     ? (nint)((AVCUDADeviceContext*)device.Context->hwctx)->cuda_ctx
-                    : 0;
+                    : 0);
             return context != 0;
         }
     }
@@ -36,19 +36,23 @@ public static unsafe class CudaExtensions
         public bool TryGetCudaPlane(int plane, out nint devicePointer, out int pitch)
         {
             AVFrame* native = frame.NativePointer;
-            if (
-                frame.PixelFormat != PixelFormat.Cuda
-                || (uint)plane >= LibAVUtil.AV_NUM_DATA_POINTERS
-                || native->data[plane] is null
-            )
+            unsafe
             {
-                devicePointer = 0;
-                pitch = 0;
-                return false;
+                if (
+                    frame.PixelFormat != PixelFormat.Cuda
+                    || (uint)plane >= LibAVUtil.AV_NUM_DATA_POINTERS
+                    || native->data[plane] is null
+                )
+                {
+                    devicePointer = 0;
+                    pitch = 0;
+                    return false;
+                }
+
+                devicePointer = (nint)native->data[plane];
+                pitch = native->linesize[plane];
             }
 
-            devicePointer = (nint)native->data[plane];
-            pitch = native->linesize[plane];
             return true;
         }
     }

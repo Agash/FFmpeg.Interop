@@ -1,6 +1,7 @@
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using FFmpeg.Interop.Native;
-using Windows.Win32.Graphics.Direct3D12;
+using FFmpeg.Interop.Native.Direct3D;
 
 namespace FFmpeg.Interop;
 
@@ -16,7 +17,7 @@ namespace FFmpeg.Interop;
 /// <c>D3D12_RESOURCE_STATE_COMMON</c>.
 /// </remarks>
 [SupportedOSPlatform("windows10.0.10240")]
-public static unsafe class D3D12VAExtensions
+public static class D3D12VAExtensions
 {
     extension(HardwareDevice)
     {
@@ -26,7 +27,7 @@ public static unsafe class D3D12VAExtensions
         /// </summary>
         /// <param name="device">The <c>ID3D12Device*</c>. It is AddRef'd, and released when the device is freed.</param>
         /// <returns>The device.</returns>
-        public static HardwareDevice FromD3D12Device(nint device)
+        public static unsafe HardwareDevice FromD3D12Device(nint device)
         {
             if (device == 0)
             {
@@ -37,9 +38,13 @@ public static unsafe class D3D12VAExtensions
             try
             {
                 // The free callback runs whether or not init succeeds, and releases this reference.
-                _ = Dxgi.AddRef(device);
-                ((AVD3D12VADeviceContext*)created.Context->hwctx)->device = (void*)device;
-                created.Context->free = D3D12.ReleaseDevice;
+                unsafe
+                {
+                    _ = Marshal.AddRef(device);
+                    ((AVD3D12VADeviceContext*)created.Context->hwctx)->device = (void*)device;
+                    created.Context->free = D3D12.ReleaseDevice;
+                }
+
                 created.Initialize();
                 return created;
             }
@@ -56,10 +61,10 @@ public static unsafe class D3D12VAExtensions
         /// </summary>
         /// <param name="resource">The <c>ID3D12Resource*</c> or any other <c>ID3D12DeviceChild*</c>.</param>
         /// <returns>The device.</returns>
-        public static HardwareDevice FromD3D12Resource(nint resource) =>
-            resource == 0
+        public static unsafe HardwareDevice FromD3D12Resource(nint resource) =>
+            unsafe(resource == 0
                 ? throw new ArgumentNullException(nameof(resource))
-                : HardwareDevice.FromD3D12Device(D3D12.GetDevice(resource));
+                : HardwareDevice.FromD3D12Device(D3D12.GetDevice(resource)));
     }
 
     extension(HardwareDevice device)
@@ -75,8 +80,12 @@ public static unsafe class D3D12VAExtensions
                 return false;
             }
 
-            AVD3D12VADeviceContext* context = (AVD3D12VADeviceContext*)device.Context->hwctx;
-            objects = new((nint)context->device, (nint)context->video_device);
+            unsafe
+            {
+                AVD3D12VADeviceContext* context = (AVD3D12VADeviceContext*)device.Context->hwctx;
+                objects = new((nint)context->device, (nint)context->video_device);
+            }
+
             return true;
         }
 
@@ -88,9 +97,9 @@ public static unsafe class D3D12VAExtensions
         /// <param name="codec">The codec: H.264, HEVC or AV1.</param>
         /// <returns>Whether the device encodes it.</returns>
         public bool CanD3D12Encode(CodecId codec) =>
-            device.TryGetD3D12(out D3D12Device objects)
+            unsafe(device.TryGetD3D12(out D3D12Device objects)
             && D3D12.EncoderCodec(codec) is { } encoderCodec
-            && D3D12.CanEncode(objects.VideoDevice, encoderCodec);
+            && D3D12.CanEncode(objects.VideoDevice, encoderCodec));
     }
 
     extension(HardwareFramePool pool)
@@ -116,19 +125,25 @@ public static unsafe class D3D12VAExtensions
         /// <see cref="D3D12Texture.FenceValue"/> as <see cref="TryGetD3D12Texture"/> reports it after the
         /// frame is encoded: the encoder advances the value.
         /// </param>
-        public void WrapD3D12Texture(nint resource, nint producerQueue, Frame destination)
+        public unsafe void WrapD3D12Texture(nint resource, nint producerQueue, Frame destination)
         {
-            nint device = CheckWrap(pool, resource, destination);
-            if (producerQueue != 0 && D3D12.GetDevice(producerQueue) != device)
+            unsafe
             {
-                throw new ArgumentException(
-                    "The queue belongs to another D3D12 device than the pool's.",
-                    nameof(producerQueue)
-                );
-            }
+                nint device = CheckWrap(pool, resource, destination);
+                if (producerQueue != 0 && D3D12.GetDevice(producerQueue) != device)
+                {
+                    throw new ArgumentException(
+                        "The queue belongs to another D3D12 device than the pool's.",
+                        nameof(producerQueue)
+                    );
+                }
 
-            AVBufferRef* buffer = D3D12.WrapResource(device, resource, producerQueue);
-            pool.Adopt(destination, buffer, 0, buffer->data);
+                AVBufferRef* buffer = D3D12.WrapResource(device, resource, producerQueue);
+                unsafe
+                {
+                    pool.Adopt(destination, buffer, 0, buffer->data);
+                }
+            }
         }
 
         /// <summary>
@@ -141,7 +156,7 @@ public static unsafe class D3D12VAExtensions
         /// <param name="readyFence">The <c>ID3D12Fence*</c> on the pool's device that marks the texture ready.</param>
         /// <param name="readyValue">The value the fence reaches when it is.</param>
         /// <param name="destination">The frame to receive the texture; its previous content is released.</param>
-        public void WrapD3D12Texture(
+        public unsafe void WrapD3D12Texture(
             nint resource,
             nint readyFence,
             ulong readyValue,
@@ -153,24 +168,30 @@ public static unsafe class D3D12VAExtensions
                 throw new ArgumentNullException(nameof(readyFence));
             }
 
-            nint device = CheckWrap(pool, resource, destination);
-            if (D3D12.GetDevice(readyFence) != device)
+            unsafe
             {
-                throw new ArgumentException(
-                    "The fence belongs to another D3D12 device than the pool's.",
-                    nameof(readyFence)
-                );
-            }
+                nint device = CheckWrap(pool, resource, destination);
+                if (D3D12.GetDevice(readyFence) != device)
+                {
+                    throw new ArgumentException(
+                        "The fence belongs to another D3D12 device than the pool's.",
+                        nameof(readyFence)
+                    );
+                }
 
-            D3D12PoolWork work = pool.Attachment(static p => new D3D12PoolWork(DeviceOf(p)));
-            AVBufferRef* buffer = D3D12.WrapResource(
-                device,
-                resource,
-                work.OrderingQueue,
-                readyFence,
-                readyValue
-            );
-            pool.Adopt(destination, buffer, 0, buffer->data);
+                D3D12PoolWork work = pool.Attachment(static p => new D3D12PoolWork(DeviceOf(p)));
+                AVBufferRef* buffer = D3D12.WrapResource(
+                    device,
+                    resource,
+                    work.OrderingQueue,
+                    readyFence,
+                    readyValue
+                );
+                unsafe
+                {
+                    pool.Adopt(destination, buffer, 0, buffer->data);
+                }
+            }
         }
 
         /// <summary>
@@ -186,7 +207,7 @@ public static unsafe class D3D12VAExtensions
         /// <param name="readyFence">An <c>ID3D12Fence*</c> that marks the texture ready, or zero when it is.</param>
         /// <param name="readyValue">The value <paramref name="readyFence"/> reaches when it is.</param>
         /// <param name="destination">The frame to receive the surface; its previous content is released.</param>
-        public void CopyFromD3D12Texture(
+        public unsafe void CopyFromD3D12Texture(
             nint resource,
             int subresource,
             nint readyFence,
@@ -209,68 +230,75 @@ public static unsafe class D3D12VAExtensions
             }
 
             nint device = DeviceOf(pool);
-            if (D3D12.GetDevice(resource) != device)
+            unsafe
             {
-                throw new ArgumentException(
-                    "The resource belongs to another D3D12 device; open the pool's device from the application's device.",
-                    nameof(resource)
-                );
-            }
+                if (D3D12.GetDevice(resource) != device)
+                {
+                    throw new ArgumentException(
+                        "The resource belongs to another D3D12 device; open the pool's device from the application's device.",
+                        nameof(resource)
+                    );
+                }
 
-            if (readyFence != 0 && D3D12.GetDevice(readyFence) != device)
-            {
-                throw new ArgumentException(
-                    "The fence belongs to another D3D12 device than the pool's.",
-                    nameof(readyFence)
-                );
-            }
+                if (readyFence != 0 && D3D12.GetDevice(readyFence) != device)
+                {
+                    throw new ArgumentException(
+                        "The fence belongs to another D3D12 device than the pool's.",
+                        nameof(readyFence)
+                    );
+                }
 
-            D3D12_RESOURCE_DESC source = D3D12.GetDescription(resource);
-            int format = ((AVD3D12VAFramesContext*)pool.Context->hwctx)->format;
-            if (
-                source.Dimension != D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_TEXTURE2D
-                || (int)source.Format != format
-                || source.Width < (ulong)pool.Width
-                || source.Height < (uint)pool.Height
-                || subresource >= source.DepthOrArraySize
-            )
-            {
-                throw new ArgumentException(
-                    $"The resource is a {source.Dimension} of {source.Width}x{source.Height}x{source.DepthOrArraySize} in DXGI format {(int)source.Format}; copying slice {subresource} needs a 2D texture of at least {pool.Width}x{pool.Height} in format {format} with that slice.",
-                    nameof(resource)
-                );
-            }
+                D3D12_RESOURCE_DESC source = D3D12.GetDescription(resource);
+                unsafe
+                {
+                    int format = ((AVD3D12VAFramesContext*)pool.Context->hwctx)->format;
+                    if (
+                        source.Dimension
+                            != D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_TEXTURE2D
+                        || (int)source.Format != format
+                        || source.Width < (ulong)pool.Width
+                        || source.Height < (uint)pool.Height
+                        || subresource >= source.DepthOrArraySize
+                    )
+                    {
+                        throw new ArgumentException(
+                            $"The resource is a {source.Dimension} of {source.Width}x{source.Height}x{source.DepthOrArraySize} in DXGI format {(int)source.Format}; copying slice {subresource} needs a 2D texture of at least {pool.Width}x{pool.Height} in format {format} with that slice.",
+                            nameof(resource)
+                        );
+                    }
 
-            pool.GetFrame(destination);
-            AVD3D12VAFrame* target = (AVD3D12VAFrame*)destination.NativePointer->data[0];
-            D3D12_RESOURCE_DESC surface = D3D12.GetDescription((nint)target->texture);
-            D3D12PoolWork work = pool.Attachment(static p => new D3D12PoolWork(DeviceOf(p)));
-            work.Copy(
-                resource,
-                subresource,
-                source.DepthOrArraySize,
-                readyFence,
-                readyValue,
-                target,
-                surface.DepthOrArraySize,
-                IsTwoPlane(source.Format) ? 2 : 1,
-                pool.Width,
-                pool.Height
-            );
+                    pool.GetFrame(destination);
+                    AVD3D12VAFrame* target = (AVD3D12VAFrame*)destination.Native.data[0];
+                    D3D12_RESOURCE_DESC surface = D3D12.GetDescription((nint)target->texture);
+                    D3D12PoolWork work = pool.Attachment(static p => new D3D12PoolWork(
+                        DeviceOf(p)
+                    ));
+                    work.Copy(
+                        resource,
+                        subresource,
+                        source.DepthOrArraySize,
+                        readyFence,
+                        readyValue,
+                        target,
+                        surface.DepthOrArraySize,
+                        IsTwoPlane(source.Format) ? 2 : 1,
+                        pool.Width,
+                        pool.Height
+                    );
+                }
+            }
         }
     }
 
     // NV12 and P010, whose chroma is a second plane slice.
-    private static bool IsTwoPlane(Windows.Win32.Graphics.Dxgi.Common.DXGI_FORMAT format) =>
-        format
-            is Windows.Win32.Graphics.Dxgi.Common.DXGI_FORMAT.DXGI_FORMAT_NV12
-                or Windows.Win32.Graphics.Dxgi.Common.DXGI_FORMAT.DXGI_FORMAT_P010;
+    private static bool IsTwoPlane(DXGI_FORMAT format) =>
+        format is DXGI_FORMAT.DXGI_FORMAT_NV12 or DXGI_FORMAT.DXGI_FORMAT_P010;
 
     private static nint DeviceOf(HardwareFramePool pool) =>
-        (nint)((AVD3D12VADeviceContext*)pool.Context->device_ctx->hwctx)->device;
+        unsafe((nint)((AVD3D12VADeviceContext*)pool.Context->device_ctx->hwctx)->device);
 
     // The checks every wrap makes; returns the pool's device.
-    private static nint CheckWrap(HardwareFramePool pool, nint resource, Frame destination)
+    private static unsafe nint CheckWrap(HardwareFramePool pool, nint resource, Frame destination)
     {
         if (resource == 0)
         {
@@ -286,29 +314,32 @@ public static unsafe class D3D12VAExtensions
         }
 
         nint device = DeviceOf(pool);
-        if (D3D12.GetDevice(resource) != device)
+        unsafe
         {
-            throw new ArgumentException(
-                "The resource belongs to another D3D12 device; open the pool's device from the application's device.",
-                nameof(resource)
-            );
-        }
+            if (D3D12.GetDevice(resource) != device)
+            {
+                throw new ArgumentException(
+                    "The resource belongs to another D3D12 device; open the pool's device from the application's device.",
+                    nameof(resource)
+                );
+            }
 
-        D3D12_RESOURCE_DESC description = D3D12.GetDescription(resource);
-        int format = ((AVD3D12VAFramesContext*)pool.Context->hwctx)->format;
-        if (
-            description.Dimension != D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_TEXTURE2D
-            || description.DepthOrArraySize != 1
-            || description.MipLevels != 1
-            || (int)description.Format != format
-            || description.Width < (ulong)pool.Width
-            || description.Height < (uint)pool.Height
-        )
-        {
-            throw new ArgumentException(
-                $"The resource is a {description.Dimension} of {description.Width}x{description.Height}x{description.DepthOrArraySize} with {description.MipLevels} mip levels in DXGI format {(int)description.Format}; the pool needs a single 2D texture of at least {pool.Width}x{pool.Height} in format {format}.",
-                nameof(resource)
-            );
+            D3D12_RESOURCE_DESC description = D3D12.GetDescription(resource);
+            int format = unsafe(((AVD3D12VAFramesContext*)pool.Context->hwctx)->format);
+            if (
+                description.Dimension != D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_TEXTURE2D
+                || description.DepthOrArraySize != 1
+                || description.MipLevels != 1
+                || (int)description.Format != format
+                || description.Width < (ulong)pool.Width
+                || description.Height < (uint)pool.Height
+            )
+            {
+                throw new ArgumentException(
+                    $"The resource is a {description.Dimension} of {description.Width}x{description.Height}x{description.DepthOrArraySize} with {description.MipLevels} mip levels in DXGI format {(int)description.Format}; the pool needs a single 2D texture of at least {pool.Width}x{pool.Height} in format {format}.",
+                    nameof(resource)
+                );
+            }
         }
 
         return device;
@@ -326,19 +357,23 @@ public static unsafe class D3D12VAExtensions
         public bool TryGetD3D12Texture(out D3D12Texture texture)
         {
             AVFrame* native = frame.NativePointer;
-            if (frame.PixelFormat != PixelFormat.D3D12 || native->data[0] is null)
+            unsafe
             {
-                texture = default;
-                return false;
+                if (frame.PixelFormat != PixelFormat.D3D12 || native->data[0] is null)
+                {
+                    texture = default;
+                    return false;
+                }
+
+                AVD3D12VAFrame* surface = (AVD3D12VAFrame*)native->data[0];
+                texture = new(
+                    (nint)surface->texture,
+                    surface->subresource_index,
+                    (nint)surface->sync_ctx.fence,
+                    surface->sync_ctx.fence_value
+                );
             }
 
-            AVD3D12VAFrame* surface = (AVD3D12VAFrame*)native->data[0];
-            texture = new(
-                (nint)surface->texture,
-                surface->subresource_index,
-                (nint)surface->sync_ctx.fence,
-                surface->sync_ctx.fence_value
-            );
             return true;
         }
     }

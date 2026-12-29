@@ -34,7 +34,11 @@ public sealed class HardwareDeviceTests
         original.Dispose();
 
         Assert.IsTrue(shared.Context == context, "both references hold the same device");
-        Assert.AreEqual(new HardwareDeviceType(context->type), shared.Type);
+        unsafe
+        {
+            Assert.AreEqual(new HardwareDeviceType(context->type), shared.Type);
+        }
+
         _ = Assert.ThrowsExactly<ObjectDisposedException>(() => original.Type);
     }
 }

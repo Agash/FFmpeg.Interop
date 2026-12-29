@@ -2,13 +2,13 @@ using System.Runtime.InteropServices;
 
 namespace FFmpeg.Interop;
 
-internal static unsafe class NativeString
+internal static class NativeString
 {
-    public static string? Read(sbyte* value) => Marshal.PtrToStringUTF8((nint)value);
+    public static unsafe string? Read(sbyte* value) => unsafe(Marshal.PtrToStringUTF8((nint)value));
 }
 
 /// <summary>A NUL-terminated UTF-8 copy of a string for a <c>const char*</c> parameter.</summary>
-internal readonly unsafe ref struct Utf8String : IDisposable
+internal readonly ref struct Utf8String : IDisposable
 {
     private readonly nint _pointer;
 
@@ -19,5 +19,11 @@ internal readonly unsafe ref struct Utf8String : IDisposable
 
     public static implicit operator sbyte*(Utf8String value) => value.Pointer;
 
-    public void Dispose() => Marshal.FreeCoTaskMem(_pointer);
+    public void Dispose()
+    {
+        unsafe
+        {
+            Marshal.FreeCoTaskMem(_pointer);
+        }
+    }
 }

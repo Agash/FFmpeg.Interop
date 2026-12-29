@@ -10,7 +10,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="VkPhysicalDeviceExternalImageFormatInfo" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class VkPhysicalDeviceExternalImageFormatInfoTests
+public sealed partial class VkPhysicalDeviceExternalImageFormatInfoTests
 {
     /// <summary>Validates that the <see cref="VkPhysicalDeviceExternalImageFormatInfo" /> struct is blittable.</summary>
     [TestMethod]

@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVSideDataDescriptor
+public partial struct AVSideDataDescriptor
 {
     [NativeTypeName("const char *")]
     public sbyte* name;

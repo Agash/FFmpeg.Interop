@@ -8,39 +8,56 @@ namespace FFmpeg.Interop;
 // Ties a CoreFoundation object's lifetime to an FFmpeg buffer: the buffer holds one retain, released
 // when FFmpeg frees the buffer, the way FFmpeg's own VideoToolbox frames hold their CVPixelBuffers.
 [SupportedOSPlatform("macos")]
-internal static unsafe partial class CoreFoundation
+internal static partial class CoreFoundation
 {
     private const string Library =
         "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
 
-    public static AVBufferRef* RetainAsBuffer(nint value)
+    public static unsafe AVBufferRef* RetainAsBuffer(nint value)
     {
-        _ = CFRetain(value);
-        AVBufferRef* buffer = LibAVUtil.av_buffer_create(
-            (byte*)value,
-            0,
-            &Release,
-            (void*)value,
-            0
-        );
-        if (buffer is null)
+        unsafe
         {
-            CFRelease(value);
-            FFmpegError.ThrowOutOfMemory("av_buffer_create");
-        }
+            _ = CFRetain(value);
+            AVBufferRef* buffer = LibAVUtil.av_buffer_create(
+                (byte*)value,
+                0,
+                &Release,
+                (void*)value,
+                0
+            );
+            if (buffer is null)
+            {
+                CFRelease(value);
+                FFmpegError.ThrowOutOfMemory("av_buffer_create");
+            }
 
-        return buffer;
+            return buffer;
+        }
     }
 
     // Drops a reference the caller holds.
-    public static void ReleaseReference(nint value) => CFRelease(value);
+    public static unsafe void ReleaseReference(nint value)
+    {
+        unsafe
+        {
+            CFRelease(value);
+        }
+    }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void Release(void* opaque, byte* data) => CFRelease((nint)opaque);
+    private static void Release(void* opaque, byte* data)
+    {
+        unsafe
+        {
+            CFRelease((nint)opaque);
+        }
+    }
 
+    /// <safety>Every argument is a live object of the type the function takes.</safety>
     [LibraryImport(Library)]
-    private static partial nint CFRetain(nint value);
+    private static unsafe partial nint CFRetain(nint value);
 
+    /// <safety>Every argument is a live object of the type the function takes.</safety>
     [LibraryImport(Library)]
-    private static partial void CFRelease(nint value);
+    private static unsafe partial void CFRelease(nint value);
 }

@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVStreamGroup
+public partial struct AVStreamGroup
 {
     [NativeTypeName("const AVClass *")]
     public AVClass* av_class;
@@ -48,31 +48,37 @@ public unsafe partial struct AVStreamGroup
     public int nb_coded_side_data;
 
     [StructLayout(LayoutKind.Explicit)]
-    public unsafe partial struct _params_e__Union
+    public partial struct _params_e__Union
     {
+        /// <remarks>Shares its bytes with the other fields, all of them plain numbers and pointers.</remarks>
         [FieldOffset(0)]
         [NativeTypeName("struct AVIAMFAudioElement *")]
-        public AVIAMFAudioElement* iamf_audio_element;
+        public safe AVIAMFAudioElement* iamf_audio_element;
 
+        /// <remarks>Shares its bytes with the other fields, all of them plain numbers and pointers.</remarks>
         [FieldOffset(0)]
         [NativeTypeName("struct AVIAMFMixPresentation *")]
-        public AVIAMFMixPresentation* iamf_mix_presentation;
+        public safe AVIAMFMixPresentation* iamf_mix_presentation;
 
+        /// <remarks>Shares its bytes with the other fields, all of them plain numbers and pointers.</remarks>
         [FieldOffset(0)]
         [NativeTypeName("struct AVStreamGroupTileGrid *")]
-        public AVStreamGroupTileGrid* tile_grid;
+        public safe AVStreamGroupTileGrid* tile_grid;
 
+        /// <remarks>Shares its bytes with the other fields, all of them plain numbers and pointers.</remarks>
         [FieldOffset(0)]
         [NativeTypeName("struct AVStreamGroupLayeredVideo *")]
-        public AVStreamGroupLayeredVideo* layered_video;
+        public safe AVStreamGroupLayeredVideo* layered_video;
 
+        /// <remarks>Shares its bytes with the other fields, all of them plain numbers and pointers.</remarks>
         [FieldOffset(0)]
         [NativeTypeName("struct AVStreamGroupLayeredVideo *")]
         [Obsolete]
-        public AVStreamGroupLayeredVideo* lcevc;
+        public safe AVStreamGroupLayeredVideo* lcevc;
 
+        /// <remarks>Shares its bytes with the other fields, all of them plain numbers and pointers.</remarks>
         [FieldOffset(0)]
         [NativeTypeName("struct AVStreamGroupTREF *")]
-        public AVStreamGroupTREF* tref;
+        public safe AVStreamGroupTREF* tref;
     }
 }

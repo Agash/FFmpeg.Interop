@@ -4,13 +4,11 @@
     <IsPackable>false</IsPackable>
     <PublishAot>true</PublishAot>
     <InvariantGlobalization>true</InvariantGlobalization>
-    <!-- Needed for IDE0005 (unused usings) to run in the build. -->
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <!-- A native executable ships no XML docs; this project's only feed IDE0005. -->
+    <!-- A native executable ships no XML docs. -->
     <PublishDocumentationFiles>false</PublishDocumentationFiles>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\FFmpeg.Interop\FFmpeg.Interop.csproj" />
+    <ProjectReference Include="../../src/FFmpeg.Interop/FFmpeg.Interop.csproj" />
   </ItemGroup>
 </Project>

@@ -5,7 +5,7 @@ namespace FFmpeg.Interop;
 
 /// <summary>Writes encoded packets into a media file or URL (a muxer, <see cref="AVFormatContext"/>).</summary>
 /// <remarks>Add the streams, <see cref="WriteHeader"/>, write packets, then <see cref="Complete"/>.</remarks>
-public sealed unsafe class MediaWriter : IDisposable
+public sealed class MediaWriter : IDisposable
 {
     private readonly SafeOutputFormatHandle _handle;
     private readonly string? _url;
@@ -18,7 +18,10 @@ public sealed unsafe class MediaWriter : IDisposable
         _handle = handle;
         _url = url;
         _io = io;
-        handle.Pointer->interrupt_callback = _interruption.Callback;
+        unsafe
+        {
+            handle.Pointer->interrupt_callback = _interruption.Callback;
+        }
     }
 
     /// <summary>The native context, owned by this instance and invalid after <see cref="Dispose"/>.</summary>
@@ -31,11 +34,14 @@ public sealed unsafe class MediaWriter : IDisposable
         }
     }
 
+    // SAFETY: the pointer is checked above, and this object owns what it points at.
+    internal ref AVFormatContext Native => ref unsafe(*NativePointer);
+
     /// <summary>
     /// Whether the format stores codec setup data in its header, so encoders feeding it should set
     /// <see cref="EncoderOptions.GlobalHeader"/>.
     /// </summary>
-    public bool RequiresGlobalHeader => (NativePointer->oformat->flags & AVFMT_GLOBALHEADER) != 0;
+    public bool RequiresGlobalHeader => unsafe((Native.oformat->flags & AVFMT_GLOBALHEADER) != 0);
 
     /// <summary>Creates a writer.</summary>
     /// <param name="url">A path or a URL of a protocol FFmpeg supports.</param>
@@ -45,15 +51,18 @@ public sealed unsafe class MediaWriter : IDisposable
     {
         ArgumentNullException.ThrowIfNull(url);
         AVFormatContext* context = null;
-        using (Utf8String nativeUrl = new(url))
-        using (Utf8String nativeFormat = new(format))
+        unsafe
         {
-            FFmpegError.ThrowIfError(
-                avformat_alloc_output_context2(&context, null, nativeFormat, nativeUrl)
-            );
+            using (Utf8String nativeUrl = new(url))
+            using (Utf8String nativeFormat = new(format))
+            {
+                FFmpegError.ThrowIfError(
+                    avformat_alloc_output_context2(&context, null, nativeFormat, nativeUrl)
+                );
+            }
         }
 
-        return new MediaWriter(SafeOutputFormatHandle.Own(context), url, null);
+        return unsafe(new MediaWriter(SafeOutputFormatHandle.Own(context), url, null));
     }
 
     /// <summary>
@@ -69,25 +78,28 @@ public sealed unsafe class MediaWriter : IDisposable
         ArgumentNullException.ThrowIfNull(stream);
         ArgumentException.ThrowIfNullOrEmpty(format);
         AVFormatContext* context = null;
-        using (Utf8String nativeFormat = new(format))
+        unsafe
         {
-            FFmpegError.ThrowIfError(
-                avformat_alloc_output_context2(&context, null, nativeFormat, null)
-            );
-        }
+            using (Utf8String nativeFormat = new(format))
+            {
+                FFmpegError.ThrowIfError(
+                    avformat_alloc_output_context2(&context, null, nativeFormat, null)
+                );
+            }
 
-        SafeOutputFormatHandle handle = SafeOutputFormatHandle.Own(context);
-        try
-        {
-            StreamIO io = new(stream, write: true);
-            context->pb = io.Context;
-            context->flags |= AVFMT_FLAG_CUSTOM_IO;
-            return new MediaWriter(handle, null, io);
-        }
-        catch
-        {
-            handle.Dispose();
-            throw;
+            SafeOutputFormatHandle handle = SafeOutputFormatHandle.Own(context);
+            try
+            {
+                StreamIO io = new(stream, write: true);
+                context->pb = io.Context;
+                context->flags |= AVFMT_FLAG_CUSTOM_IO;
+                return new MediaWriter(handle, null, io);
+            }
+            catch
+            {
+                handle.Dispose();
+                throw;
+            }
         }
     }
 
@@ -104,17 +116,20 @@ public sealed unsafe class MediaWriter : IDisposable
             );
         }
 
-        AVStream* stream = avformat_new_stream(NativePointer, null);
-        if (stream is null)
+        unsafe
         {
-            FFmpegError.ThrowOutOfMemory("avformat_new_stream");
-        }
+            AVStream* stream = avformat_new_stream(NativePointer, null);
+            if (stream is null)
+            {
+                FFmpegError.ThrowOutOfMemory("avformat_new_stream");
+            }
 
-        FFmpegError.ThrowIfError(
-            LibAVCodec.avcodec_parameters_from_context(stream->codecpar, encoder.NativePointer)
-        );
-        stream->time_base = encoder.TimeBase;
-        return stream->index;
+            FFmpegError.ThrowIfError(
+                LibAVCodec.avcodec_parameters_from_context(stream->codecpar, encoder.NativePointer)
+            );
+            stream->time_base = encoder.TimeBase;
+            return stream->index;
+        }
     }
 
     /// <summary>
@@ -133,28 +148,31 @@ public sealed unsafe class MediaWriter : IDisposable
             );
         }
 
-        AVStream* stream = avformat_new_stream(NativePointer, null);
-        if (stream is null)
+        unsafe
         {
-            FFmpegError.ThrowOutOfMemory("avformat_new_stream");
+            AVStream* stream = avformat_new_stream(NativePointer, null);
+            if (stream is null)
+            {
+                FFmpegError.ThrowOutOfMemory("avformat_new_stream");
+            }
+
+            FFmpegError.ThrowIfError(
+                LibAVCodec.avcodec_parameters_copy(stream->codecpar, source.CodecParameters)
+            );
+
+            // The tag names the codec in the source's container; the muxer picks its own.
+            stream->codecpar->codec_tag = 0;
+            stream->time_base = source.TimeBase;
+
+            // A copy keeps what the stream says about itself, its tags (language, title) and disposition, as
+            // ffmpeg's stream copy does by default.
+            FFmpegError.ThrowIfError(
+                LibAVUtil.av_dict_copy(&stream->metadata, source.Native.metadata, 0),
+                "av_dict_copy"
+            );
+            stream->disposition = source.Native.disposition;
+            return stream->index;
         }
-
-        FFmpegError.ThrowIfError(
-            LibAVCodec.avcodec_parameters_copy(stream->codecpar, source.CodecParameters)
-        );
-
-        // The tag names the codec in the source's container; the muxer picks its own.
-        stream->codecpar->codec_tag = 0;
-        stream->time_base = source.TimeBase;
-
-        // A copy keeps what the stream says about itself, its tags (language, title) and disposition, as
-        // ffmpeg's stream copy does by default.
-        FFmpegError.ThrowIfError(
-            LibAVUtil.av_dict_copy(&stream->metadata, source.NativePointer->metadata, 0),
-            "av_dict_copy"
-        );
-        stream->disposition = source.NativePointer->disposition;
-        return stream->index;
     }
 
     /// <summary>
@@ -163,15 +181,25 @@ public sealed unsafe class MediaWriter : IDisposable
     /// </summary>
     /// <param name="key">The tag's name, as the muxer names it.</param>
     /// <param name="value">Its value; null removes the tag.</param>
-    public void SetMetadata(string key, string? value) =>
-        SetMetadata(&NativePointer->metadata, key, value);
+    public void SetMetadata(string key, string? value)
+    {
+        unsafe
+        {
+            SetMetadata(&NativePointer->metadata, key, value);
+        }
+    }
 
     /// <summary>Sets a stream's tag, such as <c>language</c> or <c>title</c>, or removes it with a null value.</summary>
     /// <param name="streamIndex">The stream, as <see cref="AddStream(MediaStream)"/> returned it.</param>
     /// <param name="key">The tag's name.</param>
     /// <param name="value">Its value; null removes the tag.</param>
-    public void SetMetadata(int streamIndex, string key, string? value) =>
-        SetMetadata(&Stream(streamIndex)->metadata, key, value);
+    public void SetMetadata(int streamIndex, string key, string? value)
+    {
+        unsafe
+        {
+            SetMetadata(&Stream(streamIndex)->metadata, key, value);
+        }
+    }
 
     /// <summary>Sets a stream's disposition: default, forced, hearing impaired and the rest.</summary>
     /// <param name="streamIndex">The stream.</param>
@@ -179,29 +207,35 @@ public sealed unsafe class MediaWriter : IDisposable
     public void SetDisposition(int streamIndex, StreamDisposition disposition)
     {
         ThrowIfHeaderWritten();
-        Stream(streamIndex)->disposition = (int)disposition;
+        unsafe
+        {
+            Stream(streamIndex)->disposition = (int)disposition;
+        }
     }
 
-    private void SetMetadata(AVDictionary** dictionary, string key, string? value)
+    private unsafe void SetMetadata(AVDictionary** dictionary, string key, string? value)
     {
         ArgumentException.ThrowIfNullOrEmpty(key);
         ThrowIfHeaderWritten();
         using Utf8String nativeKey = new(key);
         using Utf8String nativeValue = new(value);
-        FFmpegError.ThrowIfError(
-            LibAVUtil.av_dict_set(dictionary, nativeKey, nativeValue, 0),
-            "av_dict_set"
-        );
+        unsafe
+        {
+            FFmpegError.ThrowIfError(
+                LibAVUtil.av_dict_set(dictionary, nativeKey, nativeValue, 0),
+                "av_dict_set"
+            );
+        }
     }
 
     private AVStream* Stream(int index)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(
             (uint)index,
-            NativePointer->nb_streams,
+            Native.nb_streams,
             nameof(index)
         );
-        return NativePointer->streams[index];
+        return unsafe(Native.streams[index]);
     }
 
     private void ThrowIfHeaderWritten()
@@ -225,31 +259,34 @@ public sealed unsafe class MediaWriter : IDisposable
     {
         AVFormatContext* context = NativePointer;
         using Interruption.Scope during = _interruption.During(cancellationToken);
-        if (_io is null && (context->oformat->flags & AVFMT_NOFILE) == 0)
+        unsafe
         {
-            using Utf8String url = new(_url);
-            AVIOInterruptCB interrupt = context->interrupt_callback;
-            FFmpegError.ThrowIfError(
-                _interruption.Checked(
-                    avio_open2(&context->pb, url, AVIO_FLAG_WRITE, &interrupt, null)
-                ),
-                "avio_open2"
-            );
-        }
+            if (_io is null && (context->oformat->flags & AVFMT_NOFILE) == 0)
+            {
+                using Utf8String url = new(_url);
+                AVIOInterruptCB interrupt = context->interrupt_callback;
+                FFmpegError.ThrowIfError(
+                    _interruption.Checked(
+                        avio_open2(&context->pb, url, AVIO_FLAG_WRITE, &interrupt, null)
+                    ),
+                    "avio_open2"
+                );
+            }
 
-        AVDictionary* dictionary = NativeOptions.Create(options);
-        try
-        {
-            FFmpegError.ThrowIfError(
-                _interruption.Checked(avformat_write_header(context, &dictionary)),
-                "avformat_write_header"
-            );
-            NativeOptions.ThrowIfUnused(dictionary, "The muxer");
-            _headerWritten = true;
-        }
-        finally
-        {
-            LibAVUtil.av_dict_free(&dictionary);
+            AVDictionary* dictionary = NativeOptions.Create(options);
+            try
+            {
+                FFmpegError.ThrowIfError(
+                    _interruption.Checked(avformat_write_header(context, &dictionary)),
+                    "avformat_write_header"
+                );
+                NativeOptions.ThrowIfUnused(dictionary, "The muxer");
+                _headerWritten = true;
+            }
+            finally
+            {
+                LibAVUtil.av_dict_free(&dictionary);
+            }
         }
     }
 
@@ -265,24 +302,27 @@ public sealed unsafe class MediaWriter : IDisposable
     {
         ArgumentNullException.ThrowIfNull(packet);
         AVFormatContext* context = RequireHeader();
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(
-            (uint)streamIndex,
-            context->nb_streams,
-            nameof(streamIndex)
-        );
-        AVPacket* native = packet.NativePointer;
-        LibAVCodec.av_packet_rescale_ts(
-            native,
-            native->time_base,
-            context->streams[streamIndex]->time_base
-        );
-        native->stream_index = streamIndex;
-        using (_interruption.During(cancellationToken))
+        unsafe
         {
-            FFmpegError.ThrowIfError(
-                _interruption.Checked(av_interleaved_write_frame(context, native)),
-                "av_interleaved_write_frame"
+            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(
+                (uint)streamIndex,
+                context->nb_streams,
+                nameof(streamIndex)
             );
+            AVPacket* native = packet.NativePointer;
+            LibAVCodec.av_packet_rescale_ts(
+                native,
+                native->time_base,
+                context->streams[streamIndex]->time_base
+            );
+            native->stream_index = streamIndex;
+            using (_interruption.During(cancellationToken))
+            {
+                FFmpegError.ThrowIfError(
+                    _interruption.Checked(av_interleaved_write_frame(context, native)),
+                    "av_interleaved_write_frame"
+                );
+            }
         }
     }
 
@@ -292,18 +332,21 @@ public sealed unsafe class MediaWriter : IDisposable
     public void Complete(CancellationToken cancellationToken = default)
     {
         AVFormatContext* context = RequireHeader();
-        using (_interruption.During(cancellationToken))
+        unsafe
         {
-            FFmpegError.ThrowIfError(
-                _interruption.Checked(av_write_trailer(context)),
-                "av_write_trailer"
-            );
-        }
+            using (_interruption.During(cancellationToken))
+            {
+                FFmpegError.ThrowIfError(
+                    _interruption.Checked(av_write_trailer(context)),
+                    "av_write_trailer"
+                );
+            }
 
-        // What the muxer buffered reaches the stream before the caller goes on with it.
-        if (_io is not null)
-        {
-            avio_flush(_io.Context);
+            // What the muxer buffered reaches the stream before the caller goes on with it.
+            if (_io is not null)
+            {
+                avio_flush(_io.Context);
+            }
         }
     }
 

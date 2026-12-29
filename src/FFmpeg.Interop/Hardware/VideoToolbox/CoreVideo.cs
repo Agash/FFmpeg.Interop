@@ -20,9 +20,9 @@ internal static partial class CoreVideo
         av_map_videotoolbox_format_from_pixfmt(format.Value);
 
     // A +1 CVPixelBuffer over the surface, sharing its memory.
-    public static nint CreatePixelBuffer(nint surface)
+    public static unsafe nint CreatePixelBuffer(nint surface)
     {
-        int result = CVPixelBufferCreateWithIOSurface(0, surface, 0, out nint pixelBuffer);
+        int result = unsafe(CVPixelBufferCreateWithIOSurface(0, surface, 0, out nint pixelBuffer));
         return result == 0 && pixelBuffer != 0
             ? pixelBuffer
             : throw new FFmpegException(
@@ -30,12 +30,12 @@ internal static partial class CoreVideo
             );
     }
 
-    public static (int Width, int Height, uint PixelFormat) Describe(nint surface) =>
-        (
+    public static unsafe (int Width, int Height, uint PixelFormat) Describe(nint surface) =>
+        unsafe((
             (int)IOSurfaceGetWidth(surface),
             (int)IOSurfaceGetHeight(surface),
             IOSurfaceGetPixelFormat(surface)
-        );
+        ));
 
     // A four-character code as its characters, as CoreVideo names formats ('BGRA', '420v').
     public static string FourCC(uint code) =>
@@ -47,11 +47,13 @@ internal static partial class CoreVideo
                 }
             });
 
+    /// <safety>The function takes no pointer.</safety>
     [LibraryImport("avutil")]
-    private static partial uint av_map_videotoolbox_format_from_pixfmt(AVPixelFormat format);
+    private static safe partial uint av_map_videotoolbox_format_from_pixfmt(AVPixelFormat format);
 
+    /// <safety>Every argument is a live object of the type the function takes.</safety>
     [LibraryImport(CoreVideoLibrary)]
-    private static partial int CVPixelBufferCreateWithIOSurface(
+    private static unsafe partial int CVPixelBufferCreateWithIOSurface(
         nint allocator,
         nint surface,
         nint attributes,
@@ -59,17 +61,22 @@ internal static partial class CoreVideo
     );
 
     // The IOSurface behind a pixel buffer, or 0 when it has none; not retained.
-    public static nint SurfaceOf(nint pixelBuffer) => CVPixelBufferGetIOSurface(pixelBuffer);
+    public static unsafe nint SurfaceOf(nint pixelBuffer) =>
+        unsafe(CVPixelBufferGetIOSurface(pixelBuffer));
 
+    /// <safety>Every argument is a live object of the type the function takes.</safety>
     [LibraryImport(CoreVideoLibrary)]
-    private static partial nint CVPixelBufferGetIOSurface(nint pixelBuffer);
+    private static unsafe partial nint CVPixelBufferGetIOSurface(nint pixelBuffer);
 
+    /// <safety>Every argument is a live object of the type the function takes.</safety>
     [LibraryImport(IOSurfaceLibrary)]
-    private static partial nuint IOSurfaceGetWidth(nint surface);
+    private static unsafe partial nuint IOSurfaceGetWidth(nint surface);
 
+    /// <safety>Every argument is a live object of the type the function takes.</safety>
     [LibraryImport(IOSurfaceLibrary)]
-    private static partial nuint IOSurfaceGetHeight(nint surface);
+    private static unsafe partial nuint IOSurfaceGetHeight(nint surface);
 
+    /// <safety>Every argument is a live object of the type the function takes.</safety>
     [LibraryImport(IOSurfaceLibrary)]
-    private static partial uint IOSurfaceGetPixelFormat(nint surface);
+    private static unsafe partial uint IOSurfaceGetPixelFormat(nint surface);
 }

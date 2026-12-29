@@ -57,17 +57,17 @@ public readonly record struct HardwareDeviceType(AVHWDeviceType Value)
     }
 
     /// <summary>FFmpeg's name for the type, for example <c>d3d11va</c>, or null for <see cref="None"/>.</summary>
-    public unsafe string? Name => NativeString.Read(LibAVUtil.av_hwdevice_get_type_name(Value));
+    public string? Name => unsafe(NativeString.Read(LibAVUtil.av_hwdevice_get_type_name(Value)));
 
     /// <summary>Finds a type by FFmpeg's name for it.</summary>
     /// <param name="name">The name, for example <c>vaapi</c>.</param>
     /// <param name="type">The type, or <see cref="None"/>.</param>
     /// <returns>Whether the name is known.</returns>
-    public static unsafe bool TryParse(string name, out HardwareDeviceType type)
+    public static bool TryParse(string name, out HardwareDeviceType type)
     {
         ArgumentNullException.ThrowIfNull(name);
         using Utf8String native = new(name);
-        type = new(LibAVUtil.av_hwdevice_find_type_by_name(native));
+        type = unsafe(new(LibAVUtil.av_hwdevice_find_type_by_name(native)));
         return type != None;
     }
 

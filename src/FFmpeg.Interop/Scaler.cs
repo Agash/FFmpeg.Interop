@@ -48,7 +48,7 @@ public sealed record ScalerOptions
 /// Converts pictures between sizes and pixel formats (<see cref="SwsContext"/>). The conversion is set up
 /// from the frames themselves, on first use and again whenever their sizes or formats change.
 /// </summary>
-public sealed unsafe class Scaler : IDisposable
+public sealed class Scaler : IDisposable
 {
     private readonly SafeScalerHandle _handle;
 
@@ -70,8 +70,11 @@ public sealed unsafe class Scaler : IDisposable
             flags |= SwsFlags.SWS_FULL_CHR_H_INT;
         }
 
-        context->flags = (uint)flags;
-        context->threads = options.ThreadCount;
+        unsafe
+        {
+            context->flags = (uint)flags;
+            context->threads = options.ThreadCount;
+        }
     }
 
     /// <summary>The native context, owned by this instance and invalid after <see cref="Dispose"/>.</summary>
@@ -83,6 +86,9 @@ public sealed unsafe class Scaler : IDisposable
             return _handle.Pointer;
         }
     }
+
+    // SAFETY: the pointer is checked above, and this object owns what it points at.
+    internal ref SwsContext Native => ref unsafe(*NativePointer);
 
     /// <summary>Whether the scaler can read a pixel format.</summary>
     /// <param name="format">The format.</param>
@@ -122,28 +128,31 @@ public sealed unsafe class Scaler : IDisposable
         // they were allocated with, and writing a larger picture through them would overrun them.
         AVFrame* frame = destination.NativePointer;
         AVFrame* input = source.NativePointer;
-        TargetColor color = new(
-            frame->color_range == AVColorRange.AVCOL_RANGE_UNSPECIFIED
-                ? input->color_range
-                : frame->color_range,
-            frame->colorspace == AVColorSpace.AVCOL_SPC_UNSPECIFIED
-                ? input->colorspace
-                : frame->colorspace,
-            frame->color_primaries == AVColorPrimaries.AVCOL_PRI_UNSPECIFIED
-                ? input->color_primaries
-                : frame->color_primaries,
-            frame->color_trc == AVColorTransferCharacteristic.AVCOL_TRC_UNSPECIFIED
-                ? input->color_trc
-                : frame->color_trc,
-            frame->chroma_location == AVChromaLocation.AVCHROMA_LOC_UNSPECIFIED
-                ? input->chroma_location
-                : frame->chroma_location
-        );
-        _pictures.Allocate(destination, width, height, format);
-        color.ApplyTo(frame);
-        FFmpegError.ThrowIfError(sws_scale_frame(NativePointer, frame, input));
-        destination.CopyPropertiesFrom(source);
-        color.ApplyTo(frame);
+        unsafe
+        {
+            TargetColor color = new(
+                frame->color_range == AVColorRange.AVCOL_RANGE_UNSPECIFIED
+                    ? input->color_range
+                    : frame->color_range,
+                frame->colorspace == AVColorSpace.AVCOL_SPC_UNSPECIFIED
+                    ? input->colorspace
+                    : frame->colorspace,
+                frame->color_primaries == AVColorPrimaries.AVCOL_PRI_UNSPECIFIED
+                    ? input->color_primaries
+                    : frame->color_primaries,
+                frame->color_trc == AVColorTransferCharacteristic.AVCOL_TRC_UNSPECIFIED
+                    ? input->color_trc
+                    : frame->color_trc,
+                frame->chroma_location == AVChromaLocation.AVCHROMA_LOC_UNSPECIFIED
+                    ? input->chroma_location
+                    : frame->chroma_location
+            );
+            _pictures.Allocate(destination, width, height, format);
+            color.ApplyTo(frame);
+            FFmpegError.ThrowIfError(sws_scale_frame(NativePointer, frame, input));
+            destination.CopyPropertiesFrom(source);
+            color.ApplyTo(frame);
+        }
     }
 
     // The colour a conversion produces, which copying the source's properties would otherwise overwrite.
@@ -155,13 +164,16 @@ public sealed unsafe class Scaler : IDisposable
         AVChromaLocation ChromaLocation
     )
     {
-        public void ApplyTo(AVFrame* frame)
+        public unsafe void ApplyTo(AVFrame* frame)
         {
-            frame->color_range = Range;
-            frame->colorspace = Space;
-            frame->color_primaries = Primaries;
-            frame->color_trc = Transfer;
-            frame->chroma_location = ChromaLocation;
+            unsafe
+            {
+                frame->color_range = Range;
+                frame->colorspace = Space;
+                frame->color_primaries = Primaries;
+                frame->color_trc = Transfer;
+                frame->chroma_location = ChromaLocation;
+            }
         }
     }
 

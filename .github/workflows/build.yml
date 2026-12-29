@@ -161,7 +161,7 @@ jobs:
 
       - name: Test
         run: >-
-          dotnet test --solution FFmpeg.Interop.slnx --no-build -c Release --settings tests.runsettings
+          dotnet test --solution FFmpeg.Interop.slnx --no-build -c Release
           --filter "${{ matrix.filter }}"
           --coverage --coverage-settings coverage.settings.xml --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
 

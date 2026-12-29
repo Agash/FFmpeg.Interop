@@ -10,7 +10,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="VkSemaphoreCreateInfo" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class VkSemaphoreCreateInfoTests
+public sealed partial class VkSemaphoreCreateInfoTests
 {
     /// <summary>Validates that the <see cref="VkSemaphoreCreateInfo" /> struct is blittable.</summary>
     [TestMethod]

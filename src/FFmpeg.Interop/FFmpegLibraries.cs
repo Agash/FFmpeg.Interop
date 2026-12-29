@@ -106,8 +106,8 @@ public static class FFmpegLibraries
     /// The version string of the loaded FFmpeg build (<c>av_version_info</c>), for example <c>n9.0.1</c>
     /// or a git description; loads the libraries if they are not loaded yet.
     /// </summary>
-    public static unsafe string VersionInfo =>
-        NativeString.Read(LibAVUtil.av_version_info()) ?? string.Empty;
+    public static string VersionInfo =>
+        unsafe(NativeString.Read(LibAVUtil.av_version_info())) ?? string.Empty;
 
     /// <summary>
     /// Loads every library now, so a missing or mismatched install fails at startup with a clear
@@ -241,7 +241,11 @@ public static class FFmpegLibraries
                 );
         }
 
-        VerifyMajor(name, major, handle, file);
+        unsafe
+        {
+            VerifyMajor(name, major, handle, file);
+        }
+
         return handle;
     }
 
@@ -320,7 +324,7 @@ public static class FFmpegLibraries
             );
         }
 
-        uint version = ((delegate* unmanaged[Cdecl]<uint>)export)();
+        uint version = unsafe(((delegate* unmanaged[Cdecl]<uint>)export)());
         int loadedMajor = (int)(version >> 16);
         if (loadedMajor != major)
         {

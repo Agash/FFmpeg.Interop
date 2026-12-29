@@ -74,7 +74,7 @@ public sealed record DecoderOptions
 /// foreach (Frame decoded in decoder.Decode(null, frame)) { /* drain at end of stream */ }
 /// </code>
 /// </example>
-public sealed unsafe class Decoder : CodecContext
+public sealed class Decoder : CodecContext
 {
     private Decoder(Codec codec)
         : base(codec) { }
@@ -84,9 +84,9 @@ public sealed unsafe class Decoder : CodecContext
     /// <param name="options">Options, or null for the defaults.</param>
     /// <returns>The decoder.</returns>
     public static Decoder Create(Codec codec, DecoderOptions? options = null) =>
-        Create(codec, null, options);
+        unsafe(Create(codec, null, options));
 
-    internal static Decoder Create(
+    internal static unsafe Decoder Create(
         Codec codec,
         AVCodecParameters* parameters,
         DecoderOptions? options
@@ -102,64 +102,67 @@ public sealed unsafe class Decoder : CodecContext
         try
         {
             AVCodecContext* context = decoder.NativePointer;
-            if (parameters is not null)
+            unsafe
             {
-                FFmpegError.ThrowIfError(avcodec_parameters_to_context(context, parameters));
-            }
+                if (parameters is not null)
+                {
+                    FFmpegError.ThrowIfError(avcodec_parameters_to_context(context, parameters));
+                }
 
-            decoder.SetExtraData(options.ExtraData.Span);
-            context->thread_count = options.ThreadCount;
-            if (options.LowDelay)
-            {
-                context->flags |= AV_CODEC_FLAG_LOW_DELAY;
-            }
-            if (options.PacketTimeBase is { } timeBase)
-            {
-                context->pkt_timebase = timeBase;
-            }
+                decoder.SetExtraData(options.ExtraData.Span);
+                context->thread_count = options.ThreadCount;
+                if (options.LowDelay)
+                {
+                    context->flags |= AV_CODEC_FLAG_LOW_DELAY;
+                }
+                if (options.PacketTimeBase is { } timeBase)
+                {
+                    context->pkt_timebase = timeBase;
+                }
 
-            if (options.SampleRate is { } sampleRate)
-            {
-                context->sample_rate = sampleRate;
-            }
+                if (options.SampleRate is { } sampleRate)
+                {
+                    context->sample_rate = sampleRate;
+                }
 
-            if (options.ChannelLayout is { } layout)
-            {
-                LibAVUtil.av_channel_layout_uninit(&context->ch_layout);
-                context->ch_layout = layout.ToNative();
-            }
+                if (options.ChannelLayout is { } layout)
+                {
+                    LibAVUtil.av_channel_layout_uninit(&context->ch_layout);
+                    context->ch_layout = layout.ToNative();
+                }
 
-            if (
-                !options.DrmModifiers.IsDefaultOrEmpty
-                && options.HardwareDevice?.Type != HardwareDeviceType.Vulkan
-            )
-            {
-                throw new ArgumentException(
-                    "DRM format modifiers are for decoding on a Vulkan device.",
+                if (
+                    !options.DrmModifiers.IsDefaultOrEmpty
+                    && options.HardwareDevice?.Type != HardwareDeviceType.Vulkan
+                )
+                {
+                    throw new ArgumentException(
+                        "DRM format modifiers are for decoding on a Vulkan device.",
+                        nameof(options)
+                    );
+                }
+
+                ArgumentOutOfRangeException.ThrowIfNegative(
+                    options.ExtraHardwareFrames,
                     nameof(options)
                 );
-            }
-
-            ArgumentOutOfRangeException.ThrowIfNegative(
-                options.ExtraHardwareFrames,
-                nameof(options)
-            );
-            if (options.HardwareDevice is { } device)
-            {
-                PixelFormat format = HardwareFormat(codec, device.Type);
-                context->hw_device_ctx = device.NewReference();
-                context->extra_hw_frames = options.ExtraHardwareFrames;
-                // What the get_format callback needs, in native memory the context's opaque pointer
-                // names: the callback is static and must not reach managed state through a handle it
-                // would have to look up on every stream change.
-                decoder.SetCallbackState(
-                    SelectionState.Allocate(
-                        format,
-                        options.AllowSoftwareFallback,
-                        options.DrmModifiers.IsDefault ? [] : options.DrmModifiers.AsSpan()
-                    )
-                );
-                context->get_format = &SelectFormat;
+                if (options.HardwareDevice is { } device)
+                {
+                    PixelFormat format = HardwareFormat(codec, device.Type);
+                    context->hw_device_ctx = device.NewReference();
+                    context->extra_hw_frames = options.ExtraHardwareFrames;
+                    // What the get_format callback needs, in native memory the context's opaque pointer
+                    // names: the callback is static and must not reach managed state through a handle it
+                    // would have to look up on every stream change.
+                    decoder.SetCallbackState(
+                        SelectionState.Allocate(
+                            format,
+                            options.AllowSoftwareFallback,
+                            options.DrmModifiers.IsDefault ? [] : options.DrmModifiers.AsSpan()
+                        )
+                    );
+                    context->get_format = &SelectFormat;
+                }
             }
 
             decoder.Open(options.CodecOptions);
@@ -181,11 +184,17 @@ public sealed unsafe class Decoder : CodecContext
     public bool TrySend(Packet packet)
     {
         ArgumentNullException.ThrowIfNull(packet);
-        return Send(packet.NativePointer);
+        return unsafe(Send(packet.NativePointer));
     }
 
     /// <summary>Signals end of stream, so the decoder outputs the frames it still holds.</summary>
-    public void SendEndOfStream() => _ = Send(null);
+    public void SendEndOfStream()
+    {
+        unsafe
+        {
+            _ = Send(null);
+        }
+    }
 
     /// <summary>Receives the next decoded frame, if there is one.</summary>
     /// <param name="frame">The frame to fill; its previous content is released.</param>
@@ -193,10 +202,10 @@ public sealed unsafe class Decoder : CodecContext
     public CodecStatus Receive(Frame frame)
     {
         ArgumentNullException.ThrowIfNull(frame);
-        return Status(
+        return unsafe(Status(
             avcodec_receive_frame(NativePointer, frame.NativePointer),
             "avcodec_receive_frame"
-        );
+        ));
     }
 
     /// <summary>
@@ -212,9 +221,9 @@ public sealed unsafe class Decoder : CodecContext
         return new(this, packet, frame);
     }
 
-    private bool Send(AVPacket* packet)
+    private unsafe bool Send(AVPacket* packet)
     {
-        int result = avcodec_send_packet(NativePointer, packet);
+        int result = unsafe(avcodec_send_packet(NativePointer, packet));
         if (result == LibAVUtil.AVERROR_EAGAIN)
         {
             return false;
@@ -249,34 +258,44 @@ public sealed unsafe class Decoder : CodecContext
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     internal static AVPixelFormat SelectFormat(AVCodecContext* context, AVPixelFormat* offered)
     {
-        SelectionState* state = (SelectionState*)context->opaque;
-        AVPixelFormat wanted = state->Format;
-        AVPixelFormat software = AVPixelFormat.AV_PIX_FMT_NONE;
-        for (AVPixelFormat* format = offered; *format != AVPixelFormat.AV_PIX_FMT_NONE; format++)
+        unsafe
         {
-            if (*format == wanted)
+            SelectionState* state = (SelectionState*)context->opaque;
+            AVPixelFormat wanted = state->Format;
+            AVPixelFormat software = AVPixelFormat.AV_PIX_FMT_NONE;
+            for (
+                AVPixelFormat* format = offered;
+                *format != AVPixelFormat.AV_PIX_FMT_NONE;
+                format++
+            )
             {
-                bool ready = wanted switch
+                if (*format == wanted)
                 {
-                    AVPixelFormat.AV_PIX_FMT_D3D12 => AlignD3D12Surfaces(context),
-                    AVPixelFormat.AV_PIX_FMT_VULKAN when state->ModifierCount > 0 =>
-                        VulkanDecodeExport.Configure(
-                            context,
-                            new ReadOnlySpan<ulong>(state->Modifiers, state->ModifierCount)
-                        ),
-                    _ => true,
-                };
-                return ready ? wanted : AVPixelFormat.AV_PIX_FMT_NONE;
+                    bool ready = wanted switch
+                    {
+                        AVPixelFormat.AV_PIX_FMT_D3D12 => AlignD3D12Surfaces(context),
+                        AVPixelFormat.AV_PIX_FMT_VULKAN when state->ModifierCount > 0 =>
+                            VulkanDecodeExport.Configure(
+                                context,
+                                new ReadOnlySpan<ulong>(state->Modifiers, state->ModifierCount)
+                            ),
+                        _ => true,
+                    };
+                    return ready ? wanted : AVPixelFormat.AV_PIX_FMT_NONE;
+                }
+
+                if (
+                    software == AVPixelFormat.AV_PIX_FMT_NONE
+                    && !((PixelFormat)(*format)).IsHardware
+                )
+                {
+                    software = *format;
+                }
             }
 
-            if (software == AVPixelFormat.AV_PIX_FMT_NONE && !((PixelFormat)(*format)).IsHardware)
-            {
-                software = *format;
-            }
+            // Returning NONE makes the decoder fail the stream, which is the point when no fallback is allowed.
+            return state->Fallback ? software : AVPixelFormat.AV_PIX_FMT_NONE;
         }
-
-        // Returning NONE makes the decoder fail the stream, which is the point when no fallback is allowed.
-        return state->Fallback ? software : AVPixelFormat.AV_PIX_FMT_NONE;
     }
 
     // The hardware format to pick, whether software may stand in, and the DRM format modifiers to
@@ -308,10 +327,14 @@ public sealed unsafe class Decoder : CodecContext
                 NativeMemory.AllocZeroed(
                     (nuint)(sizeof(SelectionState) + (modifiers.Length * sizeof(ulong)))
                 );
-            state->Format = format.Value;
-            state->Fallback = fallback;
-            state->ModifierCount = modifiers.Length;
-            modifiers.CopyTo(new Span<ulong>(state->Modifiers, modifiers.Length));
+            unsafe
+            {
+                state->Format = format.Value;
+                state->Fallback = fallback;
+                state->ModifierCount = modifiers.Length;
+                modifiers.CopyTo(new Span<ulong>(state->Modifiers, modifiers.Length));
+            }
+
             return state;
         }
     }
@@ -321,42 +344,48 @@ public sealed unsafe class Decoder : CodecContext
     // size exceeds its display size, such as 720p HEVC from NVENC coded as 1280x736, then fails every
     // picture. The frames context is built here instead, at the aligned coded size, which is the
     // documented way for an application to supply its own.
-    private static bool AlignD3D12Surfaces(AVCodecContext* context)
+    private static unsafe bool AlignD3D12Surfaces(AVCodecContext* context)
     {
-        if (context->hw_frames_ctx is not null)
+        unsafe
         {
-            LibAVUtil.av_buffer_unref(&context->hw_frames_ctx);
+            if (context->hw_frames_ctx is not null)
+            {
+                LibAVUtil.av_buffer_unref(&context->hw_frames_ctx);
+            }
+
+            AVBufferRef* frames = null;
+            if (
+                avcodec_get_hw_frames_parameters(
+                    context,
+                    context->hw_device_ctx,
+                    AVPixelFormat.AV_PIX_FMT_D3D12,
+                    &frames
+                ) < 0
+            )
+            {
+                return false;
+            }
+
+            int alignment = context->codec_id
+                is AVCodecID.AV_CODEC_ID_HEVC
+                    or AVCodecID.AV_CODEC_ID_AV1
+                ? 128
+                : 16;
+            AVHWFramesContext* parameters = (AVHWFramesContext*)frames->data;
+            parameters->width = Align(Math.Max(context->coded_width, context->width), alignment);
+            parameters->height = Align(Math.Max(context->coded_height, context->height), alignment);
+            if (LibAVUtil.av_hwframe_ctx_init(frames) < 0)
+            {
+                LibAVUtil.av_buffer_unref(&frames);
+                return false;
+            }
+
+            context->hw_frames_ctx = frames;
+            return true;
+
+            static int Align(int value, int alignment) =>
+                (value + alignment - 1) & ~(alignment - 1);
         }
-
-        AVBufferRef* frames = null;
-        if (
-            avcodec_get_hw_frames_parameters(
-                context,
-                context->hw_device_ctx,
-                AVPixelFormat.AV_PIX_FMT_D3D12,
-                &frames
-            ) < 0
-        )
-        {
-            return false;
-        }
-
-        int alignment = context->codec_id is AVCodecID.AV_CODEC_ID_HEVC or AVCodecID.AV_CODEC_ID_AV1
-            ? 128
-            : 16;
-        AVHWFramesContext* parameters = (AVHWFramesContext*)frames->data;
-        parameters->width = Align(Math.Max(context->coded_width, context->width), alignment);
-        parameters->height = Align(Math.Max(context->coded_height, context->height), alignment);
-        if (LibAVUtil.av_hwframe_ctx_init(frames) < 0)
-        {
-            LibAVUtil.av_buffer_unref(&frames);
-            return false;
-        }
-
-        context->hw_frames_ctx = frames;
-        return true;
-
-        static int Align(int value, int alignment) => (value + alignment - 1) & ~(alignment - 1);
     }
 
     /// <summary>The frames produced by one <see cref="Decode"/> call.</summary>
@@ -385,29 +414,32 @@ public sealed unsafe class Decoder : CodecContext
         /// <returns>Whether a frame is available.</returns>
         public bool MoveNext()
         {
-            while (true)
+            unsafe
             {
-                if (!_sent)
+                while (true)
                 {
-                    _sent = _packet is null
-                        ? _decoder.Send(null)
-                        : _decoder.Send(_packet.NativePointer);
-                }
+                    if (!_sent)
+                    {
+                        _sent = _packet is null
+                            ? _decoder.Send(null)
+                            : _decoder.Send(_packet.NativePointer);
+                    }
 
-                switch (_decoder.Receive(_frame))
-                {
-                    case CodecStatus.Available:
-                        return true;
-                    case CodecStatus.EndOfStream:
-                        return false;
-                    case CodecStatus.NeedsInput when _sent:
-                        return false;
-                    default:
-                        // The decoder refused the packet because output was pending, yet has none to
-                        // give: FFmpeg's send/receive contract rules this out.
-                        throw new InvalidOperationException(
-                            "The decoder neither accepted input nor produced output."
-                        );
+                    switch (_decoder.Receive(_frame))
+                    {
+                        case CodecStatus.Available:
+                            return true;
+                        case CodecStatus.EndOfStream:
+                            return false;
+                        case CodecStatus.NeedsInput when _sent:
+                            return false;
+                        default:
+                            // The decoder refused the packet because output was pending, yet has none to
+                            // give: FFmpeg's send/receive contract rules this out.
+                            throw new InvalidOperationException(
+                                "The decoder neither accepted input nor produced output."
+                            );
+                    }
                 }
             }
         }

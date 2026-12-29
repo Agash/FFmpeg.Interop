@@ -9,7 +9,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="AVProducerReferenceTime" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class AVProducerReferenceTimeTests
+public sealed partial class AVProducerReferenceTimeTests
 {
     /// <summary>Validates that the <see cref="AVProducerReferenceTime" /> struct is blittable.</summary>
     [TestMethod]

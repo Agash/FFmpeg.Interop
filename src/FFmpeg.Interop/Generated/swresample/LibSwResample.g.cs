@@ -8,81 +8,103 @@ using System.Runtime.InteropServices;
 
 namespace FFmpeg.Interop.Native;
 
-public static unsafe partial class LibSwResample
+public static partial class LibSwResample
 {
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const AVClass *")]
-    public static extern AVClass* swr_get_class();
+    public static safe extern AVClass* swr_get_class();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("struct SwrContext *")]
-    public static extern SwrContext* swr_alloc();
+    public static safe extern SwrContext* swr_alloc();
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int swr_init([NativeTypeName("struct SwrContext *")] SwrContext* s);
+    public static unsafe extern int swr_init([NativeTypeName("struct SwrContext *")] SwrContext* s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int swr_is_initialized([NativeTypeName("struct SwrContext *")] SwrContext* s);
+    public static unsafe extern int swr_is_initialized([NativeTypeName("struct SwrContext *")] SwrContext* s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int swr_alloc_set_opts2([NativeTypeName("struct SwrContext **")] SwrContext** ps, [NativeTypeName("const AVChannelLayout *")] AVChannelLayout* out_ch_layout, [NativeTypeName("enum AVSampleFormat")] AVSampleFormat out_sample_fmt, int out_sample_rate, [NativeTypeName("const AVChannelLayout *")] AVChannelLayout* in_ch_layout, [NativeTypeName("enum AVSampleFormat")] AVSampleFormat in_sample_fmt, int in_sample_rate, int log_offset, void* log_ctx);
+    public static unsafe extern int swr_alloc_set_opts2([NativeTypeName("struct SwrContext **")] SwrContext** ps, [NativeTypeName("const AVChannelLayout *")] AVChannelLayout* out_ch_layout, [NativeTypeName("enum AVSampleFormat")] AVSampleFormat out_sample_fmt, int out_sample_rate, [NativeTypeName("const AVChannelLayout *")] AVChannelLayout* in_ch_layout, [NativeTypeName("enum AVSampleFormat")] AVSampleFormat in_sample_fmt, int in_sample_rate, int log_offset, void* log_ctx);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void swr_free([NativeTypeName("struct SwrContext **")] SwrContext** s);
+    public static unsafe extern void swr_free([NativeTypeName("struct SwrContext **")] SwrContext** s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void swr_close([NativeTypeName("struct SwrContext *")] SwrContext* s);
+    public static unsafe extern void swr_close([NativeTypeName("struct SwrContext *")] SwrContext* s);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int swr_convert([NativeTypeName("struct SwrContext *")] SwrContext* s, [NativeTypeName("uint8_t *const *")] byte** @out, int out_count, [NativeTypeName("const uint8_t *const *")] byte** @in, int in_count);
+    public static unsafe extern int swr_convert([NativeTypeName("struct SwrContext *")] SwrContext* s, [NativeTypeName("uint8_t *const *")] byte** @out, int out_count, [NativeTypeName("const uint8_t *const *")] byte** @in, int in_count);
 
-    [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    [return: NativeTypeName("int64_t")]
-    public static extern long swr_next_pts([NativeTypeName("struct SwrContext *")] SwrContext* s, [NativeTypeName("int64_t")] long pts);
-
-    [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int swr_set_compensation([NativeTypeName("struct SwrContext *")] SwrContext* s, int sample_delta, int compensation_distance);
-
-    [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int swr_set_channel_mapping([NativeTypeName("struct SwrContext *")] SwrContext* s, [NativeTypeName("const int *")] int* channel_map);
-
-    [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int swr_build_matrix2([NativeTypeName("const AVChannelLayout *")] AVChannelLayout* in_layout, [NativeTypeName("const AVChannelLayout *")] AVChannelLayout* out_layout, double center_mix_level, double surround_mix_level, double lfe_mix_level, double maxval, double rematrix_volume, double* matrix, [NativeTypeName("ptrdiff_t")] nint stride, [NativeTypeName("enum AVMatrixEncoding")] AVMatrixEncoding matrix_encoding, void* log_context);
-
-    [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int swr_set_matrix([NativeTypeName("struct SwrContext *")] SwrContext* s, [NativeTypeName("const double *")] double* matrix, int stride);
-
-    [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int swr_drop_output([NativeTypeName("struct SwrContext *")] SwrContext* s, int count);
-
-    [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int swr_inject_silence([NativeTypeName("struct SwrContext *")] SwrContext* s, int count);
-
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("int64_t")]
-    public static extern long swr_get_delay([NativeTypeName("struct SwrContext *")] SwrContext* s, [NativeTypeName("int64_t")] long @base);
+    public static unsafe extern long swr_next_pts([NativeTypeName("struct SwrContext *")] SwrContext* s, [NativeTypeName("int64_t")] long pts);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int swr_get_out_samples([NativeTypeName("struct SwrContext *")] SwrContext* s, int in_samples);
+    public static unsafe extern int swr_set_compensation([NativeTypeName("struct SwrContext *")] SwrContext* s, int sample_delta, int compensation_distance);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int swr_set_channel_mapping([NativeTypeName("struct SwrContext *")] SwrContext* s, [NativeTypeName("const int *")] int* channel_map);
+
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int swr_build_matrix2([NativeTypeName("const AVChannelLayout *")] AVChannelLayout* in_layout, [NativeTypeName("const AVChannelLayout *")] AVChannelLayout* out_layout, double center_mix_level, double surround_mix_level, double lfe_mix_level, double maxval, double rematrix_volume, double* matrix, [NativeTypeName("ptrdiff_t")] nint stride, [NativeTypeName("enum AVMatrixEncoding")] AVMatrixEncoding matrix_encoding, void* log_context);
+
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int swr_set_matrix([NativeTypeName("struct SwrContext *")] SwrContext* s, [NativeTypeName("const double *")] double* matrix, int stride);
+
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int swr_drop_output([NativeTypeName("struct SwrContext *")] SwrContext* s, int count);
+
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int swr_inject_silence([NativeTypeName("struct SwrContext *")] SwrContext* s, int count);
+
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("int64_t")]
+    public static unsafe extern long swr_get_delay([NativeTypeName("struct SwrContext *")] SwrContext* s, [NativeTypeName("int64_t")] long @base);
+
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int swr_get_out_samples([NativeTypeName("struct SwrContext *")] SwrContext* s, int in_samples);
+
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("unsigned int")]
     [SuppressGCTransition]
-    public static extern uint swresample_version();
+    public static safe extern uint swresample_version();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const char *")]
-    public static extern sbyte* swresample_configuration();
+    public static safe extern sbyte* swresample_configuration();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const char *")]
-    public static extern sbyte* swresample_license();
+    public static safe extern sbyte* swresample_license();
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int swr_convert_frame(SwrContext* swr, AVFrame* output, [NativeTypeName("const AVFrame *")] AVFrame* input);
+    public static unsafe extern int swr_convert_frame(SwrContext* swr, AVFrame* output, [NativeTypeName("const AVFrame *")] AVFrame* input);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swresample", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int swr_config_frame(SwrContext* swr, [NativeTypeName("const AVFrame *")] AVFrame* @out, [NativeTypeName("const AVFrame *")] AVFrame* @in);
+    public static unsafe extern int swr_config_frame(SwrContext* swr, [NativeTypeName("const AVFrame *")] AVFrame* @out, [NativeTypeName("const AVFrame *")] AVFrame* @in);
 
     [NativeTypeName("#define LIBSWRESAMPLE_VERSION_MAJOR 7")]
     public const int LIBSWRESAMPLE_VERSION_MAJOR = 7;

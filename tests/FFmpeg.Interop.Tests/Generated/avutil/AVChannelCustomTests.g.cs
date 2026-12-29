@@ -10,7 +10,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="AVChannelCustom" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class AVChannelCustomTests
+public sealed partial class AVChannelCustomTests
 {
     /// <summary>Validates that the <see cref="AVChannelCustom" /> struct is blittable.</summary>
     [TestMethod]

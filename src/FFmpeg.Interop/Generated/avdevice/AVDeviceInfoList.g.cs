@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVDeviceInfoList
+public partial struct AVDeviceInfoList
 {
     public AVDeviceInfo** devices;
 

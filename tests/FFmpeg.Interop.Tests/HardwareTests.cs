@@ -693,7 +693,10 @@ public sealed class HardwareTests
     internal static unsafe void UseAsDecoderTarget(HardwareFramePool pool)
     {
         const uint D3D11BindDecoder = 0x200;
-        ((Native.AVD3D11VAFramesContext*)pool.Context->hwctx)->BindFlags = D3D11BindDecoder;
+        unsafe
+        {
+            ((Native.AVD3D11VAFramesContext*)pool.Context->hwctx)->BindFlags = D3D11BindDecoder;
+        }
     }
 
     // DRM_FORMAT_NV12.
@@ -701,7 +704,8 @@ public sealed class HardwareTests
 
     // The list a DMA-BUF producer's pool allocates from: linear, which every importer reads. Lives as long
     // as the process, as the pools that point at it allocate lazily.
-    private static readonly unsafe VkImageDrmFormatModifierListCreateInfoEXT* LinearOnly = Linear();
+    private static readonly unsafe VkImageDrmFormatModifierListCreateInfoEXT* LinearOnly =
+        unsafe(Linear());
 
     private static unsafe VkImageDrmFormatModifierListCreateInfoEXT* Linear()
     {
@@ -711,10 +715,14 @@ public sealed class HardwareTests
             System.Runtime.InteropServices.NativeMemory.AllocZeroed(
                 (nuint)sizeof(VkImageDrmFormatModifierListCreateInfoEXT)
             );
-        list->sType =
-            VkStructureType.VK_STRUCTURE_TYPE_IMAGE_DRM_FORMAT_MODIFIER_LIST_CREATE_INFO_EXT;
-        list->drmFormatModifierCount = 1;
-        list->pDrmFormatModifiers = modifiers;
+        unsafe
+        {
+            list->sType =
+                VkStructureType.VK_STRUCTURE_TYPE_IMAGE_DRM_FORMAT_MODIFIER_LIST_CREATE_INFO_EXT;
+            list->drmFormatModifierCount = 1;
+            list->pDrmFormatModifiers = modifiers;
+        }
+
         return list;
     }
 
@@ -818,68 +826,71 @@ public sealed class HardwareTests
     {
         const int Width = 64;
         const int Height = 48;
-        using HardwareFramePool pool = HardwareFramePool.Create(
-            device,
-            hardwareFormat,
-            PixelFormat.Nv12,
-            Width,
-            Height,
-            initialSize: hardwareFormat == PixelFormat.D3D11 ? 4 : 0,
-            configure: hardwareFormat == PixelFormat.D3D11 ? UseAsDecoderTarget : null
-        );
-        Assert.AreEqual(hardwareFormat, pool.Format);
-        Assert.AreEqual(PixelFormat.Nv12, pool.SoftwareFormat);
-        Assert.AreEqual(Width, pool.Width);
-        Assert.AreEqual(Height, pool.Height);
-
-        using Frame source = new();
-        source.AllocateVideo(Width, Height, PixelFormat.Nv12);
-        byte[] pixels = new byte[source.GetImageSize()];
-        new Random(1234).NextBytes(pixels);
-        source.CopyImageFrom(pixels);
-
-        using Frame surface = new();
-        pool.Upload(source, surface);
-        Assert.IsTrue(surface.IsHardwareFrame);
-        Assert.AreEqual(hardwareFormat, surface.PixelFormat);
-        if (
-            OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10240)
-            && hardwareFormat == PixelFormat.D3D11
-        )
+        unsafe
         {
-            Assert.IsTrue(surface.TryGetD3D11Texture(out D3D11Texture texture));
-            Assert.AreNotEqual(0, texture.Texture);
+            using HardwareFramePool pool = HardwareFramePool.Create(
+                device,
+                hardwareFormat,
+                PixelFormat.Nv12,
+                Width,
+                Height,
+                initialSize: hardwareFormat == PixelFormat.D3D11 ? 4 : 0,
+                configure: hardwareFormat == PixelFormat.D3D11 ? UseAsDecoderTarget : null
+            );
+            Assert.AreEqual(hardwareFormat, pool.Format);
+            Assert.AreEqual(PixelFormat.Nv12, pool.SoftwareFormat);
+            Assert.AreEqual(Width, pool.Width);
+            Assert.AreEqual(Height, pool.Height);
+
+            using Frame source = new();
+            source.AllocateVideo(Width, Height, PixelFormat.Nv12);
+            byte[] pixels = new byte[source.GetImageSize()];
+            new Random(1234).NextBytes(pixels);
+            source.CopyImageFrom(pixels);
+
+            using Frame surface = new();
+            pool.Upload(source, surface);
+            Assert.IsTrue(surface.IsHardwareFrame);
+            Assert.AreEqual(hardwareFormat, surface.PixelFormat);
+            if (
+                OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10240)
+                && hardwareFormat == PixelFormat.D3D11
+            )
+            {
+                Assert.IsTrue(surface.TryGetD3D11Texture(out D3D11Texture texture));
+                Assert.AreNotEqual(0, texture.Texture);
+            }
+            else if (OperatingSystem.IsMacOS() && hardwareFormat == PixelFormat.VideoToolbox)
+            {
+                Assert.IsTrue(surface.TryGetCVPixelBuffer(out nint buffer));
+                Assert.AreNotEqual(0, buffer);
+            }
+
+            inspect?.Invoke(surface);
+
+            using Frame downloaded = new();
+            surface.TransferTo(downloaded);
+            byte[] back = new byte[downloaded.GetImageSize()];
+            _ = downloaded.CopyImageTo(back);
+            CollectionAssert.AreEqual(pixels, back);
+
+            // Downloaded into a pooled picture: the same pixels, and a released picture's buffer serves the
+            // next download.
+            using FramePool pictures = new();
+            using Frame pooled = new();
+            surface.DownloadTo(pooled, pictures);
+            Assert.AreEqual(PixelFormat.Nv12, pooled.PixelFormat);
+            Assert.AreEqual(Width, pooled.Width);
+            Assert.AreEqual(Height, pooled.Height);
+            byte[] pooledBack = new byte[pooled.GetImageSize()];
+            _ = pooled.CopyImageTo(pooledBack);
+            CollectionAssert.AreEqual(pixels, pooledBack);
+            nint first = PictureBuffer(pooled);
+            surface.DownloadTo(pooled, pictures);
+            Assert.AreEqual(first, PictureBuffer(pooled), "the buffer came back");
         }
-        else if (OperatingSystem.IsMacOS() && hardwareFormat == PixelFormat.VideoToolbox)
-        {
-            Assert.IsTrue(surface.TryGetCVPixelBuffer(out nint buffer));
-            Assert.AreNotEqual(0, buffer);
-        }
-
-        inspect?.Invoke(surface);
-
-        using Frame downloaded = new();
-        surface.TransferTo(downloaded);
-        byte[] back = new byte[downloaded.GetImageSize()];
-        _ = downloaded.CopyImageTo(back);
-        CollectionAssert.AreEqual(pixels, back);
-
-        // Downloaded into a pooled picture: the same pixels, and a released picture's buffer serves the
-        // next download.
-        using FramePool pictures = new();
-        using Frame pooled = new();
-        surface.DownloadTo(pooled, pictures);
-        Assert.AreEqual(PixelFormat.Nv12, pooled.PixelFormat);
-        Assert.AreEqual(Width, pooled.Width);
-        Assert.AreEqual(Height, pooled.Height);
-        byte[] pooledBack = new byte[pooled.GetImageSize()];
-        _ = pooled.CopyImageTo(pooledBack);
-        CollectionAssert.AreEqual(pixels, pooledBack);
-        nint first = PictureBuffer(pooled);
-        surface.DownloadTo(pooled, pictures);
-        Assert.AreEqual(first, PictureBuffer(pooled), "the buffer came back");
     }
 
     private static unsafe nint PictureBuffer(Frame frame) =>
-        (nint)frame.NativePointer->buf.e0->data;
+        unsafe((nint)frame.NativePointer->buf.e0->data);
 }

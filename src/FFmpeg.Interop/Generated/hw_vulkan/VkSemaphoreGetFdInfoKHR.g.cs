@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct VkSemaphoreGetFdInfoKHR
+public partial struct VkSemaphoreGetFdInfoKHR
 {
     public VkStructureType sType;
 

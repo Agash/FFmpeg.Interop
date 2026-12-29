@@ -8,57 +8,71 @@ using System.Runtime.InteropServices;
 
 namespace FFmpeg.Interop.Native;
 
-public static unsafe partial class LibAVDevice
+public static partial class LibAVDevice
 {
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avdevice", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("unsigned int")]
     [SuppressGCTransition]
-    public static extern uint avdevice_version();
+    public static safe extern uint avdevice_version();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avdevice", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const char *")]
-    public static extern sbyte* avdevice_configuration();
+    public static safe extern sbyte* avdevice_configuration();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avdevice", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const char *")]
-    public static extern sbyte* avdevice_license();
+    public static safe extern sbyte* avdevice_license();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("avdevice", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avdevice_register_all();
+    public static safe extern void avdevice_register_all();
 
-    [DllImport("avdevice", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    [return: NativeTypeName("const AVInputFormat *")]
-    public static extern AVInputFormat* av_input_audio_device_next([NativeTypeName("const AVInputFormat *")] AVInputFormat* d);
-
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avdevice", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const AVInputFormat *")]
-    public static extern AVInputFormat* av_input_video_device_next([NativeTypeName("const AVInputFormat *")] AVInputFormat* d);
+    public static unsafe extern AVInputFormat* av_input_audio_device_next([NativeTypeName("const AVInputFormat *")] AVInputFormat* d);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("avdevice", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    [return: NativeTypeName("const AVInputFormat *")]
+    public static unsafe extern AVInputFormat* av_input_video_device_next([NativeTypeName("const AVInputFormat *")] AVInputFormat* d);
+
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avdevice", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const AVOutputFormat *")]
-    public static extern AVOutputFormat* av_output_audio_device_next([NativeTypeName("const AVOutputFormat *")] AVOutputFormat* d);
+    public static unsafe extern AVOutputFormat* av_output_audio_device_next([NativeTypeName("const AVOutputFormat *")] AVOutputFormat* d);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avdevice", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const AVOutputFormat *")]
-    public static extern AVOutputFormat* av_output_video_device_next([NativeTypeName("const AVOutputFormat *")] AVOutputFormat* d);
+    public static unsafe extern AVOutputFormat* av_output_video_device_next([NativeTypeName("const AVOutputFormat *")] AVOutputFormat* d);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avdevice", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avdevice_app_to_dev_control_message([NativeTypeName("struct AVFormatContext *")] AVFormatContext* s, [NativeTypeName("enum AVAppToDevMessageType")] AVAppToDevMessageType type, void* data, [NativeTypeName("size_t")] nuint data_size);
+    public static unsafe extern int avdevice_app_to_dev_control_message([NativeTypeName("struct AVFormatContext *")] AVFormatContext* s, [NativeTypeName("enum AVAppToDevMessageType")] AVAppToDevMessageType type, void* data, [NativeTypeName("size_t")] nuint data_size);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avdevice", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avdevice_dev_to_app_control_message([NativeTypeName("struct AVFormatContext *")] AVFormatContext* s, [NativeTypeName("enum AVDevToAppMessageType")] AVDevToAppMessageType type, void* data, [NativeTypeName("size_t")] nuint data_size);
+    public static unsafe extern int avdevice_dev_to_app_control_message([NativeTypeName("struct AVFormatContext *")] AVFormatContext* s, [NativeTypeName("enum AVDevToAppMessageType")] AVDevToAppMessageType type, void* data, [NativeTypeName("size_t")] nuint data_size);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avdevice", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avdevice_list_devices([NativeTypeName("struct AVFormatContext *")] AVFormatContext* s, AVDeviceInfoList** device_list);
+    public static unsafe extern int avdevice_list_devices([NativeTypeName("struct AVFormatContext *")] AVFormatContext* s, AVDeviceInfoList** device_list);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avdevice", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void avdevice_free_list_devices(AVDeviceInfoList** device_list);
+    public static unsafe extern void avdevice_free_list_devices(AVDeviceInfoList** device_list);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avdevice", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avdevice_list_input_sources([NativeTypeName("const AVInputFormat *")] AVInputFormat* device, [NativeTypeName("const char *")] sbyte* device_name, AVDictionary* device_options, AVDeviceInfoList** device_list);
+    public static unsafe extern int avdevice_list_input_sources([NativeTypeName("const AVInputFormat *")] AVInputFormat* device, [NativeTypeName("const char *")] sbyte* device_name, AVDictionary* device_options, AVDeviceInfoList** device_list);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("avdevice", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int avdevice_list_output_sinks([NativeTypeName("const AVOutputFormat *")] AVOutputFormat* device, [NativeTypeName("const char *")] sbyte* device_name, AVDictionary* device_options, AVDeviceInfoList** device_list);
+    public static unsafe extern int avdevice_list_output_sinks([NativeTypeName("const AVOutputFormat *")] AVOutputFormat* device, [NativeTypeName("const char *")] sbyte* device_name, AVDictionary* device_options, AVDeviceInfoList** device_list);
 
     [NativeTypeName("#define LIBAVDEVICE_VERSION_MAJOR 63")]
     public const int LIBAVDEVICE_VERSION_MAJOR = 63;

@@ -9,7 +9,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="VkOffset3D" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class VkOffset3DTests
+public sealed partial class VkOffset3DTests
 {
     /// <summary>Validates that the <see cref="VkOffset3D" /> struct is blittable.</summary>
     [TestMethod]

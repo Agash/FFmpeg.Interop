@@ -9,7 +9,7 @@ namespace FFmpeg.Interop.Native.Tests;
 
 /// <summary>Provides validation of the <see cref="AVCodecHWConfig" /> struct.</summary>
 [TestClass]
-public sealed unsafe partial class AVCodecHWConfigTests
+public sealed partial class AVCodecHWConfigTests
 {
     /// <summary>Validates that the <see cref="AVCodecHWConfig" /> struct is blittable.</summary>
     [TestMethod]

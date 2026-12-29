@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVRTSPCommandRequest
+public partial struct AVRTSPCommandRequest
 {
     public AVDictionary* headers;
 

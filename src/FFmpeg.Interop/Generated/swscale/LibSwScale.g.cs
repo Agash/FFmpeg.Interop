@@ -8,134 +8,174 @@ using System.Runtime.InteropServices;
 
 namespace FFmpeg.Interop.Native;
 
-public static unsafe partial class LibSwScale
+public static partial class LibSwScale
 {
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("unsigned int")]
     [SuppressGCTransition]
-    public static extern uint swscale_version();
+    public static safe extern uint swscale_version();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const char *")]
-    public static extern sbyte* swscale_configuration();
+    public static safe extern sbyte* swscale_configuration();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const char *")]
-    public static extern sbyte* swscale_license();
+    public static safe extern sbyte* swscale_license();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const AVClass *")]
-    public static extern AVClass* sws_get_class();
+    public static safe extern AVClass* sws_get_class();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern SwsContext* sws_alloc_context();
+    public static safe extern SwsContext* sws_alloc_context();
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void sws_free_context(SwsContext** ctx);
+    public static unsafe extern void sws_free_context(SwsContext** ctx);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int sws_test_format([NativeTypeName("enum AVPixelFormat")] AVPixelFormat format, int output);
+    public static safe extern int sws_test_format([NativeTypeName("enum AVPixelFormat")] AVPixelFormat format, int output);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int sws_test_hw_format([NativeTypeName("enum AVPixelFormat")] AVPixelFormat format);
+    public static safe extern int sws_test_hw_format([NativeTypeName("enum AVPixelFormat")] AVPixelFormat format);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int sws_test_colorspace([NativeTypeName("enum AVColorSpace")] AVColorSpace colorspace, int output);
+    public static safe extern int sws_test_colorspace([NativeTypeName("enum AVColorSpace")] AVColorSpace colorspace, int output);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int sws_test_primaries([NativeTypeName("enum AVColorPrimaries")] AVColorPrimaries primaries, int output);
+    public static safe extern int sws_test_primaries([NativeTypeName("enum AVColorPrimaries")] AVColorPrimaries primaries, int output);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int sws_test_transfer([NativeTypeName("enum AVColorTransferCharacteristic")] AVColorTransferCharacteristic trc, int output);
+    public static safe extern int sws_test_transfer([NativeTypeName("enum AVColorTransferCharacteristic")] AVColorTransferCharacteristic trc, int output);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int sws_test_frame([NativeTypeName("const AVFrame *")] AVFrame* frame, int output);
+    public static unsafe extern int sws_test_frame([NativeTypeName("const AVFrame *")] AVFrame* frame, int output);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int sws_frame_setup(SwsContext* ctx, [NativeTypeName("const AVFrame *")] AVFrame* dst, [NativeTypeName("const AVFrame *")] AVFrame* src);
+    public static unsafe extern int sws_frame_setup(SwsContext* ctx, [NativeTypeName("const AVFrame *")] AVFrame* dst, [NativeTypeName("const AVFrame *")] AVFrame* src);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int sws_is_noop([NativeTypeName("const AVFrame *")] AVFrame* dst, [NativeTypeName("const AVFrame *")] AVFrame* src);
+    public static unsafe extern int sws_is_noop([NativeTypeName("const AVFrame *")] AVFrame* dst, [NativeTypeName("const AVFrame *")] AVFrame* src);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int sws_scale_frame(SwsContext* c, AVFrame* dst, [NativeTypeName("const AVFrame *")] AVFrame* src);
+    public static unsafe extern int sws_scale_frame(SwsContext* c, AVFrame* dst, [NativeTypeName("const AVFrame *")] AVFrame* src);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const int *")]
-    public static extern int* sws_getCoefficients(int colorspace);
+    public static safe extern int* sws_getCoefficients(int colorspace);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int sws_isSupportedInput([NativeTypeName("enum AVPixelFormat")] AVPixelFormat pix_fmt);
+    public static safe extern int sws_isSupportedInput([NativeTypeName("enum AVPixelFormat")] AVPixelFormat pix_fmt);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int sws_isSupportedOutput([NativeTypeName("enum AVPixelFormat")] AVPixelFormat pix_fmt);
+    public static safe extern int sws_isSupportedOutput([NativeTypeName("enum AVPixelFormat")] AVPixelFormat pix_fmt);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int sws_isSupportedEndiannessConversion([NativeTypeName("enum AVPixelFormat")] AVPixelFormat pix_fmt);
+    public static safe extern int sws_isSupportedEndiannessConversion([NativeTypeName("enum AVPixelFormat")] AVPixelFormat pix_fmt);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int sws_init_context(SwsContext* sws_context, SwsFilter* srcFilter, SwsFilter* dstFilter);
+    public static unsafe extern int sws_init_context(SwsContext* sws_context, SwsFilter* srcFilter, SwsFilter* dstFilter);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void sws_freeContext(SwsContext* swsContext);
+    public static unsafe extern void sws_freeContext(SwsContext* swsContext);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern SwsContext* sws_getContext(int srcW, int srcH, [NativeTypeName("enum AVPixelFormat")] AVPixelFormat srcFormat, int dstW, int dstH, [NativeTypeName("enum AVPixelFormat")] AVPixelFormat dstFormat, int flags, SwsFilter* srcFilter, SwsFilter* dstFilter, [NativeTypeName("const double *")] double* param9);
+    public static unsafe extern SwsContext* sws_getContext(int srcW, int srcH, [NativeTypeName("enum AVPixelFormat")] AVPixelFormat srcFormat, int dstW, int dstH, [NativeTypeName("enum AVPixelFormat")] AVPixelFormat dstFormat, int flags, SwsFilter* srcFilter, SwsFilter* dstFilter, [NativeTypeName("const double *")] double* param9);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int sws_scale(SwsContext* c, [NativeTypeName("const uint8_t *const[]")] byte** srcSlice, [NativeTypeName("const int[]")] int* srcStride, int srcSliceY, int srcSliceH, [NativeTypeName("uint8_t *const[]")] byte** dst, [NativeTypeName("const int[]")] int* dstStride);
+    public static unsafe extern int sws_scale(SwsContext* c, [NativeTypeName("const uint8_t *const[]")] byte** srcSlice, [NativeTypeName("const int[]")] int* srcStride, int srcSliceY, int srcSliceH, [NativeTypeName("uint8_t *const[]")] byte** dst, [NativeTypeName("const int[]")] int* dstStride);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int sws_frame_start(SwsContext* c, AVFrame* dst, [NativeTypeName("const AVFrame *")] AVFrame* src);
+    public static unsafe extern int sws_frame_start(SwsContext* c, AVFrame* dst, [NativeTypeName("const AVFrame *")] AVFrame* src);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void sws_frame_end(SwsContext* c);
+    public static unsafe extern void sws_frame_end(SwsContext* c);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int sws_send_slice(SwsContext* c, [NativeTypeName("unsigned int")] uint slice_start, [NativeTypeName("unsigned int")] uint slice_height);
+    public static unsafe extern int sws_send_slice(SwsContext* c, [NativeTypeName("unsigned int")] uint slice_start, [NativeTypeName("unsigned int")] uint slice_height);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int sws_receive_slice(SwsContext* c, [NativeTypeName("unsigned int")] uint slice_start, [NativeTypeName("unsigned int")] uint slice_height);
+    public static unsafe extern int sws_receive_slice(SwsContext* c, [NativeTypeName("unsigned int")] uint slice_start, [NativeTypeName("unsigned int")] uint slice_height);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("unsigned int")]
-    public static extern uint sws_receive_slice_alignment([NativeTypeName("const SwsContext *")] SwsContext* c);
+    public static unsafe extern uint sws_receive_slice_alignment([NativeTypeName("const SwsContext *")] SwsContext* c);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int sws_setColorspaceDetails(SwsContext* c, [NativeTypeName("const int[4]")] int* inv_table, int srcRange, [NativeTypeName("const int[4]")] int* table, int dstRange, int brightness, int contrast, int saturation);
+    public static unsafe extern int sws_setColorspaceDetails(SwsContext* c, [NativeTypeName("const int[4]")] int* inv_table, int srcRange, [NativeTypeName("const int[4]")] int* table, int dstRange, int brightness, int contrast, int saturation);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int sws_getColorspaceDetails(SwsContext* c, int** inv_table, int* srcRange, int** table, int* dstRange, int* brightness, int* contrast, int* saturation);
+    public static unsafe extern int sws_getColorspaceDetails(SwsContext* c, int** inv_table, int* srcRange, int** table, int* dstRange, int* brightness, int* contrast, int* saturation);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern SwsVector* sws_allocVec(int length);
+    public static safe extern SwsVector* sws_allocVec(int length);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern SwsVector* sws_getGaussianVec(double variance, double quality);
+    public static safe extern SwsVector* sws_getGaussianVec(double variance, double quality);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void sws_scaleVec(SwsVector* a, double scalar);
+    public static unsafe extern void sws_scaleVec(SwsVector* a, double scalar);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void sws_normalizeVec(SwsVector* a, double height);
+    public static unsafe extern void sws_normalizeVec(SwsVector* a, double height);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void sws_freeVec(SwsVector* a);
+    public static unsafe extern void sws_freeVec(SwsVector* a);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern SwsFilter* sws_getDefaultFilter(float lumaGBlur, float chromaGBlur, float lumaSharpen, float chromaSharpen, float chromaHShift, float chromaVShift, int verbose);
+    public static safe extern SwsFilter* sws_getDefaultFilter(float lumaGBlur, float chromaGBlur, float lumaSharpen, float chromaSharpen, float chromaHShift, float chromaVShift, int verbose);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void sws_freeFilter(SwsFilter* filter);
+    public static unsafe extern void sws_freeFilter(SwsFilter* filter);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern SwsContext* sws_getCachedContext(SwsContext* context, int srcW, int srcH, [NativeTypeName("enum AVPixelFormat")] AVPixelFormat srcFormat, int dstW, int dstH, [NativeTypeName("enum AVPixelFormat")] AVPixelFormat dstFormat, int flags, SwsFilter* srcFilter, SwsFilter* dstFilter, [NativeTypeName("const double *")] double* param10);
+    public static unsafe extern SwsContext* sws_getCachedContext(SwsContext* context, int srcW, int srcH, [NativeTypeName("enum AVPixelFormat")] AVPixelFormat srcFormat, int dstW, int dstH, [NativeTypeName("enum AVPixelFormat")] AVPixelFormat dstFormat, int flags, SwsFilter* srcFilter, SwsFilter* dstFilter, [NativeTypeName("const double *")] double* param10);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void sws_convertPalette8ToPacked32([NativeTypeName("const uint8_t *")] byte* src, [NativeTypeName("uint8_t *")] byte* dst, int num_pixels, [NativeTypeName("const uint8_t *")] byte* palette);
+    public static unsafe extern void sws_convertPalette8ToPacked32([NativeTypeName("const uint8_t *")] byte* src, [NativeTypeName("uint8_t *")] byte* dst, int num_pixels, [NativeTypeName("const uint8_t *")] byte* palette);
 
+    /// <safety>Every pointer is one FFmpeg's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("swscale", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void sws_convertPalette8ToPacked24([NativeTypeName("const uint8_t *")] byte* src, [NativeTypeName("uint8_t *")] byte* dst, int num_pixels, [NativeTypeName("const uint8_t *")] byte* palette);
+    public static unsafe extern void sws_convertPalette8ToPacked24([NativeTypeName("const uint8_t *")] byte* src, [NativeTypeName("uint8_t *")] byte* dst, int num_pixels, [NativeTypeName("const uint8_t *")] byte* palette);
 
     [NativeTypeName("#define LIBSWSCALE_VERSION_MAJOR 10")]
     public const int LIBSWSCALE_VERSION_MAJOR = 10;

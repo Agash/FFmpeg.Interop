@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVDictionaryEntry
+public partial struct AVDictionaryEntry
 {
     [NativeTypeName("char *")]
     public sbyte* key;

@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVProfile
+public partial struct AVProfile
 {
     public int profile;
 

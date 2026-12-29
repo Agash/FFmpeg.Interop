@@ -8,7 +8,7 @@ namespace FFmpeg.Interop;
 /// Vulkan interop for <see cref="HardwareDeviceType.Vulkan"/> devices and <see cref="PixelFormat.Vulkan"/>
 /// frames (FFmpeg's <c>hwcontext_vulkan.h</c>).
 /// </summary>
-public static unsafe class VulkanExtensions
+public static class VulkanExtensions
 {
     extension(HardwareDevice device)
     {
@@ -23,8 +23,12 @@ public static unsafe class VulkanExtensions
                 return false;
             }
 
-            AVVulkanDeviceContext* context = (AVVulkanDeviceContext*)device.Context->hwctx;
-            handles = new((nint)context->inst, (nint)context->phys_dev, (nint)context->act_dev);
+            unsafe
+            {
+                AVVulkanDeviceContext* context = (AVVulkanDeviceContext*)device.Context->hwctx;
+                handles = new((nint)context->inst, (nint)context->phys_dev, (nint)context->act_dev);
+            }
+
             return true;
         }
 
@@ -42,18 +46,21 @@ public static unsafe class VulkanExtensions
                     return [];
                 }
 
-                AVVulkanDeviceContext* context = (AVVulkanDeviceContext*)device.Context->hwctx;
-                ImmutableArray<string>.Builder names = ImmutableArray.CreateBuilder<string>(
-                    context->nb_enabled_dev_extensions
-                );
-                for (int i = 0; i < context->nb_enabled_dev_extensions; i++)
+                unsafe
                 {
-                    names.Add(
-                        NativeString.Read(context->enabled_dev_extensions[i]) ?? string.Empty
+                    AVVulkanDeviceContext* context = (AVVulkanDeviceContext*)device.Context->hwctx;
+                    ImmutableArray<string>.Builder names = ImmutableArray.CreateBuilder<string>(
+                        context->nb_enabled_dev_extensions
                     );
-                }
+                    for (int i = 0; i < context->nb_enabled_dev_extensions; i++)
+                    {
+                        names.Add(
+                            NativeString.Read(context->enabled_dev_extensions[i]) ?? string.Empty
+                        );
+                    }
 
-                return names.MoveToImmutable();
+                    return names.MoveToImmutable();
+                }
             }
         }
 
@@ -87,32 +94,41 @@ public static unsafe class VulkanExtensions
                 return false;
             }
 
-            AVVulkanDeviceContext* context = (AVVulkanDeviceContext*)device.Context->hwctx;
-            using Utf8String name = new("vkGetPhysicalDeviceProperties2");
-            delegate* unmanaged[Stdcall]<void*, VkPhysicalDeviceProperties2*, void> getProperties =
-                (delegate* unmanaged[Stdcall]<void*, VkPhysicalDeviceProperties2*, void>)
+            unsafe
+            {
+                AVVulkanDeviceContext* context = (AVVulkanDeviceContext*)device.Context->hwctx;
+                using Utf8String name = new("vkGetPhysicalDeviceProperties2");
+                delegate* unmanaged[Stdcall]<
+                    void*,
+                    VkPhysicalDeviceProperties2*,
+                    void> getProperties = (delegate* unmanaged[Stdcall]<
+                    void*,
+                    VkPhysicalDeviceProperties2*,
+                    void>)
                     context->get_proc_addr(context->inst, name);
-            if (getProperties is null)
-            {
-                return false;
+                if (getProperties is null)
+                {
+                    return false;
+                }
+
+                VkPhysicalDeviceIDProperties identity = new()
+                {
+                    sType = VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES,
+                };
+                VkPhysicalDeviceProperties2 properties = new()
+                {
+                    sType = VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2,
+                    pNext = &identity,
+                };
+                getProperties(context->phys_dev, &properties);
+                if (identity.deviceLUIDValid == 0)
+                {
+                    return false;
+                }
+
+                luid = BinaryPrimitives.ReadInt64LittleEndian(identity.deviceLUID);
             }
 
-            VkPhysicalDeviceIDProperties identity = new()
-            {
-                sType = VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES,
-            };
-            VkPhysicalDeviceProperties2 properties = new()
-            {
-                sType = VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2,
-                pNext = &identity,
-            };
-            getProperties(context->phys_dev, &properties);
-            if (identity.deviceLUIDValid == 0)
-            {
-                return false;
-            }
-
-            luid = BinaryPrimitives.ReadInt64LittleEndian(identity.deviceLUID);
             return true;
         }
     }
@@ -131,13 +147,17 @@ public static unsafe class VulkanExtensions
         public bool TryGetVulkanFrame(out VulkanFrame vulkanFrame)
         {
             AVFrame* native = frame.NativePointer;
-            if (frame.PixelFormat != PixelFormat.Vulkan || native->data[0] is null)
+            unsafe
             {
-                vulkanFrame = default;
-                return false;
+                if (frame.PixelFormat != PixelFormat.Vulkan || native->data[0] is null)
+                {
+                    vulkanFrame = default;
+                    return false;
+                }
+
+                vulkanFrame = new((AVVkFrame*)native->data[0]);
             }
 
-            vulkanFrame = new((AVVkFrame*)native->data[0]);
             return true;
         }
     }
@@ -153,12 +173,12 @@ public readonly record struct VulkanDevice(nint Instance, nint PhysicalDevice, n
 /// A view of the Vulkan images of a Vulkan frame (<see cref="AVVkFrame"/>). Layouts and semaphore
 /// values are writable because code that uses the images must record the state it leaves them in.
 /// </summary>
-public readonly unsafe ref struct VulkanFrame
+public readonly ref struct VulkanFrame
 {
     private const int MaxImages = 8;
     private readonly AVVkFrame* _frame;
 
-    internal VulkanFrame(AVVkFrame* frame) => _frame = frame;
+    internal unsafe VulkanFrame(AVVkFrame* frame) => _frame = frame;
 
     /// <summary>The number of images: one per plane, or one for a multi-planar image.</summary>
     public int ImageCount
@@ -166,9 +186,12 @@ public readonly unsafe ref struct VulkanFrame
         get
         {
             int count = 0;
-            while (count < MaxImages && _frame->img[count] is not null)
+            unsafe
             {
-                count++;
+                while (count < MaxImages && _frame->img[count] is not null)
+                {
+                    count++;
+                }
             }
 
             return count;
@@ -176,7 +199,7 @@ public readonly unsafe ref struct VulkanFrame
     }
 
     /// <summary>The image tiling.</summary>
-    public VkImageTiling Tiling => _frame->tiling;
+    public VkImageTiling Tiling => unsafe(_frame->tiling);
 
     /// <summary>The native frame.</summary>
     public AVVkFrame* NativePointer => _frame;
@@ -184,22 +207,22 @@ public readonly unsafe ref struct VulkanFrame
     /// <summary>One <c>VkImage</c> handle.</summary>
     /// <param name="index">The image index.</param>
     /// <returns>The handle.</returns>
-    public nint GetImage(int index) => (nint)_frame->img[Checked(index)];
+    public nint GetImage(int index) => unsafe((nint)_frame->img[Checked(index)]);
 
     /// <summary>The <c>VkSemaphore</c> (timeline) guarding one image.</summary>
     /// <param name="index">The image index.</param>
     /// <returns>The handle.</returns>
-    public nint GetSemaphore(int index) => (nint)_frame->sem[Checked(index)];
+    public nint GetSemaphore(int index) => unsafe((nint)_frame->sem[Checked(index)]);
 
     /// <summary>The layout one image is in; update it after transitioning the image.</summary>
     /// <param name="index">The image index.</param>
     /// <returns>A reference to the layout.</returns>
-    public ref VkImageLayout Layout(int index) => ref _frame->layout[Checked(index)];
+    public ref VkImageLayout Layout(int index) => ref unsafe(_frame->layout[Checked(index)]);
 
     /// <summary>The timeline value to wait for before using one image; advance it after signalling.</summary>
     /// <param name="index">The image index.</param>
     /// <returns>A reference to the value.</returns>
-    public ref ulong SemaphoreValue(int index) => ref _frame->sem_value[Checked(index)];
+    public ref ulong SemaphoreValue(int index) => ref unsafe(_frame->sem_value[Checked(index)]);
 
     private int Checked(int index)
     {

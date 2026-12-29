@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVRTSPResponse
+public partial struct AVRTSPResponse
 {
     public int status_code;
 

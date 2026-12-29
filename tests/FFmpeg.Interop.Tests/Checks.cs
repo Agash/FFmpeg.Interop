@@ -5,7 +5,7 @@ using static FFmpeg.Interop.Native.LibAVUtil;
 namespace FFmpeg.Interop.Tests;
 
 /// <summary>Assertions for FFmpeg return codes and pointers, naming the call that failed.</summary>
-internal static unsafe class Checks
+internal static class Checks
 {
     public static int Check(
         int result,
@@ -34,11 +34,11 @@ internal static unsafe class Checks
         return pointer;
     }
 
-    public static string? String(sbyte* value) => Marshal.PtrToStringUTF8((nint)value);
+    public static string? String(sbyte* value) => unsafe(Marshal.PtrToStringUTF8((nint)value));
 }
 
 /// <summary>A NUL-terminated UTF-8 copy of a string in native memory, for <c>const char*</c> parameters.</summary>
-internal readonly unsafe struct Utf8 : IDisposable
+internal readonly struct Utf8 : IDisposable
 {
     private readonly nint _pointer;
 
@@ -48,7 +48,13 @@ internal readonly unsafe struct Utf8 : IDisposable
 
     public static implicit operator sbyte*(Utf8 value) => value.Pointer;
 
-    public void Dispose() => Marshal.FreeCoTaskMem(_pointer);
+    public void Dispose()
+    {
+        unsafe
+        {
+            Marshal.FreeCoTaskMem(_pointer);
+        }
+    }
 }
 
 /// <summary>A scratch directory for one test's media files, removed when the test ends.</summary>

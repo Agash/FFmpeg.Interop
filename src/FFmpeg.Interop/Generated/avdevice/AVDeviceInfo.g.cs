@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVDeviceInfo
+public partial struct AVDeviceInfo
 {
     [NativeTypeName("char *")]
     public sbyte* device_name;

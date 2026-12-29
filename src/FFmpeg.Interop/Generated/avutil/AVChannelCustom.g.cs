@@ -7,7 +7,7 @@ using System.Runtime.CompilerServices;
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVChannelCustom
+public partial struct AVChannelCustom
 {
     [NativeTypeName("enum AVChannel")]
     public AVChannel id;

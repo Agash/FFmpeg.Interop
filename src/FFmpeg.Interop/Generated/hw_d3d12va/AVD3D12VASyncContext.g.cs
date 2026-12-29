@@ -5,7 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
-public unsafe partial struct AVD3D12VASyncContext
+public partial struct AVD3D12VASyncContext
 {
     [NativeTypeName("ID3D12Fence *")]
     public void* fence;
