@@ -54,9 +54,9 @@ public static class VideoToolboxExtensions
         /// last reference.
         /// </summary>
         /// <param name="surface">
-        /// The <c>IOSurfaceRef</c>, of the pool's size, in the CoreVideo format of the pool's software
-        /// format (<c>'BGRA'</c> for <see cref="PixelFormat.Bgra"/>, <c>'420v'</c> for
-        /// <see cref="PixelFormat.Nv12"/>).
+        /// The <c>IOSurfaceRef</c>, of the pool's size, in a CoreVideo format of the pool's software
+        /// format (<c>'BGRA'</c> for <see cref="PixelFormat.Bgra"/>, <c>'420v'</c> or the full-range
+        /// <c>'420f'</c> for <see cref="PixelFormat.Nv12"/>).
         /// </param>
         /// <param name="destination">The frame to receive it; its previous content is released.</param>
         /// <safety>The value is a live IOSurface.</safety>
@@ -75,14 +75,17 @@ public static class VideoToolboxExtensions
                 );
             }
 
-            uint expected = CoreVideo.PixelFormatOf(pool.SoftwareFormat);
             unsafe
             {
                 (int width, int height, uint format) = CoreVideo.Describe(surface);
-                if (width != pool.Width || height != pool.Height || format != expected)
+                if (
+                    width != pool.Width
+                    || height != pool.Height
+                    || CoreVideo.PixelFormatOf(format) != pool.SoftwareFormat
+                )
                 {
                     throw new ArgumentException(
-                        $"The surface is {width}x{height} '{CoreVideo.FourCC(format)}'; the pool needs {pool.Width}x{pool.Height} '{CoreVideo.FourCC(expected)}' ({pool.SoftwareFormat}).",
+                        $"The surface is {width}x{height} '{CoreVideo.FourCC(format)}'; the pool needs {pool.Width}x{pool.Height} in {pool.SoftwareFormat}.",
                         nameof(surface)
                     );
                 }

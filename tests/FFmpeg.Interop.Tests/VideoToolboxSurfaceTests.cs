@@ -60,8 +60,11 @@ public sealed class VideoToolboxSurfaceTests
     [TestCategory("RequiresVideoToolbox")]
     [OSCondition(OperatingSystems.OSX)]
     [System.Runtime.Versioning.SupportedOSPlatform("macos")]
-    public void WrapIOSurface_SharesTheSurfaceWithoutACopy()
+    [DataRow("nv12", "420v")]
+    [DataRow("bgra", "BGRA")]
+    public void WrapIOSurface_SharesTheSurfaceWithoutACopy(string format, string code)
     {
+        var software = PixelFormat.Parse(format);
         using var device = HardwareDevice.CreateForAdapter(
             HardwareDeviceType.VideoToolbox,
             TestGpus.Adapter(GpuVendor.Apple)
@@ -69,12 +72,12 @@ public sealed class VideoToolboxSurfaceTests
         using var pool = HardwareFramePool.Create(
             device,
             PixelFormat.VideoToolbox,
-            PixelFormat.Nv12,
+            software,
             64,
             48
         );
         using Frame source = new();
-        source.AllocateVideo(64, 48, PixelFormat.Nv12);
+        source.AllocateVideo(64, 48, software);
         byte[] pixels = new byte[source.GetImageSize()];
         new Random(11).NextBytes(pixels);
         source.CopyImageFrom(pixels);
@@ -101,7 +104,7 @@ public sealed class VideoToolboxSurfaceTests
             using var smaller = HardwareFramePool.Create(
                 device,
                 PixelFormat.VideoToolbox,
-                PixelFormat.Nv12,
+                software,
                 32,
                 32
             );
@@ -110,7 +113,7 @@ public sealed class VideoToolboxSurfaceTests
             {
                 smaller.WrapIOSurface(surface, refused);
             });
-            Assert.Contains("64x48 '420v'", error.Message, StringComparison.Ordinal);
+            Assert.Contains($"64x48 '{code}'", error.Message, StringComparison.Ordinal);
             _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
             {
                 pool.WrapIOSurface(0, refused);

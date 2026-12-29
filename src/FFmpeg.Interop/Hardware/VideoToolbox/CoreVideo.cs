@@ -17,9 +17,9 @@ internal static partial class CoreVideo
     private const string IOSurfaceLibrary =
         "/System/Library/Frameworks/IOSurface.framework/IOSurface";
 
-    // The CoreVideo pixel format (a four-character code) of an FFmpeg format, or 0 when there is none.
-    public static uint PixelFormatOf(PixelFormat format) =>
-        av_map_videotoolbox_format_from_pixfmt(format.Value);
+    // The FFmpeg format of a CoreVideo pixel format (a four-character code), in video or full range.
+    public static PixelFormat PixelFormatOf(uint format) =>
+        new(av_map_videotoolbox_format_to_pixfmt(format));
 
     // A +1 CVPixelBuffer over the surface, sharing its memory.
 
@@ -63,7 +63,7 @@ internal static partial class CoreVideo
 
     /// <safety>The function takes no pointer.</safety>
     [LibraryImport("avutil")]
-    private static safe partial uint av_map_videotoolbox_format_from_pixfmt(AVPixelFormat format);
+    private static safe partial AVPixelFormat av_map_videotoolbox_format_to_pixfmt(uint format);
 
     /// <safety>Every argument is a live object of the type the function takes.</safety>
     [LibraryImport(CoreVideoLibrary)]

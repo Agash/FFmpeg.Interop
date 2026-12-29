@@ -39,6 +39,7 @@ native handle.
 
 ### Fixed
 
+- `WrapIOSurface` takes BGRA and full-range surfaces; it refused both.
 - `FFmpegLogging.Demote` covers what a codec created in its scope logs from other threads, as VideoToolbox's encoder
   does.
 - The Linux and macOS packages of `FFmpeg.Interop.Native` had each library three times, once for each of its names. A
