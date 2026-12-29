@@ -9,6 +9,7 @@
 | `Encoder.SetRateControl(...)`, which threw where it is not supported | `Encoder.TrySetRateControl(...)`, which returns false |
 | `FilterGraph.OutputTimeBase` | `Frame.TimeBase` of what `Receive` gives, or `GetOutputTimeBase()` |
 | `MediaReader.Seek` with the container's start time added by hand | `Seek(position)`, counted from the start of the input |
+| `Frame.MapTo`, `TransferTo` and `DownloadTo` as members | The same calls as extensions, for files that have `using FFmpeg.Interop;` or `using static FFmpeg.Interop.HardwareFrameExtensions;` |
 | FFmpeg 9.0 libraries | FFmpeg 9.1, which `FFmpeg.Interop.Native` has |
 
 A project that turns on C# 15's memory safety rules sees which members are `unsafe`: the ones that take or give a raw
