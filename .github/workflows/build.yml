@@ -37,8 +37,8 @@ jobs:
           - { os: ubuntu-26.04-arm, rid: linux-arm64, container: "ubuntu:24.04", image: linux }
           - { os: ubuntu-26.04, rid: win-x64, image: windows }
           - { os: ubuntu-26.04, rid: win-arm64, image: windows }
-          - { os: xcode-27, rid: osx-arm64, image: macos }
-          - { os: xcode-27, rid: osx-x64, image: macos }
+          - { os: macos-26, rid: osx-arm64, image: macos }
+          - { os: macos-26, rid: osx-x64, image: macos }
     steps:
       - name: Install git (Linux image)
         if: matrix.container
@@ -112,10 +112,13 @@ jobs:
           - { os: ubuntu-26.04, rid: linux-x64, filter: "TestCategory!=RequiresGpu", format: true }
           - { os: ubuntu-26.04-arm, rid: linux-arm64, filter: "TestCategory!=RequiresGpu&TestCategory!=RequiresVulkan", format: false }
           - { os: windows-latest, rid: win-x64, filter: "TestCategory!=RequiresGpu&TestCategory!=RequiresVulkan", format: false }
+          - { os: windows-11-arm, rid: win-arm64, filter: "TestCategory!=RequiresGpu&TestCategory!=RequiresVulkan", format: false }
           # macOS runners are Apple-silicon VMs: VideoToolbox devices, surfaces and encoders work there, but
           # their paravirtualized decoder does not reproduce the hardware decoder bit for bit, so the
           # bit-exact decode comparisons run on the physical Mac only.
-          - { os: xcode-27, rid: osx-arm64, filter: "TestCategory!=RequiresNvidia&TestCategory!=RequiresAmf&TestCategory!=RequiresQsv&TestCategory!=RequiresVaapi&TestCategory!=RequiresVulkan&TestCategory!=RequiresHardwareDecoder", format: false }
+          - { os: macos-26, rid: osx-arm64, filter: "TestCategory!=RequiresNvidia&TestCategory!=RequiresAmf&TestCategory!=RequiresQsv&TestCategory!=RequiresVaapi&TestCategory!=RequiresVulkan&TestCategory!=RequiresHardwareDecoder", format: false }
+          # The Intel runner is a virtual machine without VideoToolbox's hardware.
+          - { os: macos-26-intel, rid: osx-x64, filter: "TestCategory!=RequiresGpu&TestCategory!=RequiresVulkan", format: false }
 
     steps:
       - uses: actions/checkout@v7
