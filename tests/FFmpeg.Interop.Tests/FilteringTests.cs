@@ -15,7 +15,7 @@ public sealed class FilteringTests
     [TestMethod]
     public void FilterGraph_ScalesAndConvertsToTheSinksFormat()
     {
-        using FilterGraph graph = FilterGraph.Video(
+        using var graph = FilterGraph.Video(
             "scale=32:16",
             [new VideoFilterInput(64, 32, PixelFormat.Yuv420P, new Rational(1, 30))],
             [PixelFormat.Nv12]
@@ -45,7 +45,7 @@ public sealed class FilteringTests
     public void FilterGraph_TwoInputs_OverlaysTheSecondOnTheFirst()
     {
         VideoFilterInput input = new(16, 16, PixelFormat.Yuv420P, new Rational(1, 30));
-        using FilterGraph graph = FilterGraph.Video(
+        using var graph = FilterGraph.Video(
             "[in0][in1]overlay=8:0",
             [input, input],
             [PixelFormat.Yuv420P]
@@ -69,7 +69,7 @@ public sealed class FilteringTests
     [TestMethod]
     public void FilterGraph_Audio_ResamplesToTheSinksFormat()
     {
-        using FilterGraph graph = FilterGraph.Audio(
+        using var graph = FilterGraph.Audio(
             "aresample=24000",
             [new AudioFilterInput(48000, SampleFormat.S16, ChannelLayout.Stereo)],
             [SampleFormat.Float]
@@ -143,11 +143,7 @@ public sealed class FilteringTests
             {
                 parameters->codec_type = AVMediaType.AVMEDIA_TYPE_VIDEO;
                 parameters->codec_id = AVCodecID.AV_CODEC_ID_MPEG4;
-                using BitstreamFilter filter = BitstreamFilter.Create(
-                    "null",
-                    parameters,
-                    new(1, 30)
-                );
+                using var filter = BitstreamFilter.Create("null", parameters, new(1, 30));
                 using Packet packet = new();
                 using Packet filtered = new();
 
@@ -176,7 +172,7 @@ public sealed class FilteringTests
     [TestMethod]
     public unsafe void BitstreamFilter_UnknownName_Throws() =>
         _ = Assert.ThrowsExactly<FFmpegException>(() =>
-            unsafe(BitstreamFilter.Create("no_such_bsf", null, new Rational(1, 30)))
+            unsafe(BitstreamFilter.Create("no_such_bsf", parameters: null, new Rational(1, 30)))
         );
 
     private static Frame Filled(byte value)

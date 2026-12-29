@@ -5,6 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
+[Flags]
 public enum VkExternalMemoryHandleTypeFlagBits
 {
     VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD_BIT = 0x00000001,

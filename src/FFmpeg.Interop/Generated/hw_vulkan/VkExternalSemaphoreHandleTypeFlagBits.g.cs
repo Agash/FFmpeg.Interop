@@ -5,6 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
+[Flags]
 public enum VkExternalSemaphoreHandleTypeFlagBits
 {
     VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_FD_BIT = 0x00000001,

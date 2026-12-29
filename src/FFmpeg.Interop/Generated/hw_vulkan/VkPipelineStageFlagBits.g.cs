@@ -5,6 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
+[Flags]
 public enum VkPipelineStageFlagBits
 {
     VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT = 0x00000001,

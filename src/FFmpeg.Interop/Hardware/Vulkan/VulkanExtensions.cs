@@ -157,6 +157,7 @@ public readonly ref struct VulkanFrame
     private const int MaxImages = 8;
     private readonly AVVkFrame* _frame;
 
+    /// <safety>The frame stays valid for as long as this view is used.</safety>
     internal unsafe VulkanFrame(AVVkFrame* frame) => _frame = frame;
 
     /// <summary>The number of images: one per plane, or one for a multi-planar image.</summary>

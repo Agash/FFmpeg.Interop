@@ -1,14 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     The FFmpeg 9 libraries FFmpeg.Interop is generated from, built by eng/build-ffmpeg.sh, packed one
-    runtime per package so a consumer downloads only what it runs on, as runtime.<rid> packages do:
+    runtime per package so a consumer downloads only what it runs on, as runtime.RID packages do:
 
       dotnet pack -p:NativeRuntime=win-x64     FFmpeg.Interop.Native.win-x64, from artifacts/native/win-x64
       dotnet pack                              FFmpeg.Interop.Native, which depends on every runtime's
 
-    Nothing is compiled; the packages hold runtimes/<rid>/native and the build's licence.
+    Nothing is compiled; the packages hold runtimes/RID/native, the licences of the build and of what is linked into
+    it, and in source/ the pins, patches and scripts it is made from.
   -->
   <PropertyGroup>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <NoWarn>$(NoWarn);NU5128</NoWarn>
     <IsPackable>true</IsPackable>
@@ -43,6 +45,8 @@
       Visible="false"
     />
     <None Include="$(Native)LICENSE.ffmpeg.txt" Pack="true" PackagePath="" Visible="false" />
+    <None Include="$(Native)licenses/*" Pack="true" PackagePath="licenses/" Visible="false" />
+    <None Include="$(Native)source/**" Pack="true" PackagePath="source/" Visible="false" />
   </ItemGroup>
 
   <!-- Every runtime's, through their packages: a nuspec, as dependencies on packages packed alongside cannot
@@ -64,6 +68,8 @@
 
   <ItemGroup>
     <PackageReference Include="MinVer" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="" />
   </ItemGroup>
 </Project>

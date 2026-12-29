@@ -6,6 +6,8 @@ namespace FFmpeg.Interop;
 /// <summary>Converts audio between sample rates, sample formats and channel layouts (<see cref="SwrContext"/>).</summary>
 public sealed class Resampler : IDisposable
 {
+    // SAFETY: the handle keeps the context for as long as the resampler is not disposed, the spans are pinned
+    // for the call, and the sample counts are the spans' own.
     private readonly SafeResamplerHandle _handle;
 
     // A native- or unspecified-order layout, which owns no memory, so it can be copied by value.

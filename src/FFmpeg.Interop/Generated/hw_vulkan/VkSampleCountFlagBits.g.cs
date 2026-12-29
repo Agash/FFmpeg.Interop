@@ -5,6 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
+[Flags]
 public enum VkSampleCountFlagBits
 {
     VK_SAMPLE_COUNT_1_BIT = 0x00000001,

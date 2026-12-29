@@ -6,6 +6,13 @@ namespace FFmpeg.Interop.Tests;
 [TestClass]
 public sealed partial class ReadmeTests
 {
+    [GeneratedRegex(
+        "```csharp\n(?<code>.*?)```",
+        RegexOptions.Singleline | RegexOptions.ExplicitCapture,
+        matchTimeoutMilliseconds: 1000
+    )]
+    private static partial Regex CSharpBlock { get; }
+
     [TestMethod]
     public void EverySnippet_IsCompiledCode()
     {
@@ -17,7 +24,7 @@ public sealed partial class ReadmeTests
             )
         );
 
-        MatchCollection snippets = CSharpBlock().Matches(readme);
+        MatchCollection snippets = CSharpBlock.Matches(readme);
         Assert.IsGreaterThan(0, snippets.Count);
         foreach (Match snippet in snippets)
         {
@@ -26,7 +33,7 @@ public sealed partial class ReadmeTests
                 string.Join(
                     '\n',
                     snippet
-                        .Groups[1]
+                        .Groups["code"]
                         .Value.Split('\n')
                         .Where(static l =>
                             !l.TrimStart()
@@ -58,7 +65,4 @@ public sealed partial class ReadmeTests
         return dir?.FullName
             ?? throw new InvalidOperationException("No repository root above the tests.");
     }
-
-    [GeneratedRegex("```csharp\n(.*?)```", RegexOptions.Singleline)]
-    private static partial Regex CSharpBlock();
 }

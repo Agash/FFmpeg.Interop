@@ -1,9 +1,10 @@
 using System.Collections.Immutable;
+using System.Globalization;
 
 namespace FFmpeg.Interop.Tests;
 
 [TestClass]
-public sealed class GpuAdapterTests
+public sealed class GpuAdapterTests(TestContext context)
 {
     [TestMethod]
     [DataRow(0x10DE, GpuVendor.Nvidia)]
@@ -41,9 +42,9 @@ public sealed class GpuAdapterTests
         {
             // Every Windows machine has at least the Basic Render Driver; DXGI numbers adapters 0..n.
             Assert.IsGreaterThanOrEqualTo(1, adapters.Length);
-            CollectionAssert.AreEqual(
-                Enumerable.Range(0, adapters.Length).ToList(),
-                adapters.Select(a => a.DxgiIndex!.Value).ToList()
+            Assert.AreSequenceEqual(
+                Enumerable.Range(0, adapters.Length),
+                adapters.Select(a => Checks.Required(a.DxgiIndex))
             );
             Assert.IsTrue(adapters.All(a => a.Luid is not null && !string.IsNullOrEmpty(a.Name)));
         }
@@ -55,27 +56,29 @@ public sealed class GpuAdapterTests
         {
             Assert.IsTrue(
                 adapters.All(a =>
-                    a.RenderNode!.StartsWith("/dev/dri/renderD", StringComparison.Ordinal)
+                    Checks
+                        .Required(a.RenderNode)
+                        .StartsWith("/dev/dri/renderD", StringComparison.Ordinal)
                 )
             );
         }
     }
 
     [TestMethod]
-    public void EnumerateRenderNodes_ReadsPciIdsAndSkipsWhatIsNotARenderNode()
+    public async Task EnumerateRenderNodes_ReadsPciIdsAndSkipsWhatIsNotARenderNode()
     {
         using Scratch scratch = new();
         string drm = scratch["drm"];
-        MakeNode(drm, "renderD129", "0x10de\n", "0x2503\n");
-        MakeNode(drm, "renderD128", "0x1002\n", "0x1638\n");
-        MakeNode(drm, "renderD130", null, null);
+        await MakeNodeAsync(drm, "renderD129", "0x10de\n", "0x2503\n");
+        await MakeNodeAsync(drm, "renderD128", "0x1002\n", "0x1638\n");
+        await MakeNodeAsync(drm, "renderD130", vendor: null, device: null);
         _ = Directory.CreateDirectory(Path.Combine(drm, "card0"));
 
         List<GpuAdapter> adapters = GpuAdapter.EnumerateRenderNodes(drm);
 
-        CollectionAssert.AreEqual(
-            new[] { "/dev/dri/renderD128", "/dev/dri/renderD129", "/dev/dri/renderD130" },
-            adapters.Select(a => a.RenderNode).ToArray()
+        Assert.AreSequenceEqual(
+            ["/dev/dri/renderD128", "/dev/dri/renderD129", "/dev/dri/renderD130"],
+            adapters.Select(a => a.RenderNode)
         );
         Assert.AreEqual(GpuVendor.Amd, adapters[0].Vendor);
         Assert.AreEqual(0x1638, adapters[0].DeviceId);
@@ -85,22 +88,27 @@ public sealed class GpuAdapterTests
     }
 
     [TestMethod]
-    public void EnumerateRenderNodes_ReadsTheRenderAndPrimaryDeviceNumbers()
+    public async Task EnumerateRenderNodes_ReadsTheRenderAndPrimaryDeviceNumbers()
     {
         using Scratch scratch = new();
         string drm = scratch["drm"];
-        MakeNode(drm, "renderD128", "0x1002\n", "0x1638\n");
-        File.WriteAllText(Path.Combine(drm, "renderD128", "dev"), "226:128\n");
+        await MakeNodeAsync(drm, "renderD128", "0x1002\n", "0x1638\n");
+        await File.WriteAllTextAsync(
+            Path.Combine(drm, "renderD128", "dev"),
+            "226:128\n",
+            context.CancellationToken
+        );
         string primary = Path.Combine(drm, "renderD128", "device", "drm", "card1");
         _ = Directory.CreateDirectory(primary);
-        File.WriteAllText(Path.Combine(primary, "dev"), "226:1\n");
+        await File.WriteAllTextAsync(
+            Path.Combine(primary, "dev"),
+            "226:1\n",
+            context.CancellationToken
+        );
 
         GpuAdapter adapter = GpuAdapter.EnumerateRenderNodes(drm).Single();
 
-        CollectionAssert.AreEqual(
-            new[] { (226UL << 8) | 128, (226UL << 8) | 1 },
-            adapter.DrmDeviceNumbers.ToArray()
-        );
+        Assert.AreSequenceEqual([(226UL << 8) | 128, (226UL << 8) | 1], adapter.DrmDeviceNumbers);
     }
 
     [TestMethod]
@@ -124,6 +132,7 @@ public sealed class GpuAdapterTests
         _ = Assert.ThrowsExactly<NotSupportedException>(() =>
             HardwareDevice.CreateForAdapter(HardwareDeviceType.OpenCL, bare)
         );
+        // ! The missing argument is what the test is about.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
             HardwareDevice.CreateForAdapter(HardwareDeviceType.Vulkan, null!)
         );
@@ -134,17 +143,6 @@ public sealed class GpuAdapterTests
             );
             WrapNullDeviceThrows();
         }
-    }
-
-    [System.Runtime.Versioning.SupportedOSPlatform("windows10.0.10240")]
-    private static void WrapNullDeviceThrows()
-    {
-        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
-            unsafe(HardwareDevice.FromD3D11Device(0))
-        );
-        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
-            unsafe(HardwareDevice.FromD3D12Device(0))
-        );
     }
 
     // FFmpeg prefers libdav1d for AV1, which has no hardware path; the hardware-aware lookup must find
@@ -160,7 +158,7 @@ public sealed class GpuAdapterTests
             "The preferred AV1 decoder is libdav1d."
         );
 
-        Codec decoder = Codec.FindDecoder(CodecId.Av1, device);
+        var decoder = Codec.FindDecoder(CodecId.Av1, device);
 
         Assert.AreEqual("av1", decoder.Name);
         Assert.IsTrue(decoder.SupportsDevice(device));
@@ -238,22 +236,44 @@ public sealed class GpuAdapterTests
         );
     }
 
+    [System.Runtime.Versioning.SupportedOSPlatform("windows10.0.10240")]
+    private static void WrapNullDeviceThrows()
+    {
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+            unsafe(HardwareDevice.FromD3D11Device(0))
+        );
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+            unsafe(HardwareDevice.FromD3D12Device(0))
+        );
+    }
+
     private static string Describe(DeviceStep step) =>
         step switch
         {
             OpenDevice open => $"open {open.Type} {open.Selector}",
-            OpenVulkanByLuid vulkan => $"vulkan luid {vulkan.Luid}",
+            OpenVulkanByLuid vulkan => string.Create(
+                CultureInfo.InvariantCulture,
+                $"vulkan luid {vulkan.Luid}"
+            ),
             DeriveDevice derive => $"derive {derive.Type}",
         };
 
-    private static void MakeNode(string drm, string name, string? vendor, string? device)
+    private async Task MakeNodeAsync(string drm, string name, string? vendor, string? device)
     {
         string path = Path.Combine(drm, name, "device");
         _ = Directory.CreateDirectory(path);
         if (vendor is not null)
         {
-            File.WriteAllText(Path.Combine(path, "vendor"), vendor);
-            File.WriteAllText(Path.Combine(path, "device"), device);
+            await File.WriteAllTextAsync(
+                Path.Combine(path, "vendor"),
+                vendor,
+                context.CancellationToken
+            );
+            await File.WriteAllTextAsync(
+                Path.Combine(path, "device"),
+                device,
+                context.CancellationToken
+            );
         }
     }
 }

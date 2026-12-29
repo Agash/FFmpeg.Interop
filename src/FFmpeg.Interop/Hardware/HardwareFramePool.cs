@@ -175,6 +175,9 @@ public sealed class HardwareFramePool : IDisposable
 
     // Makes destination a frame of this pool over a surface an import built, in the shape FFmpeg's own
     // frames of the pool's type have: buffer owns the surface and data[dataIndex] points at it.
+    /// <safety>
+    /// The buffer is a reference this call takes over, and the data stays valid as long as the buffer.
+    /// </safety>
     internal unsafe void Adopt(Frame destination, AVBufferRef* buffer, int dataIndex, void* data)
     {
         AVFrame* frame = destination.NativePointer;

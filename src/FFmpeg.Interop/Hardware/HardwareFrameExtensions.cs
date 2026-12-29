@@ -6,6 +6,7 @@ namespace FFmpeg.Interop;
 /// <summary>Moves pictures between GPU surfaces and system memory, and between the APIs of one GPU.</summary>
 public static class HardwareFrameExtensions
 {
+    // SAFETY: both frames are kept by their handles for the call.
     extension(Frame frame)
     {
         /// <summary>

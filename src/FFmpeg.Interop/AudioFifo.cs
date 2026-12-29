@@ -9,6 +9,7 @@ namespace FFmpeg.Interop;
 /// </summary>
 public sealed class AudioFifo : IDisposable
 {
+    // SAFETY: the queue is freed once, by Dispose, and Fifo refuses to be read after it.
     private readonly SampleFormat _format;
     private readonly ChannelLayout _layout;
     private readonly int _sampleRate;

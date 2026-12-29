@@ -5,6 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
+[Flags]
 public enum VkFormatFeatureFlagBits
 {
     VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT = 0x00000001,

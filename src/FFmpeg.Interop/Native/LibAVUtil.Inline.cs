@@ -9,13 +9,14 @@ namespace FFmpeg.Interop.Native;
 
 public static partial class LibAVUtil
 {
+    // SAFETY: the callers vouch for the pointers, as they do for the C functions these stand for.
     static LibAVUtil() => global::FFmpeg.Interop.FFmpegLibraries.EnsureResolverInstalled();
 
-    /// <summary><c>AV_TIME_BASE_Q</c>: the internal time base, microseconds.</summary>
+    /// <summary><c>Gets aV_TIME_BASE_Q</c>: the internal time base, microseconds.</summary>
     public static AVRational AV_TIME_BASE_Q => new() { num = 1, den = AV_TIME_BASE };
 
     /// <summary>
-    /// <c>AVERROR(EAGAIN)</c> for the current OS. POSIX leaves errno values to the platform:
+    /// <c>Gets aVERROR(EAGAIN)</c> for the current OS. POSIX leaves errno values to the platform:
     /// EAGAIN is 11 on Linux and Windows and 35 on macOS.
     /// </summary>
     public static int AVERROR_EAGAIN => AVERROR(Errno.EAGAIN);
@@ -91,13 +92,14 @@ public static partial class LibAVUtil
     /// <param name="p">The preferred pointer.</param>
     /// <param name="x">The fallback.</param>
     /// <returns>The first non-null pointer.</returns>
-    public static unsafe void* av_x_if_null(void* p, void* x) => p is not null ? p : x;
+    public static void* av_x_if_null(void* p, void* x) => p is not null ? p : x;
 
     /// <summary><c>av_make_error_string</c>: writes the description of an error code into a buffer.</summary>
     /// <param name="errbuf">The destination buffer.</param>
     /// <param name="errbuf_size">Its size in bytes.</param>
     /// <param name="errnum">The error code.</param>
     /// <returns><paramref name="errbuf"/>.</returns>
+    /// <safety>The buffer is writable, and at least this many bytes long.</safety>
     public static unsafe sbyte* av_make_error_string(sbyte* errbuf, nuint errbuf_size, int errnum)
     {
         _ = unsafe(av_strerror(errnum, errbuf, errbuf_size));

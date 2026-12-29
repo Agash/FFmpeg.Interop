@@ -7,6 +7,8 @@ namespace FFmpeg.Interop;
 /// <param name="Value">The native identifier.</param>
 public readonly record struct CodecId(AVCodecID Value)
 {
+    // SAFETY: FFmpeg's names are constants of the library.
+
     /// <summary>No codec.</summary>
     public static CodecId None => new(AV_CODEC_ID_NONE);
 

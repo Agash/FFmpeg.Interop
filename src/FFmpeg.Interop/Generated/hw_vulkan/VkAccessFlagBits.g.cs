@@ -5,6 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
+[Flags]
 public enum VkAccessFlagBits
 {
     VK_ACCESS_INDIRECT_COMMAND_READ_BIT = 0x00000001,

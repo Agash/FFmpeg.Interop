@@ -29,7 +29,7 @@ public sealed class ColorTests
     public void Scaler_SitesChromaWhereTheDestinationSays()
     {
         TestNatives.Require();
-        byte ChromaRedAfterTheEdge(ChromaLocation location)
+        static byte ChromaRedAfterTheEdge(ChromaLocation location)
         {
             using Frame source = new();
             source.AllocateVideo(16, 2, PixelFormat.Rgb24);
@@ -70,14 +70,14 @@ public sealed class ColorTests
     {
         TestNatives.Require();
         string encoderName = Media.FirstEncoder(Media.Av1Encoders);
-        const int width = 128;
-        const int height = 96;
-        using Encoder encoder = Encoder.Create(
+        const int Width = 128;
+        const int Height = 96;
+        using var encoder = Encoder.Create(
             Codec.FindEncoder(encoderName),
             new VideoEncoderOptions
             {
-                Width = width,
-                Height = height,
+                Width = Width,
+                Height = Height,
                 PixelFormat = PixelFormat.Yuv420P,
                 TimeBase = new Rational(1, 30),
                 ColorRange = ColorRange.Limited,
@@ -86,14 +86,14 @@ public sealed class ColorTests
                 ColorSpace = ColorSpace.Bt709,
             }
         );
-        using Decoder decoder = Decoder.Create(Codec.FindDecoder("libdav1d"));
+        using var decoder = Decoder.Create(Codec.FindDecoder("libdav1d"));
         using Frame input = new();
         using Packet packet = new();
         using Frame output = new();
         Frame? decoded = null;
         for (int i = 0; i < 8; i++)
         {
-            input.AllocateVideo(width, height, PixelFormat.Yuv420P);
+            input.AllocateVideo(Width, Height, PixelFormat.Yuv420P);
             for (int plane = 0; plane < 3; plane++)
             {
                 ImagePlane pixels = input.GetWritablePlane(plane);
@@ -113,7 +113,7 @@ public sealed class ColorTests
             }
         }
 
-        foreach (Packet encoded in encoder.Encode(null, packet))
+        foreach (Packet encoded in encoder.Encode(frame: null, packet))
         {
             foreach (Frame frame in decoder.Decode(encoded, output))
             {

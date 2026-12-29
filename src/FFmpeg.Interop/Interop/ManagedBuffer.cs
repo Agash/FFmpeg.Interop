@@ -11,6 +11,7 @@ namespace FFmpeg.Interop;
 // interleaving packets), so the pin cannot be scoped to the call.
 internal static class ManagedBuffer
 {
+    // SAFETY: the pinned memory and the handle stay until the release callback, which FFmpeg runs once.
     public static AVBufferRef* Create(ReadOnlyMemory<byte> memory, bool readOnly)
     {
         MemoryHandle pin = memory.Pin();
@@ -58,6 +59,7 @@ public sealed class NativeMemoryLease : IDisposable
 {
     private readonly Manager _manager;
 
+    /// <safety>The data is in the buffer, with this length.</safety>
     internal unsafe NativeMemoryLease(SafeBufferHandle buffer, byte* data, int length)
     {
         _manager = new Manager(buffer, data, length);

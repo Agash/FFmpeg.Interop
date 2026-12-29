@@ -1,3 +1,4 @@
+using System.Globalization;
 using FFmpeg.Interop.Native;
 using static FFmpeg.Interop.Native.LibAVUtil;
 
@@ -38,7 +39,14 @@ public sealed class ErrorAndRationalTests
 
         string actual = av_err2str(AVERROR(value));
 
-        Assert.Contains(actual, descriptions, $"{name} ({value}) was described as '{actual}'.");
+        Assert.Contains(
+            actual,
+            descriptions,
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"{name} ({value}) was described as '{actual}'."
+            )
+        );
     }
 
     [TestMethod]
@@ -88,7 +96,7 @@ public sealed class ErrorAndRationalTests
         unsafe
         {
             Assert.IsTrue(av_x_if_null(&a, &b) == &a);
-            Assert.IsTrue(av_x_if_null(null, &b) == &b);
+            Assert.IsTrue(av_x_if_null(p: null, &b) == &b);
         }
     }
 
@@ -165,7 +173,7 @@ public sealed class ErrorAndRationalTests
             FFmpegError.ThrowIfError(AVERROR_EOF, "something")
         );
         FFmpegException unknown = Assert.ThrowsExactly<FFmpegException>(() =>
-            FFmpegError.Throw(AVERROR_EOF, null)
+            FFmpegError.Throw(AVERROR_EOF, call: null)
         );
         _ = Assert.ThrowsExactly<OutOfMemoryException>(() =>
             FFmpegError.ThrowOutOfMemory("av_malloc")

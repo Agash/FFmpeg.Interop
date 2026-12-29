@@ -213,6 +213,7 @@ public sealed class MediaWriter : IDisposable
         }
     }
 
+    /// <safety>The dictionary is one of this writer's context.</safety>
     private unsafe void SetMetadata(AVDictionary** dictionary, string key, string? value)
     {
         ArgumentException.ThrowIfNullOrEmpty(key);

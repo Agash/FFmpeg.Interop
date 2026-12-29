@@ -10,6 +10,8 @@ namespace FFmpeg.Interop;
 /// <param name="Value">The native format.</param>
 public readonly record struct PixelFormat(AVPixelFormat Value)
 {
+    // SAFETY: FFmpeg's descriptors and names are constants of the library.
+
     /// <summary>No format (<c>AV_PIX_FMT_NONE</c>).</summary>
     public static PixelFormat None => new(AV_PIX_FMT_NONE);
 

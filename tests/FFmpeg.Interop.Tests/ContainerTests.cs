@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
@@ -11,12 +12,10 @@ namespace FFmpeg.Interop.Tests;
 /// </summary>
 [TestClass]
 [TestCategory("Integration")]
-public sealed class ContainerTests
+public sealed class ContainerTests(TestContext context)
 {
     private const int Seconds = 3;
     private const int KeyframeInterval = 15;
-
-    public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
     public async Task MediaReader_ReadsTagsChaptersAndDisposition()
@@ -24,7 +23,7 @@ public sealed class ContainerTests
         TestNatives.Require();
         string path = await TaggedClipAsync();
 
-        using MediaReader reader = MediaReader.Open(path);
+        using var reader = MediaReader.Open(path, cancellationToken: context.CancellationToken);
 
         Assert.AreEqual("StreamTransport test", reader.Metadata["title"]);
         Assert.HasCount(2, reader.Chapters);
@@ -43,14 +42,14 @@ public sealed class ContainerTests
     {
         TestNatives.Require();
         string path = await LongClipAsync();
-        using MediaReader reader = MediaReader.Open(path);
+        using var reader = MediaReader.Open(path, cancellationToken: context.CancellationToken);
         MediaStream video = reader.Streams.Single();
         using Packet packet = new();
 
-        reader.Seek(TimeSpan.FromSeconds(2.2), video);
-        Assert.IsTrue(reader.TryReadPacket(packet));
+        reader.Seek(TimeSpan.FromSeconds(2.2), video, context.CancellationToken);
+        Assert.IsTrue(reader.TryReadPacket(packet, context.CancellationToken));
 
-        TimeSpan landed = video.TimeBase.ToTimeSpan(packet.PresentationTimestamp!.Value);
+        var landed = video.TimeBase.ToTimeSpan(Checks.Required(packet.PresentationTimestamp));
         Assert.IsTrue(packet.IsKeyFrame, "a seek lands on a keyframe");
         Assert.AreEqual(2.0, landed.TotalSeconds, 0.05, "the keyframe at or before 2.2 s");
     }
@@ -62,7 +61,7 @@ public sealed class ContainerTests
         string path = await LongClipAsync();
         JsonElement probed = (
             await FFmpegCli.FFprobeAsync(
-                TestContext.CancellationToken,
+                context.CancellationToken,
                 "-count_packets",
                 "-show_entries",
                 "stream=nb_read_packets,codec_name",
@@ -70,27 +69,33 @@ public sealed class ContainerTests
             )
         ).GetProperty("streams")[0];
 
-        using MemoryStream copy = new();
+        await using MemoryStream copy = new();
         await using (FileStream source = File.OpenRead(path))
         {
-            using MediaReader reader = MediaReader.OpenStream(source);
-            using MediaWriter writer = MediaWriter.CreateStream(copy, "matroska");
+            using var reader = MediaReader.OpenStream(
+                source,
+                cancellationToken: context.CancellationToken
+            );
+            using var writer = MediaWriter.CreateStream(copy, "matroska");
             int stream = writer.AddStream(reader.Streams[0]);
-            writer.WriteHeader();
+            writer.WriteHeader(cancellationToken: context.CancellationToken);
             using Packet packet = new();
-            while (reader.TryReadPacket(packet))
+            while (reader.TryReadPacket(packet, context.CancellationToken))
             {
-                writer.Write(packet, stream);
+                writer.Write(packet, stream, context.CancellationToken);
             }
 
-            writer.Complete();
+            writer.Complete(context.CancellationToken);
         }
 
         copy.Position = 0;
-        using MediaReader again = MediaReader.OpenStream(copy);
+        using var again = MediaReader.OpenStream(
+            copy,
+            cancellationToken: context.CancellationToken
+        );
         using Packet read = new();
         int packets = 0;
-        while (again.TryReadPacket(read))
+        while (again.TryReadPacket(read, context.CancellationToken))
         {
             packets++;
         }
@@ -99,7 +104,10 @@ public sealed class ContainerTests
             probed.GetProperty("codec_name").GetString(),
             again.Streams[0].CodecId.Name
         );
-        Assert.AreEqual(probed.GetProperty("nb_read_packets").GetString(), $"{packets}");
+        Assert.AreEqual(
+            probed.GetProperty("nb_read_packets").GetString(),
+            string.Create(CultureInfo.InvariantCulture, $"{packets}")
+        );
     }
 
     [TestMethod]
@@ -108,21 +116,21 @@ public sealed class ContainerTests
         TestNatives.Require();
         string path = await TaggedClipAsync();
 
-        using MemoryStream copy = new();
-        using (MediaReader reader = MediaReader.Open(path))
+        await using MemoryStream copy = new();
+        using (var reader = MediaReader.Open(path, cancellationToken: context.CancellationToken))
         {
-            using MediaWriter writer = MediaWriter.CreateStream(copy, "matroska");
+            using var writer = MediaWriter.CreateStream(copy, "matroska");
             int stream = writer.AddStream(reader.Streams[0]);
             writer.SetMetadata("title", "Copied");
             writer.SetMetadata(stream, "comment", "set by the writer");
-            writer.WriteHeader();
+            writer.WriteHeader(cancellationToken: context.CancellationToken);
             using Packet packet = new();
-            while (reader.TryReadPacket(packet))
+            while (reader.TryReadPacket(packet, context.CancellationToken))
             {
-                writer.Write(packet, stream);
+                writer.Write(packet, stream, context.CancellationToken);
             }
 
-            writer.Complete();
+            writer.Complete(context.CancellationToken);
             _ = Assert.ThrowsExactly<InvalidOperationException>(
                 () => writer.SetMetadata("title", "late"),
                 "tags go out with the header"
@@ -130,7 +138,10 @@ public sealed class ContainerTests
         }
 
         copy.Position = 0;
-        using MediaReader again = MediaReader.OpenStream(copy);
+        using var again = MediaReader.OpenStream(
+            copy,
+            cancellationToken: context.CancellationToken
+        );
         MediaStream video = again.Streams.Single();
 
         Assert.AreEqual("Copied", again.Metadata["title"]);
@@ -148,11 +159,14 @@ public sealed class ContainerTests
         using TcpListener listener = new(IPAddress.Loopback, 0);
         listener.Start();
         int port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        using CancellationTokenSource cancel = new(TimeSpan.FromMilliseconds(300));
+        using CancellationTokenSource cancel = new(
+            TimeSpan.FromMilliseconds(300),
+            TimeProvider.System
+        );
 
         _ = Assert.ThrowsExactly<OperationCanceledException>(() =>
             MediaReader.Open(
-                $"tcp://127.0.0.1:{port}",
+                string.Create(CultureInfo.InvariantCulture, $"tcp://127.0.0.1:{port}"),
                 format: "mpegts",
                 cancellationToken: cancel.Token
             )
@@ -167,7 +181,7 @@ public sealed class ContainerTests
         if (!File.Exists(path))
         {
             _ = await FFmpegCli.FFmpegAsync(
-                TestContext.CancellationToken,
+                context.CancellationToken,
                 [
                     "-f",
                     "lavfi",
@@ -211,10 +225,10 @@ public sealed class ContainerTests
             END=3000
             title=Rest
             """,
-            TestContext.CancellationToken
+            context.CancellationToken
         );
         _ = await FFmpegCli.FFmpegAsync(
-            TestContext.CancellationToken,
+            context.CancellationToken,
             [
                 "-i",
                 clip,

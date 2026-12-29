@@ -5,6 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
+[Flags]
 public enum AVVkFrameFlags
 {
     AV_VK_FRAME_FLAG_NONE = ((int)(1UL << 0)),

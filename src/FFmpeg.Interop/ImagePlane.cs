@@ -12,6 +12,10 @@ public readonly ref struct ReadOnlyImagePlane
 {
     private readonly ref byte _origin;
 
+    /// <safety>
+    /// The origin is the first byte of a picture of this layout, which stays valid for as long as this view
+    /// is used.
+    /// </safety>
     internal unsafe ReadOnlyImagePlane(byte* origin, int stride, int rowLength, int height)
         : this(ref Unsafe.AsRef<byte>(origin), stride, rowLength, height) { }
 
@@ -66,8 +70,13 @@ public readonly ref struct ReadOnlyImagePlane
 /// </summary>
 public readonly ref struct ImagePlane
 {
+    // SAFETY: the memory is valid by the constructor's contract, and every row is checked against the height.
     private readonly ref byte _origin;
 
+    /// <safety>
+    /// The origin is the first byte of a picture of this layout, which stays valid and writable for as long
+    /// as this view is used.
+    /// </safety>
     internal unsafe ImagePlane(byte* origin, int stride, int rowLength, int height)
     {
         _origin = ref unsafe(Unsafe.AsRef<byte>(origin));

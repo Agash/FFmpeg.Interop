@@ -55,6 +55,7 @@ public sealed class FormatTests
         Assert.AreEqual(PixelFormat.D3D11, d3d11);
         Assert.IsFalse(PixelFormat.TryParse("not-a-format", out _));
         _ = Assert.ThrowsExactly<ArgumentException>(() => PixelFormat.Parse("not-a-format"));
+        // ! The missing argument is what the test is about.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => PixelFormat.TryParse(null!, out _));
 
         AVPixelFormat native = PixelFormat.Cuda;
@@ -109,7 +110,12 @@ public sealed class FormatTests
     {
         foreach (HardwareDeviceType type in HardwareDeviceType.Compiled)
         {
-            Assert.IsTrue(HardwareDeviceType.TryParse(type.Name!, out HardwareDeviceType parsed));
+            Assert.IsTrue(
+                HardwareDeviceType.TryParse(
+                    Checks.Required(type.Name),
+                    out HardwareDeviceType parsed
+                )
+            );
             Assert.AreEqual(type, parsed);
         }
 
@@ -153,7 +159,7 @@ public sealed class FormatTests
         };
         unsafe
         {
-            ChannelLayout layout = ChannelLayout.FromNative(&unspecified);
+            var layout = ChannelLayout.FromNative(&unspecified);
             Assert.IsFalse(layout.IsNativeOrder);
             Assert.AreEqual(3, layout.ChannelCount);
             Assert.AreEqual("3 channels", layout.ToString());

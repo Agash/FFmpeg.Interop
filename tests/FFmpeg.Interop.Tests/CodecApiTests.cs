@@ -5,10 +5,8 @@ namespace FFmpeg.Interop.Tests;
 /// <summary>The send/receive contract and codec options, beyond the plain decode and encode loops.</summary>
 [TestClass]
 [TestCategory("Integration")]
-public sealed class CodecApiTests
+public sealed class CodecApiTests(TestContext context)
 {
-    public TestContext TestContext { get; set; } = null!;
-
     [TestInitialize]
     public void RequireNatives() => TestNatives.Require();
 
@@ -17,7 +15,7 @@ public sealed class CodecApiTests
     [TestMethod]
     public async Task Decoder_ExtraDataFromTheContainer_DecodesAvccPackets()
     {
-        CancellationToken cancellationToken = TestContext.CancellationToken;
+        CancellationToken cancellationToken = context.CancellationToken;
         string raw = await TestMedia.RawVideoAsync("yuv420p", cancellationToken);
         using Scratch scratch = new();
         string mp4 = scratch["avcc.mp4"];
@@ -37,13 +35,13 @@ public sealed class CodecApiTests
             cancellationToken
         );
 
-        using MediaReader reader = MediaReader.Open(mp4);
+        using var reader = MediaReader.Open(mp4, cancellationToken: context.CancellationToken);
         MediaStream stream = reader.Streams[0];
         byte[] extraData = stream.ExtraData.ToArray();
         Assert.IsGreaterThan(0, extraData.Length);
         Assert.AreEqual(1, extraData[0], "An avcC record starts with version 1.");
 
-        using Decoder decoder = Decoder.Create(
+        using var decoder = Decoder.Create(
             Codec.FindDecoder(CodecId.H264),
             new DecoderOptions
             {
@@ -52,25 +50,25 @@ public sealed class CodecApiTests
                 ThreadCount = 1,
             }
         );
-        CollectionAssert.AreEqual(extraData, decoder.ExtraData.ToArray());
+        Assert.AreSequenceEqual(extraData, decoder.ExtraData.ToArray());
 
         List<string> actual = [];
         using Packet packet = new();
         using Frame frame = new();
-        while (reader.TryReadPacket(packet))
+        while (reader.TryReadPacket(packet, context.CancellationToken))
         {
             foreach (Frame decoded in decoder.Decode(packet, frame))
             {
-                actual.Add(Md5(decoded));
+                actual.Add(FrameMd5.Of(decoded));
             }
         }
 
-        foreach (Frame decoded in decoder.Decode(null, frame))
+        foreach (Frame decoded in decoder.Decode(packet: null, frame))
         {
-            actual.Add(Md5(decoded));
+            actual.Add(FrameMd5.Of(decoded));
         }
 
-        CollectionAssert.AreEqual(expected.ToList(), actual);
+        Assert.AreSequenceEqual(expected.ToList(), actual);
         Assert.AreEqual(TestMedia.Width, decoder.Width);
         Assert.AreEqual(TestMedia.Height, decoder.Height);
         Assert.AreEqual(PixelFormat.Yuv420P, decoder.PixelFormat);
@@ -80,7 +78,7 @@ public sealed class CodecApiTests
     [TestMethod]
     public void Decoder_RawPcmWithCallerSuppliedParameters_DecodesTheSamples()
     {
-        using Decoder decoder = Decoder.Create(
+        using var decoder = Decoder.Create(
             Codec.FindDecoder("pcm_s16le"),
             new DecoderOptions { SampleRate = 16000, ChannelLayout = ChannelLayout.Stereo }
         );
@@ -97,7 +95,7 @@ public sealed class CodecApiTests
 
         Assert.IsTrue(decoder.TrySend(packet));
         Assert.AreEqual(CodecStatus.Available, decoder.Receive(frame));
-        CollectionAssert.AreEqual(samples, frame.GetSamples<short>().ToArray());
+        Assert.AreSequenceEqual(samples, frame.GetSamples<short>().ToArray());
         Assert.AreEqual(3, frame.SampleCount);
         Assert.AreEqual(CodecStatus.NeedsInput, decoder.Receive(frame));
     }
@@ -107,8 +105,8 @@ public sealed class CodecApiTests
     [TestMethod]
     public async Task Decoder_TrySendWithoutReceiving_EventuallyRefusesInput()
     {
-        string path = await TestMedia.ClipAsync("h264", TestContext.CancellationToken);
-        using MediaReader reader = MediaReader.Open(path);
+        string path = await TestMedia.ClipAsync("h264", context.CancellationToken);
+        using var reader = MediaReader.Open(path, cancellationToken: context.CancellationToken);
         using Decoder decoder = reader
             .Streams[0]
             .CreateDecoder(options: new DecoderOptions { ThreadCount = 1 });
@@ -116,7 +114,7 @@ public sealed class CodecApiTests
         using Frame frame = new();
 
         bool refused = false;
-        while (!refused && reader.TryReadPacket(packet))
+        while (!refused && reader.TryReadPacket(packet, context.CancellationToken))
         {
             refused = !decoder.TrySend(packet);
         }
@@ -138,7 +136,7 @@ public sealed class CodecApiTests
     [TestMethod]
     public void Encoder_EndOfStreamBeforeAnyFrame_FinishesWithNoPackets()
     {
-        using Encoder encoder = Encoder.Create(
+        using var encoder = Encoder.Create(
             Codec.FindEncoder(Media.FirstEncoder(Media.H264Encoders)),
             new VideoEncoderOptions
             {
@@ -152,7 +150,7 @@ public sealed class CodecApiTests
         using Packet packet = new();
 
         int packets = 0;
-        foreach (Packet _ in encoder.Encode(null, packet))
+        foreach (Packet _ in encoder.Encode(frame: null, packet))
         {
             packets++;
         }
@@ -164,7 +162,7 @@ public sealed class CodecApiTests
     [TestMethod]
     public void Encoder_ManualSendAndReceive_ProducesPacketsThenEndOfStream()
     {
-        using Encoder encoder = Encoder.Create(
+        using var encoder = Encoder.Create(
             Codec.FindEncoder(Media.FirstEncoder(Media.H264Encoders)),
             new VideoEncoderOptions
             {
@@ -229,7 +227,7 @@ public sealed class CodecApiTests
     [TestMethod]
     public void Encoder_UnknownOptionOrBadSettings_FailClearly()
     {
-        Codec encoder = Codec.FindEncoder(Media.FirstEncoder(Media.H264Encoders));
+        var encoder = Codec.FindEncoder(Media.FirstEncoder(Media.H264Encoders));
         VideoEncoderOptions options = new()
         {
             Width = 64,
@@ -251,9 +249,11 @@ public sealed class CodecApiTests
         _ = Assert.ThrowsExactly<FFmpegException>(() =>
             Encoder.Create(encoder, options with { PixelFormat = PixelFormat.Rgb24 })
         );
+        // ! The missing argument is what the test is about.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
             Encoder.Create(encoder, (VideoEncoderOptions)null!)
         );
+        // ! The missing argument is what the test is about.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
             Encoder.Create(encoder, (AudioEncoderOptions)null!)
         );
@@ -283,10 +283,10 @@ public sealed class CodecApiTests
     [TestMethod]
     public async Task AvioTell_ReportsTheReadPosition()
     {
-        string path = await TestMedia.ClipAsync("h264", TestContext.CancellationToken);
-        using MediaReader reader = MediaReader.Open(path);
+        string path = await TestMedia.ClipAsync("h264", context.CancellationToken);
+        using var reader = MediaReader.Open(path, cancellationToken: context.CancellationToken);
         using Packet packet = new();
-        _ = reader.TryReadPacket(packet);
+        _ = reader.TryReadPacket(packet, context.CancellationToken);
 
         long position;
         unsafe
@@ -306,13 +306,6 @@ public sealed class CodecApiTests
                 out System.Buffers.MemoryManager<byte>? manager
             ))
         );
-        return manager!;
-    }
-
-    private static string Md5(Frame frame)
-    {
-        byte[] image = new byte[frame.GetImageSize()];
-        _ = frame.CopyImageTo(image);
-        return Convert.ToHexStringLower(System.Security.Cryptography.MD5.HashData(image));
+        return manager;
     }
 }

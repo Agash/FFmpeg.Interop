@@ -5,6 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
+[Flags]
 public enum AVD3D12VAFrameFlags
 {
     AV_D3D12VA_FRAME_FLAG_NONE = 0,

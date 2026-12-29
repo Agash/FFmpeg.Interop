@@ -5,6 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
+[Flags]
 public enum SwsFlags
 {
     SWS_STRICT = 1 << 11,

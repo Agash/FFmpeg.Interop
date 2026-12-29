@@ -12,6 +12,9 @@ namespace FFmpeg.Interop;
 // export with the decoder's usage are listed, so it picks among those.
 internal static class VulkanDecodeExport
 {
+    // SAFETY: the context is the one the caller promises, and the frames context made here is freed or handed
+    // to it.
+
     // The usages a shared decode picture needs: decoded into (and kept as a reference when the driver
     // decodes in place), and read by whoever it is shared with.
     private const VkImageUsageFlagBits KeptUsages =
@@ -22,6 +25,7 @@ internal static class VulkanDecodeExport
 
     // Builds and sets the decoder's frames context; false when no modifier suits the stream, which
     // fails it.
+    /// <safety>The context is one its get_format callback was called with, on a Vulkan device.</safety>
     public static unsafe bool Configure(AVCodecContext* context, ReadOnlySpan<ulong> requested)
     {
         unsafe

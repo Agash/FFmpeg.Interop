@@ -7,7 +7,7 @@ using FFmpeg.Interop;
 
 if (args.Length < 2)
 {
-    Console.Error.WriteLine(
+    await Console.Error.WriteLineAsync(
         "FFmpeg.Interop.Thumbnail <input> <output.png> [width] [ffmpeg directory]"
     );
     return 2;
@@ -19,7 +19,7 @@ if (args.Length > 3)
     FFmpegLibraries.SearchDirectory = args[3];
 }
 
-using MediaReader reader = MediaReader.Open(args[0]);
+using var reader = MediaReader.Open(args[0]);
 MediaStream video = reader.FindBestStream(MediaType.Video)
     ?? throw new InvalidOperationException($"{args[0]} has no video.");
 using Decoder decoder = video.CreateDecoder();
@@ -44,7 +44,7 @@ while (!found && reader.TryReadPacket(packet))
 
 if (!found)
 {
-    foreach (Frame _ in decoder.Decode(null, decoded))
+    foreach (Frame _ in decoder.Decode(packet: null, decoded))
     {
         found = true;
         break;
@@ -53,13 +53,16 @@ if (!found)
 
 if (!found)
 {
-    Console.Error.WriteLine($"{args[0]} decoded to no picture.");
+    await Console.Error.WriteLineAsync($"{args[0]} decoded to no picture.");
     return 1;
 }
 
 // PNG takes RGB: scale into it at the asked width, the height keeping the picture's shape (even, as
 // most encoders want it).
-int height = Math.Max(2, (int)Math.Round(width * (double)decoded.Height / decoded.Width) & ~1);
+int height = Math.Max(
+    2,
+    (int)Math.Round(width * (double)decoded.Height / decoded.Width, MidpointRounding.ToEven) & ~1
+);
 using Frame rgb = new()
 {
     Width = width,
@@ -72,7 +75,7 @@ using (Scaler scaler = new())
 }
 
 // FFmpeg's PNG encoder turns one picture into one packet, which is the whole file.
-using Encoder png = Encoder.Create(
+using var png = Encoder.Create(
     Codec.FindEncoder(CodecId.Png),
     new VideoEncoderOptions
     {
@@ -90,10 +93,15 @@ foreach (Packet image in png.Encode(rgb, encoded))
     output.Write(image.Data);
 }
 
-foreach (Packet image in png.Encode(null, encoded))
+foreach (Packet image in png.Encode(frame: null, encoded))
 {
     output.Write(image.Data);
 }
 
-Console.WriteLine($"{args[1]}: {width}x{height} from {decoded.Width}x{decoded.Height}");
+Console.WriteLine(
+    string.Create(
+        CultureInfo.InvariantCulture,
+        $"{args[1]}: {width}x{height} from {decoded.Width}x{decoded.Height}"
+    )
+);
 return 0;

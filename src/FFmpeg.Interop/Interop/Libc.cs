@@ -37,11 +37,11 @@ internal static partial class Libc
 
     private static void Wait(int fileDescriptor, short events)
     {
-        const int interrupted = 4;
+        const int Interrupted = 4;
         PollRequest request = new() { FileDescriptor = fileDescriptor, Events = events };
 
         // SAFETY: the count is the one request.
-        while (unsafe(Poll(ref request, 1, -1)) < 0 && Marshal.GetLastPInvokeError() == interrupted)
+        while (unsafe(Poll(ref request, 1, -1)) < 0 && Marshal.GetLastPInvokeError() == Interrupted)
         { }
     }
 

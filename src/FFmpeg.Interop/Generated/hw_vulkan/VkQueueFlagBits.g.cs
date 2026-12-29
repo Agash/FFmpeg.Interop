@@ -5,6 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
+[Flags]
 public enum VkQueueFlagBits
 {
     VK_QUEUE_GRAPHICS_BIT = 0x00000001,

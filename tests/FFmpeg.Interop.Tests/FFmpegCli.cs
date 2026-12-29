@@ -12,7 +12,14 @@ namespace FFmpeg.Interop.Tests;
 /// </summary>
 internal static partial class FFmpegCli
 {
-    private static readonly TimeSpan s_timeout = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan _timeout = TimeSpan.FromMinutes(2);
+
+    [GeneratedRegex(
+        @"PSNR .*average:(?<value>\S+)",
+        RegexOptions.ExplicitCapture,
+        matchTimeoutMilliseconds: 1000
+    )]
+    private static partial Regex PsnrAverage { get; }
 
     /// <summary>Runs ffmpeg and returns its standard error, where it reports everything.</summary>
     public static async Task<string> FFmpegAsync(
@@ -40,7 +47,7 @@ internal static partial class FFmpegCli
                 cancellationToken
             )
             .ConfigureAwait(false);
-        using JsonDocument document = JsonDocument.Parse(stdout);
+        using var document = JsonDocument.Parse(stdout);
         return document.RootElement.Clone();
     }
 
@@ -91,7 +98,7 @@ internal static partial class FFmpegCli
             "-pix_fmt",
             pixelFormat,
             "-s",
-            $"{width}x{height}",
+            string.Create(CultureInfo.InvariantCulture, $"{width}x{height}"),
             "-i",
             path,
         ];
@@ -125,11 +132,11 @@ internal static partial class FFmpegCli
             )
             .ConfigureAwait(false);
 
-        Match match = PsnrAverage().Match(log);
+        Match match = PsnrAverage.Match(log);
         Assert.IsTrue(match.Success, $"No PSNR in the ffmpeg output:\n{log}");
-        return match.Groups[1].Value == "inf"
+        return match.Groups["value"].Value == "inf"
             ? double.PositiveInfinity
-            : double.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
+            : double.Parse(match.Groups["value"].Value, CultureInfo.InvariantCulture);
     }
 
     private static async Task<(string StandardOutput, string StandardError)> RunAsync(
@@ -151,10 +158,11 @@ internal static partial class FFmpegCli
 
         using Process process = Process.Start(start)
             ?? throw new InvalidOperationException($"Could not start {tool}.");
-        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(
-            cancellationToken
+        using CancellationTokenSource limit = new(_timeout, TimeProvider.System);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(
+            cancellationToken,
+            limit.Token
         );
-        timeout.CancelAfter(s_timeout);
 
         Task<string> stdout = process.StandardOutput.ReadToEndAsync(timeout.Token);
         Task<string> stderr = process.StandardError.ReadToEndAsync(timeout.Token);
@@ -173,13 +181,13 @@ internal static partial class FFmpegCli
         if (process.ExitCode != 0)
         {
             Assert.Fail(
-                $"{Path.GetFileName(tool)} {string.Join(' ', arguments)} exited {process.ExitCode}:\n{error}"
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{Path.GetFileName(tool)} {string.Join(' ', arguments)} exited {process.ExitCode}:\n{error}"
+                )
             );
         }
 
         return (output, error);
     }
-
-    [GeneratedRegex(@"PSNR .*average:(\S+)")]
-    private static partial Regex PsnrAverage();
 }

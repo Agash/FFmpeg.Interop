@@ -5,6 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
+[Flags]
 public enum VkImageAspectFlagBits
 {
     VK_IMAGE_ASPECT_COLOR_BIT = 0x00000001,

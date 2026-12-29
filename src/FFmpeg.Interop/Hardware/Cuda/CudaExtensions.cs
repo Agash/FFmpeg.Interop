@@ -11,6 +11,8 @@ namespace FFmpeg.Interop;
 [SupportedOSPlatform("linux")]
 public static class CudaExtensions
 {
+    // SAFETY: a CUDA device's context is an AVCUDADeviceContext, and a CUDA frame's data pointers are device
+    // addresses.
     extension(HardwareDevice device)
     {
         /// <summary>The <c>CUcontext</c> of a <see cref="HardwareDeviceType.Cuda"/> device.</summary>

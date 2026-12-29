@@ -5,6 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
+[Flags]
 public enum AVClassStateFlags
 {
     AV_CLASS_STATE_INITIALIZED = (1 << 0),

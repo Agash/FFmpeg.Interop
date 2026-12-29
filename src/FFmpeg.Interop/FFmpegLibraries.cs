@@ -27,10 +27,11 @@ namespace FFmpeg.Interop;
 /// </remarks>
 public static class FFmpegLibraries
 {
-    private static readonly Lock s_gate = new();
-    private static readonly Dictionary<string, nint> s_handles = new(StringComparer.Ordinal);
-    private static string? s_searchDirectory;
-    private static bool s_resolverInstalled;
+    // SAFETY: the libraries stay loaded for the life of the process, and what they return here are constants.
+    private static readonly Lock _gate = new();
+    private static readonly Dictionary<string, nint> _handles = new(StringComparer.Ordinal);
+    private static string? _searchDirectory;
+    private static bool _resolverInstalled;
 
     /// <summary>The native libraries the bindings import, with the ABI major each was generated for.</summary>
     public static ImmutableArray<(string Name, int Major)> Libraries { get; } =
@@ -49,7 +50,7 @@ public static class FFmpegLibraries
     // which many builds (BtbN's among them) do not set; glibc does, however, satisfy a dependency with an
     // already loaded library of the same soname. Loading in this order is what lets a private directory
     // of FFmpeg libraries work without LD_LIBRARY_PATH.
-    private static readonly (string Name, int Major)[] s_linkOrder =
+    private static readonly (string Name, int Major)[] _linkOrder =
     [
         ("avutil", LibAVUtil.LIBAVUTIL_VERSION_MAJOR),
         ("swresample", LibSwResample.LIBSWRESAMPLE_VERSION_MAJOR),
@@ -69,18 +70,18 @@ public static class FFmpegLibraries
     {
         get
         {
-            lock (s_gate)
+            lock (_gate)
             {
-                return s_searchDirectory;
+                return _searchDirectory;
             }
         }
         set
         {
-            lock (s_gate)
+            lock (_gate)
             {
                 if (
-                    s_handles.Count > 0
-                    && !string.Equals(s_searchDirectory, value, StringComparison.Ordinal)
+                    _handles.Count > 0
+                    && !string.Equals(_searchDirectory, value, StringComparison.Ordinal)
                 )
                 {
                     throw new InvalidOperationException(
@@ -88,7 +89,7 @@ public static class FFmpegLibraries
                     );
                 }
 
-                s_searchDirectory = value;
+                _searchDirectory = value;
             }
         }
     }
@@ -136,15 +137,15 @@ public static class FFmpegLibraries
     // the runtime binds the first P/Invoke of any of them.
     internal static void EnsureResolverInstalled()
     {
-        lock (s_gate)
+        lock (_gate)
         {
-            if (s_resolverInstalled)
+            if (_resolverInstalled)
             {
                 return;
             }
 
             NativeLibrary.SetDllImportResolver(typeof(FFmpegLibraries).Assembly, Resolve);
-            s_resolverInstalled = true;
+            _resolverInstalled = true;
         }
     }
 
@@ -156,16 +157,16 @@ public static class FFmpegLibraries
 
     private static nint Load(string name)
     {
-        lock (s_gate)
+        lock (_gate)
         {
-            if (s_handles.TryGetValue(name, out nint cached))
+            if (_handles.TryGetValue(name, out nint cached))
             {
                 return cached;
             }
 
-            foreach ((string library, int major) in s_linkOrder)
+            foreach ((string library, int major) in _linkOrder)
             {
-                if (s_handles.ContainsKey(library))
+                if (_handles.ContainsKey(library))
                 {
                     if (library == name)
                     {
@@ -181,16 +182,16 @@ public static class FFmpegLibraries
                     // and a library that does need it fails below with the loader's own reason.
                     if (TryLoadFrom(library, major, out nint prerequisite))
                     {
-                        s_handles[library] = prerequisite;
+                        _handles[library] = prerequisite;
                     }
 
                     continue;
                 }
 
-                s_handles[library] = LoadFrom(
+                _handles[library] = LoadFrom(
                     library,
                     major,
-                    ProbeDirectories(s_searchDirectory, AppContext.BaseDirectory)
+                    ProbeDirectories(_searchDirectory, AppContext.BaseDirectory)
                 );
                 if (library == name)
                 {
@@ -198,7 +199,7 @@ public static class FFmpegLibraries
                 }
             }
 
-            return s_handles[name];
+            return _handles[name];
         }
     }
 
@@ -256,7 +257,7 @@ public static class FFmpegLibraries
             handle = LoadFrom(
                 name,
                 major,
-                ProbeDirectories(s_searchDirectory, AppContext.BaseDirectory)
+                ProbeDirectories(_searchDirectory, AppContext.BaseDirectory)
             );
             return true;
         }
@@ -315,6 +316,7 @@ public static class FFmpegLibraries
 
     // Every FFmpeg library exports <name>_version() returning AV_VERSION_INT(major, minor, micro),
     // with the major in the top 16 bits.
+    /// <safety>The handle is a loaded library of FFmpeg.</safety>
     internal static unsafe void VerifyMajor(string name, int major, nint handle, string file)
     {
         if (!NativeLibrary.TryGetExport(handle, $"{name}_version", out nint export))

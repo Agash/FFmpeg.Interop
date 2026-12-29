@@ -76,6 +76,8 @@ public sealed record DecoderOptions
 /// </example>
 public sealed class Decoder : CodecContext
 {
+    // SAFETY: the handle keeps the codec context for as long as the decoder is not disposed, and what FFmpeg
+    // returns is read before the next call into it.
     private Decoder(Codec codec)
         : base(codec) { }
 
@@ -86,6 +88,7 @@ public sealed class Decoder : CodecContext
     public static Decoder Create(Codec codec, DecoderOptions? options = null) =>
         unsafe(Create(codec, null, options));
 
+    /// <safety>The parameters are null or valid for the call.</safety>
     internal static unsafe Decoder Create(
         Codec codec,
         AVCodecParameters* parameters,
@@ -115,6 +118,7 @@ public sealed class Decoder : CodecContext
                 {
                     context->flags |= AV_CODEC_FLAG_LOW_DELAY;
                 }
+
                 if (options.PacketTimeBase is { } timeBase)
                 {
                     context->pkt_timebase = timeBase;
@@ -221,6 +225,7 @@ public sealed class Decoder : CodecContext
         return new(this, packet, frame);
     }
 
+    /// <safety>The packet is null or valid.</safety>
     private unsafe bool Send(AVPacket* packet)
     {
         int result = unsafe(avcodec_send_packet(NativePointer, packet));
@@ -344,6 +349,7 @@ public sealed class Decoder : CodecContext
     // size exceeds its display size, such as 720p HEVC from NVENC coded as 1280x736, then fails every
     // picture. The frames context is built here instead, at the aligned coded size, which is the
     // documented way for an application to supply its own.
+    /// <safety>The context is one its get_format callback was called with.</safety>
     private static unsafe bool AlignD3D12Surfaces(AVCodecContext* context)
     {
         unsafe

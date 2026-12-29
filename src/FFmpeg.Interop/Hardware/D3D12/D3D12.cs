@@ -12,12 +12,16 @@ namespace FFmpeg.Interop;
 [SupportedOSPlatform("windows10.0.10240")]
 internal static class D3D12
 {
+    // SAFETY: the objects are the ones the caller promises; an object created here has one reference, which
+    // goes to the caller or to the frame that releases it.
+
     // FFmpeg's D3D12 uninit leaves the device alone; only the free callback it installs on devices it
     // creates releases it. A wrapped device gets this one instead.
     public static delegate* unmanaged[Cdecl]<AVHWDeviceContext*, void> ReleaseDevice =>
         &ReleaseDeviceCallback;
 
     // The device an object belongs to (not AddRef'd on return: the reference GetDevice takes is dropped).
+    /// <safety>The value is a live ID3D12DeviceChild.</safety>
     public static unsafe nint GetDevice(nint deviceChild)
     {
         Guid iid = typeof(ID3D12Device).GUID;
@@ -43,6 +47,7 @@ internal static class D3D12
     // Whether the video device encodes the codec under some rate control mode, asked the way FFmpeg's
     // encoder asks when it opens: a driver without D3D12 encoding fails the questions instead of
     // answering no.
+    /// <safety>The value is a live ID3D12VideoDevice.</safety>
     public static unsafe bool CanEncode(nint videoDevice, D3D12_VIDEO_ENCODER_CODEC codec)
     {
         if (videoDevice == 0)
@@ -110,6 +115,7 @@ internal static class D3D12
         }
     }
 
+    /// <safety>The value is a live ID3D12Resource.</safety>
     public static unsafe D3D12_RESOURCE_DESC GetDescription(nint resource) =>
         unsafe(((ID3D12Resource*)resource)->GetDesc());
 
@@ -118,6 +124,7 @@ internal static class D3D12
     // at its value before reading the resource, then signals the next value on that same fence, so the
     // producer's fence would have its timeline advanced by FFmpeg. The fence reaches 1 when the work
     // submitted to producerQueue so far completes, or at once without a queue.
+    /// <safety>The device, the resource and the queue are live objects of one ID3D12Device.</safety>
     public static unsafe AVBufferRef* WrapResource(
         nint device,
         nint resource,
@@ -127,6 +134,10 @@ internal static class D3D12
     // As above, ready once readyFence reaches readyValue instead: producerQueue is then a queue of the
     // pool's own that waits for the producer's fence on the GPU and signals the frame's fence, so the
     // producer's timeline is only read, never advanced.
+    /// <safety>
+    /// The device, the resource, and the queue and the fence where they are not zero, are live objects of one
+    /// ID3D12Device.
+    /// </safety>
     public static unsafe AVBufferRef* WrapResource(
         nint device,
         nint resource,
@@ -207,6 +218,7 @@ internal static class D3D12
 
     // A command queue on a device. One that only waits and signals fences orders one queue's work after
     // another's without the CPU.
+    /// <safety>The value is a live ID3D12Device.</safety>
     public static unsafe ID3D12CommandQueue* CreateQueue(nint device, D3D12_COMMAND_LIST_TYPE type)
     {
         D3D12_COMMAND_QUEUE_DESC description = new() { Type = type };
@@ -218,6 +230,7 @@ internal static class D3D12
         return (ID3D12CommandQueue*)queue;
     }
 
+    /// <safety>The value is a live ID3D12Device.</safety>
     public static unsafe ID3D12Fence* CreateFence(nint device)
     {
         Guid iid = typeof(ID3D12Fence).GUID;
@@ -256,6 +269,7 @@ internal static class D3D12
         }
     }
 
+    /// <safety>The frame came from WrapResource, and nothing uses it any more.</safety>
     private static unsafe void Release(AVD3D12VAFrame* frame)
     {
         unsafe

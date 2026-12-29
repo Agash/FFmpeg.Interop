@@ -6,6 +6,8 @@ namespace FFmpeg.Interop;
 // they dispatch to its driver. Entry points of extensions the device may lack are null when it does.
 internal readonly struct VulkanFunctions
 {
+    // SAFETY: the names are constants that end with a zero byte, and each function is called with the signature
+    // the Vulkan specification gives it.
     public readonly delegate* unmanaged[Stdcall]<
         void*,
         VkCommandPoolCreateInfo*,
@@ -126,6 +128,7 @@ internal readonly struct VulkanFunctions
         VkFormatProperties2*,
         void> GetPhysicalDeviceFormatProperties2;
 
+    /// <safety>The context is a Vulkan device context that has been initialized.</safety>
     public unsafe VulkanFunctions(AVVulkanDeviceContext* context)
     {
         unsafe
@@ -281,6 +284,7 @@ internal readonly struct VulkanFunctions
         }
     }
 
+    /// <safety>The context is a Vulkan device context that has been initialized.</safety>
     private static unsafe void* Instance(AVVulkanDeviceContext* context, string name)
     {
         using Utf8String native = new(name);
@@ -290,6 +294,7 @@ internal readonly struct VulkanFunctions
             : throw new NotSupportedException($"The Vulkan instance has no {name}.");
     }
 
+    /// <safety>The function is vkGetDeviceProcAddr, and the device a live VkDevice.</safety>
     private static unsafe void* Load(
         delegate* unmanaged[Stdcall]<void*, sbyte*, void*> getDeviceProcAddr,
         void* device,
@@ -299,6 +304,7 @@ internal readonly struct VulkanFunctions
             ? function
             : throw new NotSupportedException($"The Vulkan device has no {name}."));
 
+    /// <safety>The function is vkGetDeviceProcAddr, and the device a live VkDevice.</safety>
     private static unsafe void* Optional(
         delegate* unmanaged[Stdcall]<void*, sbyte*, void*> getDeviceProcAddr,
         void* device,

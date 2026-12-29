@@ -5,6 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
+[Flags]
 public enum AVSideDataParamChangeFlags
 {
     AV_SIDE_DATA_PARAM_CHANGE_SAMPLE_RATE = 0x0004,

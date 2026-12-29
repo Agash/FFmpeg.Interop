@@ -11,6 +11,8 @@ namespace FFmpeg.Interop;
 [SupportedOSPlatform("windows10.0.10240")]
 internal sealed class D3D12PoolWork(nint device) : IDisposable
 {
+    // SAFETY: the queue, the allocators, the lists and the fence are this object's, and an allocator is reset
+    // once the GPU has passed its last submission.
     private readonly Lock _gate = new();
     private readonly AutoResetEvent _copiedEvent = new(initialState: false);
     private nint _orderingQueue;
@@ -41,6 +43,10 @@ internal sealed class D3D12PoolWork(nint device) : IDisposable
     // Copies the top-left of a source texture's subresource into a surface of the pool, on the GPU:
     // after the surface's last user is done with it and the source is ready, before the surface's
     // fence reaches its next value.
+    /// <safety>
+    /// The source and the fence are live objects of the device, the target is a frame of the pool, and the
+    /// source has the planes and the size to copy.
+    /// </safety>
     public unsafe void Copy(
         nint source,
         int sourceSubresource,
@@ -205,6 +211,7 @@ internal sealed class D3D12PoolWork(nint device) : IDisposable
         }
     }
 
+    /// <safety>The value is null or a reference this object owns.</safety>
     private static unsafe void Release<T>(ref T* unknown)
         where T : unmanaged
     {

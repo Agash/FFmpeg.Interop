@@ -10,18 +10,42 @@ namespace FFmpeg.Interop.Tests;
 [TestClass]
 public static class TestNatives
 {
-    /// <summary>The <c>native/&lt;rid&gt;</c> directory, or null when nothing was fetched.</summary>
+    /// <summary>Gets the <c>native/&lt;rid&gt;</c> directory, or null when nothing was fetched.</summary>
     public static string? Root { get; private set; }
 
-    /// <summary>Where the shared libraries are: <c>bin</c> on Windows, <c>lib</c> elsewhere.</summary>
+    /// <summary>Gets where the shared libraries are: <c>bin</c> on Windows, <c>lib</c> elsewhere.</summary>
     public static string LibraryDirectory =>
         Path.Combine(RequireRoot(), OperatingSystem.IsWindows() ? "bin" : "lib");
 
-    /// <summary>The ffmpeg command-line tool from the same build.</summary>
+    /// <summary>Gets the ffmpeg command-line tool from the same build.</summary>
     public static string FFmpegTool => Tool("ffmpeg");
 
-    /// <summary>The ffprobe command-line tool from the same build.</summary>
+    /// <summary>Gets the ffprobe command-line tool from the same build.</summary>
     public static string FFprobeTool => Tool("ffprobe");
+
+    /// <summary>
+    /// Gets the video API the FFmpeg build has for its platform: D3D11VA on Windows,
+    /// VideoToolbox on macOS, VA-API on Linux x64 and Vulkan on Linux arm64.
+    /// </summary>
+    public static HardwareDeviceType PlatformVideoApi
+    {
+        get
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                return HardwareDeviceType.D3D11VA;
+            }
+
+            if (OperatingSystem.IsMacOS())
+            {
+                return HardwareDeviceType.VideoToolbox;
+            }
+
+            return RuntimeInformation.OSArchitecture == Architecture.Arm64
+                ? HardwareDeviceType.Vulkan
+                : HardwareDeviceType.Vaapi;
+        }
+    }
 
     [AssemblyInitialize]
     public static void Initialize(TestContext context)
@@ -57,16 +81,6 @@ public static class TestNatives
 
         Assert.Fail($"This FFmpeg build has no {name} decoder.");
     }
-
-    /// <summary>
-    /// The video API the FFmpeg build has for its platform: D3D11VA on Windows,
-    /// VideoToolbox on macOS, VA-API on Linux x64 and Vulkan on Linux arm64.
-    /// </summary>
-    public static HardwareDeviceType PlatformVideoApi =>
-        OperatingSystem.IsWindows() ? HardwareDeviceType.D3D11VA
-        : OperatingSystem.IsMacOS() ? HardwareDeviceType.VideoToolbox
-        : RuntimeInformation.OSArchitecture == Architecture.Arm64 ? HardwareDeviceType.Vulkan
-        : HardwareDeviceType.Vaapi;
 
     /// <summary>Fails the calling test with a clear reason when no FFmpeg build was fetched.</summary>
     public static void Require() => _ = RequireRoot();

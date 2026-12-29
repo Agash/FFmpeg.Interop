@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace FFmpeg.Interop.Tests;
 
 [TestClass]
@@ -91,7 +93,7 @@ public sealed class FrameTests
 
         byte[] copied = new byte[copy.GetImageSize()];
         _ = copy.CopyImageTo(copied);
-        CollectionAssert.AreEqual(pixels, copied);
+        Assert.AreSequenceEqual(pixels, copied);
         Assert.AreEqual(7, copy.PresentationTimestamp);
     }
 
@@ -107,6 +109,7 @@ public sealed class FrameTests
 
         _ = Assert.ThrowsExactly<ArgumentException>(() => source.CopyTo(smaller));
         _ = Assert.ThrowsExactly<ArgumentException>(() => source.CopyTo(rgb));
+        // ! The missing argument is what the test is about.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => source.CopyTo(null!));
     }
 
@@ -123,8 +126,8 @@ public sealed class FrameTests
         int written = frame.CopyImageTo(copy);
 
         Assert.AreEqual(packed.Length, written);
-        CollectionAssert.AreEqual(packed, copy);
-        CollectionAssert.AreEqual(
+        Assert.AreSequenceEqual(packed, copy);
+        Assert.AreSequenceEqual(
             packed.AsSpan(0, 16).ToArray(),
             frame.GetPlane(0).GetRow(0).ToArray()
         );
@@ -160,7 +163,7 @@ public sealed class FrameTests
 
         // FFmpeg aligns the width, not just the row, so 5 RGB pixels at 64-byte alignment get 64 * 3 bytes.
         Assert.AreEqual(64 * 3, plane.Stride);
-        CollectionAssert.AreEqual(rows, back);
+        Assert.AreSequenceEqual(rows, back);
         _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
             frame.GetWritablePlane(0).CopyFrom(new byte[3])
         );
@@ -176,7 +179,7 @@ public sealed class FrameTests
         byte[] image = new byte[(4 * 4) + (2 * 2 * 2)];
         image[0] = 42;
 
-        using Frame frame = Frame.WrapImage(image, 4, 4, PixelFormat.Yuv420P);
+        using var frame = Frame.WrapImage(image, 4, 4, PixelFormat.Yuv420P);
 
         Assert.AreEqual(42, frame.GetPlane(0).GetRow(0)[0]);
         image[0] = 43;
@@ -201,11 +204,16 @@ public sealed class FrameTests
         );
 
     [TestMethod]
+    [SuppressMessage(
+        "ApiDesign",
+        "RS0030:Do not use banned APIs",
+        Justification = "The collection is what would free the image too early."
+    )]
     public void WrapImage_OutlivesTheFrame_UntilFFmpegReleasesIt()
     {
         byte[] image = new byte[4 * 4 * 3];
         using Frame keeper = new();
-        using (Frame wrapped = Frame.WrapImage(image, 4, 4, PixelFormat.Rgb24))
+        using (var wrapped = Frame.WrapImage(image, 4, 4, PixelFormat.Rgb24))
         {
             keeper.Reference(wrapped);
         }
@@ -272,7 +280,7 @@ public sealed class FrameTests
         Assert.AreEqual(48000, frame.SampleRate);
         Assert.AreEqual(SampleFormat.FloatPlanar, frame.SampleFormat);
         Assert.AreEqual(ChannelLayout.Stereo, frame.ChannelLayout);
-        Assert.AreEqual(480, frame.GetSamples<float>(0).Length);
+        Assert.HasCount(480, frame.GetSamples<float>(0));
         Assert.AreEqual(0.5f, frame.GetSamples<float>(1)[479]);
         _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => frame.GetSamples<float>(2));
         _ = Assert.ThrowsExactly<ArgumentException>(() => frame.GetSamples<short>());
@@ -293,7 +301,7 @@ public sealed class FrameTests
             FFmpegError.ThrowIfError(Native.LibAVUtil.av_frame_get_buffer(frame.NativePointer, 0));
         }
 
-        Assert.AreEqual(128, frame.GetSamples<int>().Length);
+        Assert.HasCount(128, frame.GetSamples<int>());
         Assert.AreEqual(32000, frame.SampleRate);
         Assert.AreEqual(ChannelLayout.Stereo, frame.ChannelLayout);
     }
@@ -305,7 +313,7 @@ public sealed class FrameTests
 
         frame.AllocateAudio(100, SampleFormat.S16, ChannelLayout.Default(6), 44100);
 
-        Assert.AreEqual(600, frame.GetSamples<short>().Length);
+        Assert.HasCount(600, frame.GetSamples<short>());
         _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => frame.GetSamples<short>(1));
     }
 
@@ -403,10 +411,15 @@ public sealed class FrameTests
     {
         using Frame frame = new();
 
+        // ! The missing argument is what the test is about.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => frame.Reference(null!));
+        // ! The missing argument is what the test is about.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => frame.MoveFrom(null!));
+        // ! The missing argument is what the test is about.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => frame.CopyPropertiesFrom(null!));
+        // ! The missing argument is what the test is about.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => frame.TransferTo(null!));
+        // ! The missing argument is what the test is about.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
             frame.MapTo(null!, HardwareMapAccess.Read)
         );

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
@@ -7,6 +8,8 @@ namespace FFmpeg.Interop.Tests;
 [SupportedOSPlatform("linux")]
 internal sealed partial class DrmTimeline : IDisposable
 {
+    private const int ReadWrite = 2;
+    private const int CloseOnExec = 0x80000;
     private readonly int _drm;
     private readonly uint _handle;
 
@@ -16,7 +19,10 @@ internal sealed partial class DrmTimeline : IDisposable
         if (_drm < 0)
         {
             throw new InvalidOperationException(
-                $"{renderNode} did not open (errno {Marshal.GetLastPInvokeError()})."
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{renderNode} did not open (errno {Marshal.GetLastPInvokeError()})."
+                )
             );
         }
 
@@ -50,12 +56,11 @@ internal sealed partial class DrmTimeline : IDisposable
     {
         if (result != 0)
         {
-            throw new InvalidOperationException($"{call} failed: {result}.");
+            throw new InvalidOperationException(
+                string.Create(CultureInfo.InvariantCulture, $"{call} failed: {result}.")
+            );
         }
     }
-
-    private const int ReadWrite = 2;
-    private const int CloseOnExec = 0x80000;
 
     [LibraryImport(
         "libc",

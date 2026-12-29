@@ -576,6 +576,7 @@ public sealed class Frame : IDisposable
     /// <inheritdoc/>
     public void Dispose() => _handle.Dispose();
 
+    /// <safety>The frame is valid, and has this plane.</safety>
     private static unsafe int RowLength(AVFrame* frame, int plane) =>
         unsafe(FFmpegError.ThrowIfError(
             av_image_get_linesize((AVPixelFormat)frame->format, frame->width, plane)

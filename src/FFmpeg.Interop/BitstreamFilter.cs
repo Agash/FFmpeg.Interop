@@ -12,6 +12,7 @@ public sealed class BitstreamFilter : IDisposable
 {
     private AVBSFContext* _context;
 
+    /// <safety>The context is allocated, and this object becomes its owner.</safety>
     private unsafe BitstreamFilter(AVBSFContext* context) => _context = context;
 
     /// <summary>The native context, owned by this instance and invalid after <see cref="Dispose"/>.</summary>
@@ -48,6 +49,7 @@ public sealed class BitstreamFilter : IDisposable
     /// <param name="parameters">The codec parameters of the packets it takes.</param>
     /// <param name="timeBase">Their time base.</param>
     /// <returns>The filter.</returns>
+    /// <safety>The parameters are null or valid for the call.</safety>
     public static unsafe BitstreamFilter Create(
         string name,
         AVCodecParameters* parameters,
@@ -140,6 +142,7 @@ public sealed class BitstreamFilter : IDisposable
         }
     }
 
+    /// <safety>The packet is null or valid.</safety>
     private unsafe bool Send(AVPacket* packet)
     {
         int result = unsafe(av_bsf_send_packet(NativePointer, packet));

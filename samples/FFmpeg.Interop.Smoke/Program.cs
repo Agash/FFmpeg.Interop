@@ -4,6 +4,7 @@
 //
 //   FFmpeg.Interop.Smoke <directory holding the FFmpeg shared libraries>
 
+using System.Globalization;
 using FFmpeg.Interop;
 
 if (args.Length > 0)
@@ -13,7 +14,7 @@ if (args.Length > 0)
 
 FFmpegLibraries.EnsureLoaded();
 Console.WriteLine(
-    $"FFmpeg loaded: {string.Join(", ", FFmpegLibraries.Libraries.Select(l => $"{l.Name} {l.Major}"))}"
+    $"FFmpeg loaded: {string.Join(", ", FFmpegLibraries.Libraries.Select(l => string.Create(CultureInfo.InvariantCulture, $"{l.Name} {l.Major}")))}"
 );
 
 const int Width = 128;
@@ -23,12 +24,15 @@ const int Frames = 25;
 Codec encoderCodec = Codec.TryFindEncoder("libopenh264", out Codec openh264)
     ? openh264
     : Codec.FindEncoder(CodecId.H264);
-string path = Path.Combine(Path.GetTempPath(), $"ffmpeg-interop-smoke-{Environment.ProcessId}.mkv");
+string path = Path.Combine(
+    Path.GetTempPath(),
+    string.Create(CultureInfo.InvariantCulture, $"ffmpeg-interop-smoke-{Environment.ProcessId}.mkv")
+);
 try
 {
-    using (MediaWriter writer = MediaWriter.Create(path))
+    using (var writer = MediaWriter.Create(path))
     using (
-        Encoder encoder = Encoder.Create(
+        var encoder = Encoder.Create(
             encoderCodec,
             new VideoEncoderOptions
             {
@@ -66,7 +70,7 @@ try
             }
         }
 
-        foreach (Packet encoded in encoder.Encode(null, packet))
+        foreach (Packet encoded in encoder.Encode(frame: null, packet))
         {
             writer.Write(encoded, stream);
         }
@@ -75,7 +79,7 @@ try
     }
 
     int decoded = 0;
-    using (MediaReader reader = MediaReader.Open(path))
+    using (var reader = MediaReader.Open(path))
     {
         MediaStream video = reader.FindBestStream(MediaType.Video)
             ?? throw new InvalidOperationException("No video stream.");
@@ -90,13 +94,18 @@ try
             }
         }
 
-        foreach (Frame _ in decoder.Decode(null, frame))
+        foreach (Frame _ in decoder.Decode(packet: null, frame))
         {
             decoded++;
         }
     }
 
-    Console.WriteLine($"{encoderCodec.Name}: encoded {Frames} frames, decoded {decoded}");
+    Console.WriteLine(
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"{encoderCodec.Name}: encoded {Frames} frames, decoded {decoded}"
+        )
+    );
     return decoded == Frames ? 0 : 1;
 }
 finally

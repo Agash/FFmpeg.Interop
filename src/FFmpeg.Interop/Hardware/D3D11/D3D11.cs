@@ -9,7 +9,11 @@ namespace FFmpeg.Interop;
 [SupportedOSPlatform("windows6.1")]
 internal static class D3D11
 {
+    // SAFETY: the objects are the ones the caller promises; an object asked for here is released before the
+    // call returns.
+
     // The device a texture belongs to (not AddRef'd on return: the reference GetDevice takes is dropped).
+    /// <safety>The texture is a live ID3D11Texture2D.</safety>
     public static unsafe nint GetDevice(nint texture)
     {
         ID3D11Device* device;
@@ -25,6 +29,7 @@ internal static class D3D11
     // Releases a wrapped texture when the last frame referencing it goes.
     public static delegate* unmanaged[Cdecl]<void*, byte*, void> TextureRelease => &ReleaseTexture;
 
+    /// <safety>The texture is a live ID3D11Texture2D.</safety>
     public static unsafe D3D11_TEXTURE2D_DESC GetDescription(nint texture)
     {
         D3D11_TEXTURE2D_DESC description;
@@ -36,6 +41,10 @@ internal static class D3D11
         return description;
     }
 
+    /// <safety>
+    /// The context is a live ID3D11DeviceContext no other thread uses during the call, and the textures are
+    /// live ones of its device.
+    /// </safety>
     public static unsafe void CopySubresourceRegion(
         nint context,
         nint destination,
@@ -70,6 +79,10 @@ internal static class D3D11
     // Queues a GPU wait on the context for a fence (an ID3D11Fence of the context's device) to reach a
     // value: work the context records after it runs once the producer's work is done, and the CPU never
     // waits.
+    /// <safety>
+    /// The context is a live ID3D11DeviceContext no other thread uses during the call, and the fence a live
+    /// ID3D11Fence of its device.
+    /// </safety>
     public static unsafe void Wait(nint context, nint fence, ulong value)
     {
         Guid iid = typeof(ID3D11DeviceContext4).GUID;
@@ -92,6 +105,10 @@ internal static class D3D11
     // Queues a signal of a fence on the context: it reaches the value once the work recorded before it
     // has run. The context is flushed, since Direct3D 11 batches its commands and another API's queue
     // waiting on the fence would otherwise wait for whatever submits them next.
+    /// <safety>
+    /// The context is a live ID3D11DeviceContext no other thread uses during the call, and the fence a live
+    /// ID3D11Fence of its device.
+    /// </safety>
     public static unsafe void Signal(nint context, nint fence, ulong value)
     {
         Guid iid = typeof(ID3D11DeviceContext4).GUID;

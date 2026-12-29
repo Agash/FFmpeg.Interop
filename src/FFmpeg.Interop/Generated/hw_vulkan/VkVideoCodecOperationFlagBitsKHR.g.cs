@@ -5,6 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
+[Flags]
 public enum VkVideoCodecOperationFlagBitsKHR
 {
     VK_VIDEO_CODEC_OPERATION_NONE_KHR = 0,

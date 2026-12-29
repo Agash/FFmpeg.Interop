@@ -8,6 +8,9 @@ namespace FFmpeg.Interop;
 // timeline semaphores.
 internal static class VulkanCopy
 {
+    // SAFETY: the frames are valid for the call and locked while their images change hands, and each has as
+    // many images as its pool made.
+
     // Copies and returns once the copy has finished, so the source may be released (a mapped DMA-BUF
     // unmapped) straight after.
     public static void Copy(Frame source, Frame destination)
@@ -163,6 +166,7 @@ internal static class VulkanCopy
     // Moves one image into a layout, taking it from the queue family that owns it: an imported image
     // comes from outside the device, a concurrently shared one needs no transfer. A discarded image's
     // old contents are not kept.
+    /// <safety>The frame is valid, locked, and has this image.</safety>
     private static unsafe VkImageMemoryBarrier Transition(
         AVVkFrame* frame,
         int index,
@@ -200,6 +204,7 @@ internal static class VulkanCopy
         }
     }
 
+    /// <safety>The frame is a hardware frame.</safety>
     private static unsafe AVHWFramesContext* Pool(AVFrame* frame)
     {
         unsafe
@@ -218,6 +223,7 @@ internal static class VulkanCopy
     }
 
     // A plane is an aspect of a multi-planar image, or an image of its own.
+    /// <safety>The frame is valid, and has this many images.</safety>
     private static unsafe (nint Image, VkImageAspectFlagBits Aspect) Plane(
         AVVkFrame* frame,
         int images,

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -51,22 +52,23 @@ public enum FFmpegLogLevel
 /// </remarks>
 public static class FFmpegLogging
 {
+    // SAFETY: the callback is a static function, and what FFmpeg hands it is valid for the call.
     private const int LineCapacity = 1024;
 
-    private static readonly Lock s_gate = new();
+    private static readonly Lock _gate = new();
 
     // Loggers by the class_name pointer of a context's AVClass, a static string in FFmpeg, so a message
     // below the logger's level costs no string; 0 for messages without a context.
-    private static readonly ConcurrentDictionary<nint, ILogger> s_loggers = new();
-    private static ILoggerFactory? s_factory;
+    private static readonly ConcurrentDictionary<nint, ILogger> _loggers = new();
+    private static ILoggerFactory? _factory;
 
     // FFmpeg writes one line in several calls when it builds it piece by piece (stream dumps, progress);
     // the pieces are joined per thread until the newline.
     [ThreadStatic]
-    private static StringBuilder? t_pending;
+    private static StringBuilder? _threadPending;
 
     [ThreadStatic]
-    private static int t_demotions;
+    private static int _threadDemotions;
 
     /// <summary>FFmpeg's log level: messages above it are dropped before they are formatted.</summary>
     public static FFmpegLogLevel Level
@@ -88,7 +90,7 @@ public static class FFmpegLogging
     public static DemotionScope Demote()
     {
         Install();
-        t_demotions++;
+        _threadDemotions++;
         return new DemotionScope(Environment.CurrentManagedThreadId);
     }
 
@@ -99,34 +101,34 @@ public static class FFmpegLogging
     /// <param name="factory">The logger factory, or null.</param>
     public static void UseLoggerFactory(ILoggerFactory? factory)
     {
-        lock (s_gate)
+        lock (_gate)
         {
-            s_factory = factory;
-            s_loggers.Clear();
+            _factory = factory;
+            _loggers.Clear();
             Install();
         }
     }
 
     // FFmpeg's own callback, which writes to stderr: where messages go when no factory is set.
-    private static nint s_default;
+    private static nint _default;
 
-    private static bool s_installed;
+    private static bool _installed;
 
     // Takes FFmpeg's log once, for good: with no factory it still reaches stderr through FFmpeg's own
     // callback, demoted where a scope asks.
     private static void Install()
     {
-        lock (s_gate)
+        lock (_gate)
         {
-            if (!s_installed)
+            if (!_installed)
             {
-                s_default = FFmpegLibraries.GetExport("avutil", "av_log_default_callback");
+                _default = FFmpegLibraries.GetExport("avutil", "av_log_default_callback");
                 unsafe
                 {
                     av_log_set_callback(&Log);
                 }
 
-                s_installed = true;
+                _installed = true;
 
                 // FFmpeg's and its libraries' threads outlive the runtime when the process exits (a codec
                 // thread, a driver's teardown at exit), and a message then would call into managed code that
@@ -144,18 +146,18 @@ public static class FFmpegLogging
 
     private static void Uninstall()
     {
-        lock (s_gate)
+        lock (_gate)
         {
-            if (s_installed)
+            if (_installed)
             {
                 unsafe
                 {
                     av_log_set_callback(
-                        (delegate* unmanaged[Cdecl]<void*, int, sbyte*, void*, void>)s_default
+                        (delegate* unmanaged[Cdecl]<void*, int, sbyte*, void*, void>)_default
                     );
                 }
 
-                s_installed = false;
+                _installed = false;
             }
         }
     }
@@ -185,9 +187,9 @@ public static class FFmpegLogging
                 return;
             }
 
-            lock (s_gate)
+            lock (_gate)
             {
-                if (ReferenceEquals(s_factory, factory))
+                if (ReferenceEquals(_factory, factory))
                 {
                     UseLoggerFactory(null);
                 }
@@ -195,19 +197,25 @@ public static class FFmpegLogging
         }
     }
 
+    [SuppressMessage(
+        "Design",
+        "CA1031:Do not catch general exception types",
+        Justification = "FFmpeg's C code calls this, and no exception may cross it."
+    )]
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void Log(void* context, int level, sbyte* format, void* arguments)
     {
         try
         {
-            ILoggerFactory? factory = s_factory;
+            ILoggerFactory? factory = _factory;
             unsafe
             {
                 if (factory is null)
                 {
                     // Demoted below FFmpeg's default threshold, a probe's expected failure is not printed.
-                    int forwarded = t_demotions > 0 && level < AV_LOG_DEBUG ? AV_LOG_DEBUG : level;
-                    ((delegate* unmanaged[Cdecl]<void*, int, sbyte*, void*, void>)s_default)(
+                    int forwarded =
+                        _threadDemotions > 0 && level < AV_LOG_DEBUG ? AV_LOG_DEBUG : level;
+                    ((delegate* unmanaged[Cdecl]<void*, int, sbyte*, void*, void>)_default)(
                         context,
                         forwarded,
                         format,
@@ -222,13 +230,13 @@ public static class FFmpegLogging
                 }
 
                 AVClass* avClass = context is null ? null : *(AVClass**)context;
-                ILogger logger = s_loggers.GetOrAdd(
+                ILogger logger = _loggers.GetOrAdd(
                     avClass is null ? 0 : (nint)avClass->class_name,
                     static (_, state) => state.Factory.CreateLogger(Category(state.Class)),
                     (Factory: factory, Class: (nint)avClass)
                 );
                 LogLevel logLevel = ToLogLevel(level);
-                if (t_demotions > 0 && logLevel > LogLevel.Debug)
+                if (_threadDemotions > 0 && logLevel > LogLevel.Debug)
                 {
                     logLevel = LogLevel.Debug;
                 }
@@ -262,12 +270,12 @@ public static class FFmpegLogging
                 ReadOnlySpan<byte> text = new(line, Math.Min(length, LineCapacity - 1));
                 if (text[^1] != (byte)'\n')
                 {
-                    (t_pending ??= new()).Append(Encoding.UTF8.GetString(text));
+                    (_threadPending ??= new()).Append(Encoding.UTF8.GetString(text));
                     return;
                 }
 
                 string message = Encoding.UTF8.GetString(text[..^1]);
-                if (t_pending is { Length: > 0 } pending)
+                if (_threadPending is { Length: > 0 } pending)
                 {
                     message = pending.Append(message).ToString();
                     pending.Clear();
@@ -292,6 +300,7 @@ public static class FFmpegLogging
     // A log context is a struct whose first member is its AVClass: the class names the component type,
     // item_name the instance.
     // The logger category of a context's class: "FFmpeg.<class name>".
+    /// <safety>The value is zero, or points at an object whose first field is its AVClass.</safety>
     private static unsafe string Category(nint avClass)
     {
         string? className =
@@ -333,7 +342,7 @@ public static class FFmpegLogging
                 );
             }
 
-            t_demotions--;
+            _threadDemotions--;
         }
     }
 

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using FFmpeg.Interop.Native;
@@ -12,11 +13,19 @@ namespace FFmpeg.Interop;
 /// </summary>
 internal sealed class StreamIO : IDisposable
 {
+    // SAFETY: this object owns the context and its buffer; the handle in the context names it until Dispose has
+    // freed both.
+
     // libavformat's own default buffer size for protocols.
     private const int BufferSize = 64 * 1024;
 
+    [SuppressMessage(
+        "Usage",
+        "CA2213:Disposable fields should be disposed",
+        Justification = "The stream stays the caller's."
+    )]
     private readonly Stream _stream;
-    private GCHandle _self;
+    private GCHandle<StreamIO> _self;
     private AVIOContext* _context;
 
     public StreamIO(Stream stream, bool write)
@@ -31,13 +40,13 @@ internal sealed class StreamIO : IDisposable
         }
 
         _stream = stream;
-        _self = GCHandle.Alloc(this);
+        _self = unsafe(new(this));
         byte* buffer = (byte*)LibAVUtil.av_malloc(BufferSize);
         unsafe
         {
             if (buffer is null)
             {
-                _self.Free();
+                _self.Dispose();
                 FFmpegError.ThrowOutOfMemory("av_malloc");
             }
 
@@ -45,7 +54,7 @@ internal sealed class StreamIO : IDisposable
                 buffer,
                 BufferSize,
                 write ? 1 : 0,
-                (void*)GCHandle.ToIntPtr(_self),
+                (void*)GCHandle<StreamIO>.ToIntPtr(_self),
                 write ? null : &Read,
                 write ? &Write : null,
                 stream.CanSeek ? &Seek : null
@@ -53,7 +62,7 @@ internal sealed class StreamIO : IDisposable
             if (_context is null)
             {
                 LibAVUtil.av_free(buffer);
-                _self.Free();
+                _self.Dispose();
                 FFmpegError.ThrowOutOfMemory("avio_alloc_context");
             }
         }
@@ -75,15 +84,13 @@ internal sealed class StreamIO : IDisposable
                 _context = null;
             }
 
-            if (_self.IsAllocated)
-            {
-                _self.Free();
-            }
+            _self.Dispose();
         }
     }
 
+    /// <safety>The value is the opaque pointer this type gave its context.</safety>
     private static unsafe StreamIO Of(void* opaque) =>
-        unsafe((StreamIO)GCHandle.FromIntPtr((nint)opaque).Target!);
+        unsafe(GCHandle<StreamIO>.FromIntPtr((nint)opaque).Target);
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static int Read(void* opaque, byte* buffer, int size)

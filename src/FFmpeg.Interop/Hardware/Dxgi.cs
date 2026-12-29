@@ -35,6 +35,8 @@ internal static partial class Dxgi
     }
 
     // One adapter, or null past the last one.
+
+    /// <safety>The value is a live IDXGIFactory1.</safety>
     private static unsafe GpuAdapter? Describe(nint factory, uint index)
     {
         IDXGIAdapter1* adapter;

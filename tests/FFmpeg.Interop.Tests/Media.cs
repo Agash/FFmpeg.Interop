@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+using System.Diagnostics.CodeAnalysis;
 using FFmpeg.Interop.Native;
 using static FFmpeg.Interop.Native.LibAVCodec;
 using static FFmpeg.Interop.Native.LibAVFormat;
@@ -46,7 +46,7 @@ internal static class Media
         {
             using (Utf8 url = new(path))
             {
-                _ = Check(avformat_open_input(&format, url, null, null));
+                _ = Check(avformat_open_input(&format, url, fmt: null, options: null));
             }
 
             AVCodecContext* context = null;
@@ -54,9 +54,16 @@ internal static class Media
             AVFrame* frame = av_frame_alloc();
             try
             {
-                _ = Check(avformat_find_stream_info(format, null));
+                _ = Check(avformat_find_stream_info(format, options: null));
                 int index = Check(
-                    av_find_best_stream(format, AVMediaType.AVMEDIA_TYPE_VIDEO, -1, -1, null, 0)
+                    av_find_best_stream(
+                        format,
+                        AVMediaType.AVMEDIA_TYPE_VIDEO,
+                        -1,
+                        -1,
+                        decoder_ret: null,
+                        0
+                    )
                 );
 
                 AVCodec* codec;
@@ -67,7 +74,7 @@ internal static class Media
 
                 context = NotNull(avcodec_alloc_context3(codec));
                 _ = Check(avcodec_parameters_to_context(context, format->streams[index]->codecpar));
-                _ = Check(avcodec_open2(context, codec, null));
+                _ = Check(avcodec_open2(context, codec, options: null));
 
                 List<string> md5s = [];
                 while (true)
@@ -75,7 +82,7 @@ internal static class Media
                     int read = av_read_frame(format, packet);
                     if (read == AVERROR_EOF)
                     {
-                        _ = Check(avcodec_send_packet(context, null));
+                        _ = Check(avcodec_send_packet(context, avpkt: null));
                         Drain(context, frame, expectedFormat, md5s);
                         return md5s;
                     }
@@ -100,39 +107,17 @@ internal static class Media
         }
     }
 
-    public static string FrameMd5(AVFrame* frame)
-    {
-        unsafe
-        {
-            AVPixelFormat pixelFormat = (AVPixelFormat)frame->format;
-            int size = Check(av_image_get_buffer_size(pixelFormat, frame->width, frame->height, 1));
-            byte[] buffer = new byte[size];
-            fixed (byte* destination = buffer)
-            {
-                _ = Check(
-                    av_image_copy_to_buffer(
-                        destination,
-                        size,
-                        (byte**)&frame->data,
-                        (int*)&frame->linesize,
-                        pixelFormat,
-                        frame->width,
-                        frame->height,
-                        1
-                    )
-                );
-            }
-
-            return Convert.ToHexStringLower(MD5.HashData(buffer));
-        }
-    }
-
     /// <summary>
     /// Encodes raw yuv420p frames with the named encoder and muxes them into <paramref name="output"/>,
     /// whose extension picks the container. Returns the number of packets written.
     /// </summary>
+    [SuppressMessage(
+        "Maintainability",
+        "CA1508:Avoid dead conditional code",
+        Justification = "FFmpeg sets the muxer through its address."
+    )]
     public static int EncodeRawYuv420p(
-        string raw,
+        byte[] video,
         int width,
         int height,
         int fps,
@@ -140,7 +125,6 @@ internal static class Media
         string output
     )
     {
-        byte[] video = File.ReadAllBytes(raw);
         int frameSize = width * height * 3 / 2;
         Assert.AreEqual(
             0,
@@ -153,7 +137,9 @@ internal static class Media
         {
             using (Utf8 url = new(output))
             {
-                _ = Check(avformat_alloc_output_context2(&muxer, null, null, url));
+                _ = Check(
+                    avformat_alloc_output_context2(&muxer, oformat: null, format_name: null, url)
+                );
             }
 
             AVCodecContext* context = null;
@@ -179,9 +165,9 @@ internal static class Media
                     context->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
                 }
 
-                _ = Check(avcodec_open2(context, codec, null));
+                _ = Check(avcodec_open2(context, codec, options: null));
 
-                AVStream* stream = NotNull(avformat_new_stream(muxer, null));
+                AVStream* stream = NotNull(avformat_new_stream(muxer, c: null));
                 _ = Check(avcodec_parameters_from_context(stream->codecpar, context));
                 stream->time_base = context->time_base;
 
@@ -190,7 +176,7 @@ internal static class Media
                     _ = Check(avio_open(&muxer->pb, url, AVIO_FLAG_WRITE));
                 }
 
-                _ = Check(avformat_write_header(muxer, null));
+                _ = Check(avformat_write_header(muxer, options: null));
 
                 frame->format = (int)AVPixelFormat.AV_PIX_FMT_YUV420P;
                 frame->width = width;
@@ -218,7 +204,7 @@ internal static class Media
                         height / 2
                     );
                     CopyPlane(
-                        source[(width * height + chroma)..],
+                        source[((width * height) + chroma)..],
                         frame->data[2],
                         frame->linesize[2],
                         width / 2,
@@ -230,7 +216,7 @@ internal static class Media
                     packets += WritePackets(context, packet, muxer, stream);
                 }
 
-                _ = Check(avcodec_send_frame(context, null));
+                _ = Check(avcodec_send_frame(context, frame: null));
                 packets += WritePackets(context, packet, muxer, stream);
                 _ = Check(av_write_trailer(muxer));
                 return packets;
@@ -246,6 +232,33 @@ internal static class Media
                     avformat_free_context(muxer);
                 }
             }
+        }
+    }
+
+    private static string Md5(AVFrame* frame)
+    {
+        unsafe
+        {
+            var pixelFormat = (AVPixelFormat)frame->format;
+            int size = Check(av_image_get_buffer_size(pixelFormat, frame->width, frame->height, 1));
+            byte[] buffer = new byte[size];
+            fixed (byte* destination = buffer)
+            {
+                _ = Check(
+                    av_image_copy_to_buffer(
+                        destination,
+                        size,
+                        (byte**)&frame->data,
+                        (int*)&frame->linesize,
+                        pixelFormat,
+                        frame->width,
+                        frame->height,
+                        1
+                    )
+                );
+            }
+
+            return FrameMd5.Of(buffer);
         }
     }
 
@@ -268,7 +281,7 @@ internal static class Media
 
                 _ = Check(received);
                 Assert.AreEqual(expectedFormat, (AVPixelFormat)frame->format);
-                md5s.Add(FrameMd5(frame));
+                md5s.Add(Md5(frame));
                 av_frame_unref(frame);
             }
         }

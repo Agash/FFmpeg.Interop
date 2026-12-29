@@ -11,7 +11,7 @@ public sealed class CodecTests
     [TestMethod]
     public void FindDecoder_H264_DescribesFFmpegsNativeDecoder()
     {
-        Codec codec = Codec.FindDecoder(CodecId.H264);
+        var codec = Codec.FindDecoder(CodecId.H264);
 
         Assert.AreEqual("h264", codec.Name);
         Assert.AreEqual("h264", codec.ToString());
@@ -33,7 +33,7 @@ public sealed class CodecTests
     [TestMethod]
     public void WrappedCodecs_NameTheirLibrary()
     {
-        Codec dav1d = Codec.FindDecoder("libdav1d");
+        var dav1d = Codec.FindDecoder("libdav1d");
 
         Assert.AreEqual("libdav1d", dav1d.WrapperName);
         Assert.AreEqual(CodecId.Av1, dav1d.Id);
@@ -42,8 +42,8 @@ public sealed class CodecTests
     [TestMethod]
     public void SupportedConfigs_AreReadFromTheCodecsTables()
     {
-        Codec encoder = Codec.FindEncoder(Media.FirstEncoder(Media.H264Encoders));
-        Codec aac = Codec.FindEncoder("aac");
+        var encoder = Codec.FindEncoder(Media.FirstEncoder(Media.H264Encoders));
+        var aac = Codec.FindEncoder("aac");
 
         Assert.Contains(PixelFormat.Yuv420P, encoder.PixelFormats.ToArray());
         Assert.Contains(SampleFormat.FloatPlanar, aac.SampleFormats.ToArray());
@@ -72,8 +72,8 @@ public sealed class CodecTests
         List<Codec> all = [.. Codec.All];
 
         Assert.IsGreaterThan(100, all.Count);
-        Assert.IsTrue(all.Any(c => c.Name == "libdav1d"));
-        Assert.IsTrue(all.Any(c => c.IsEncoder && c.Id == CodecId.Av1));
+        Assert.Contains(c => c.Name == "libdav1d", all);
+        Assert.Contains(c => c.IsEncoder && c.Id == CodecId.Av1, all);
     }
 
     [TestMethod]
@@ -87,7 +87,9 @@ public sealed class CodecTests
         _ = Assert.ThrowsExactly<NotSupportedException>(() => Codec.FindEncoder("no-such-codec"));
         _ = Assert.ThrowsExactly<NotSupportedException>(() => Codec.FindDecoder(CodecId.None));
         _ = Assert.ThrowsExactly<NotSupportedException>(() => Codec.FindEncoder(CodecId.None));
+        // ! The missing argument is what the test is about.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => Codec.TryFindDecoder(null!, out _));
+        // ! The missing argument is what the test is about.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => Codec.TryFindEncoder(null!, out _));
     }
 

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace FFmpeg.Interop.Tests;
 
 /// <summary>
@@ -6,25 +8,23 @@ namespace FFmpeg.Interop.Tests;
 /// </summary>
 [TestClass]
 [TestCategory("Integration")]
-public sealed class ConversionTests
+public sealed class ConversionTests(TestContext context)
 {
-    public TestContext TestContext { get; set; } = null!;
-
     [TestMethod]
     [DataRow(TestMedia.Width, TestMedia.Height)]
     [DataRow(160, 120)]
     public async Task Scale_Rgb24ToYuv420P_MatchesTheFFmpegTool(int width, int height)
     {
         TestNatives.Require();
-        CancellationToken cancellationToken = TestContext.CancellationToken;
+        CancellationToken cancellationToken = context.CancellationToken;
         string rgb = await TestMedia.RawVideoAsync("rgb24", cancellationToken);
         byte[] source = await File.ReadAllBytesAsync(rgb, cancellationToken);
-        int sourceFrame = TestMedia.Width * TestMedia.Height * 3;
+        const int SourceFrame = TestMedia.Width * TestMedia.Height * 3;
         using Scratch scratch = new();
         string ours = scratch["ours.yuv"];
         string theirs = scratch["theirs.yuv"];
 
-        using (FileStream output = File.Create(ours))
+        await using (FileStream output = File.Create(ours))
         using (
             Scaler scaler = new(
                 new ScalerOptions { Algorithm = ScaleAlgorithm.Bicubic, AccurateRounding = true }
@@ -35,8 +35,8 @@ public sealed class ConversionTests
             byte[] packed = [];
             for (int i = 0; i < TestMedia.FrameCount; i++)
             {
-                using Frame frame = Frame.WrapImage(
-                    source.AsMemory(i * sourceFrame, sourceFrame),
+                using var frame = Frame.WrapImage(
+                    source.AsMemory(i * SourceFrame, SourceFrame),
                     TestMedia.Width,
                     TestMedia.Height,
                     PixelFormat.Rgb24
@@ -54,7 +54,7 @@ public sealed class ConversionTests
                         ? packed
                         : new byte[destination.GetImageSize()];
                 _ = destination.CopyImageTo(packed);
-                output.Write(packed);
+                await output.WriteAsync(packed, cancellationToken);
             }
         }
 
@@ -63,7 +63,10 @@ public sealed class ConversionTests
             [
                 .. FFmpegCli.RawVideoInput(rgb, "rgb24", TestMedia.Width, TestMedia.Height),
                 "-vf",
-                $"scale={width}:{height}:flags=bicubic+accurate_rnd",
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"scale={width}:{height}:flags=bicubic+accurate_rnd"
+                ),
                 "-pix_fmt",
                 "yuv420p",
                 "-f",
@@ -77,7 +80,14 @@ public sealed class ConversionTests
             cancellationToken
         );
 
-        Assert.IsGreaterThan(45.0, psnr, $"PSNR {psnr:F1} dB against the tool's own conversion.");
+        Assert.IsGreaterThan(
+            45.0,
+            psnr,
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"PSNR {psnr:F1} dB against the tool's own conversion."
+            )
+        );
     }
 
     [TestMethod]
@@ -104,7 +114,9 @@ public sealed class ConversionTests
 
         using Frame unset = new();
         _ = Assert.ThrowsExactly<ArgumentException>(() => scaler.Scale(source, unset));
+        // ! The missing argument is what the test is about.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => scaler.Scale(null!, destination));
+        // ! The missing argument is what the test is about.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => scaler.Scale(source, null!));
     }
 
@@ -164,7 +176,7 @@ public sealed class ConversionTests
     public async Task Resample_InterleavedSpans_MatchesTheFFmpegTool()
     {
         TestNatives.Require();
-        CancellationToken cancellationToken = TestContext.CancellationToken;
+        CancellationToken cancellationToken = context.CancellationToken;
         string sine = await TestMedia.RawSineAsync(cancellationToken);
         short[] input = ToSamples(await File.ReadAllBytesAsync(sine, cancellationToken));
         using Scratch scratch = new();
@@ -178,7 +190,7 @@ public sealed class ConversionTests
             SampleFormat.S16,
             44100
         );
-        short[] output = new short[resampler.GetMaxOutputSamples(input.Length / 2) * 2 + 4096];
+        short[] output = new short[(resampler.GetMaxOutputSamples(input.Length / 2) * 2) + 4096];
         int written = resampler.Convert<short, short>(input, output);
         Assert.IsGreaterThanOrEqualTo(0L, resampler.Delay);
         written += resampler.Convert<short, short>([], output.AsSpan(written * 2));
@@ -204,8 +216,9 @@ public sealed class ConversionTests
         );
         short[] reference = ToSamples(await File.ReadAllBytesAsync(theirs, cancellationToken));
 
-        Assert.IsTrue(
-            Math.Abs(ours.Length - reference.Length) <= 2 * 64,
+        Assert.IsLessThanOrEqualTo(
+            2 * 64,
+            Math.Abs(ours.Length - reference.Length),
             $"{ours.Length} samples against the tool's {reference.Length}."
         );
         Assert.IsGreaterThan(
@@ -234,13 +247,17 @@ public sealed class ConversionTests
 
         resampler.Convert(input, output);
         int produced = output.SampleCount;
-        resampler.Convert(null, output);
+        resampler.Convert(source: null, output);
         produced += output.SampleCount;
 
         Assert.AreEqual(SampleFormat.FloatPlanar, output.SampleFormat);
         Assert.AreEqual(ChannelLayout.Mono, output.ChannelLayout);
         Assert.AreEqual(24000, output.SampleRate);
-        Assert.IsTrue(Math.Abs(produced - 480) <= 32, $"{produced} samples.");
+        Assert.IsLessThanOrEqualTo(
+            32,
+            Math.Abs(produced - 480),
+            string.Create(CultureInfo.InvariantCulture, $"{produced} samples.")
+        );
         Assert.AreEqual(24000, resampler.OutputRate);
         Assert.AreEqual(48000, resampler.InputRate);
         Assert.AreEqual(SampleFormat.S16, resampler.InputFormat);

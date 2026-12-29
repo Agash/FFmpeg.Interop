@@ -49,6 +49,7 @@ public sealed class FilterGraph : IDisposable
     private readonly nint _sink;
     private AVFilterGraph* _graph;
 
+    /// <safety>The graph is configured, the filters are its own, and this object becomes its owner.</safety>
     private unsafe FilterGraph(
         AVFilterGraph* graph,
         ImmutableArray<nint> sources,

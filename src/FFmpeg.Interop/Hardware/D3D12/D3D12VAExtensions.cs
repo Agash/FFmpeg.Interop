@@ -19,6 +19,8 @@ namespace FFmpeg.Interop;
 [SupportedOSPlatform("windows10.0.10240")]
 public static class D3D12VAExtensions
 {
+    // SAFETY: the objects are the ones the caller promises, a pool or device of this library keeps its context,
+    // and each reference taken is released by the buffer that holds it.
     extension(HardwareDevice)
     {
         /// <summary>
@@ -27,6 +29,7 @@ public static class D3D12VAExtensions
         /// </summary>
         /// <param name="device">The <c>ID3D12Device*</c>. It is AddRef'd, and released when the device is freed.</param>
         /// <returns>The device.</returns>
+        /// <safety>The value is a live ID3D12Device.</safety>
         public static unsafe HardwareDevice FromD3D12Device(nint device)
         {
             if (device == 0)
@@ -61,6 +64,7 @@ public static class D3D12VAExtensions
         /// </summary>
         /// <param name="resource">The <c>ID3D12Resource*</c> or any other <c>ID3D12DeviceChild*</c>.</param>
         /// <returns>The device.</returns>
+        /// <safety>The value is a live ID3D12Resource.</safety>
         public static unsafe HardwareDevice FromD3D12Resource(nint resource) =>
             unsafe(resource == 0
                 ? throw new ArgumentNullException(nameof(resource))
@@ -125,6 +129,7 @@ public static class D3D12VAExtensions
         /// <see cref="D3D12Texture.FenceValue"/> as <see cref="TryGetD3D12Texture"/> reports it after the
         /// frame is encoded: the encoder advances the value.
         /// </param>
+        /// <safety>The resource is a live ID3D12Resource, and the queue a live ID3D12CommandQueue.</safety>
         public unsafe void WrapD3D12Texture(nint resource, nint producerQueue, Frame destination)
         {
             unsafe
@@ -153,6 +158,7 @@ public static class D3D12VAExtensions
         /// <param name="readyFence">The <c>ID3D12Fence*</c> on the pool's device that marks the texture ready.</param>
         /// <param name="readyValue">The value the fence reaches when it is.</param>
         /// <param name="destination">The frame to receive the texture; its previous content is released.</param>
+        /// <safety>The resource is a live ID3D12Resource, and the fence a live ID3D12Fence.</safety>
         public unsafe void WrapD3D12Texture(
             nint resource,
             nint readyFence,
@@ -201,6 +207,7 @@ public static class D3D12VAExtensions
         /// <param name="readyFence">An <c>ID3D12Fence*</c> that marks the texture ready, or zero when it is.</param>
         /// <param name="readyValue">The value <paramref name="readyFence"/> reaches when it is.</param>
         /// <param name="destination">The frame to receive the surface; its previous content is released.</param>
+        /// <safety>The resource is a live ID3D12Resource, and the fence a live ID3D12Fence.</safety>
         public unsafe void CopyFromD3D12Texture(
             nint resource,
             int subresource,
@@ -286,6 +293,7 @@ public static class D3D12VAExtensions
         unsafe((nint)((AVD3D12VADeviceContext*)pool.Context->device_ctx->hwctx)->device);
 
     // The checks every wrap makes; returns the pool's device.
+    /// <safety>The value is a live ID3D12Resource.</safety>
     private static unsafe nint CheckWrap(HardwareFramePool pool, nint resource, Frame destination)
     {
         if (resource == 0)

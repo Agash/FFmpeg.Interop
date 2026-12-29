@@ -10,6 +10,7 @@ namespace FFmpeg.Interop;
 [SupportedOSPlatform("linux")]
 public static class VaapiExtensions
 {
+    // SAFETY: a VA-API device's context is an AVVAAPIDeviceContext.
     extension(HardwareDevice device)
     {
         /// <summary>The <c>VADisplay</c> of a <see cref="HardwareDeviceType.Vaapi"/> device.</summary>

@@ -7,6 +7,8 @@ namespace FFmpeg.Interop;
 /// <param name="Value">The native type.</param>
 public readonly record struct HardwareDeviceType(AVHWDeviceType Value)
 {
+    // SAFETY: FFmpeg's names are constants of the library.
+
     /// <summary>No device.</summary>
     public static HardwareDeviceType None => new(AV_HWDEVICE_TYPE_NONE);
 

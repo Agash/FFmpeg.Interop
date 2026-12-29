@@ -13,6 +13,8 @@ namespace FFmpeg.Interop;
 /// </remarks>
 public readonly record struct ChannelLayout
 {
+    // SAFETY: the native layouts are locals, initialized before they are read; an order with a mask or a count
+    // alone owns no memory.
     private ChannelLayout(AVChannelOrder order, int channelCount, ulong mask)
     {
         IsNativeOrder = order == AV_CHANNEL_ORDER_NATIVE;
@@ -73,6 +75,7 @@ public readonly record struct ChannelLayout
             : NativeString.Read(buffer) ?? string.Empty);
     }
 
+    /// <safety>The layout is initialized.</safety>
     internal static unsafe ChannelLayout FromNative(AVChannelLayout* native) =>
         unsafe(native->order is AV_CHANNEL_ORDER_NATIVE or AV_CHANNEL_ORDER_UNSPEC
             ? new(

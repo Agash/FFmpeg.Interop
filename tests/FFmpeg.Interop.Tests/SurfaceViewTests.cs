@@ -183,19 +183,13 @@ public sealed class SurfaceViewTests
                 Assert.IsTrue(
                     Throws(() =>
                     {
-                        _ = new DrmFrameDescriptor((AVDRMFrameDescriptor*)address).GetPlane(
-                                1,
-                                0
-                            );
+                        _ = new DrmFrameDescriptor((AVDRMFrameDescriptor*)address).GetPlane(1, 0);
                     })
                 );
                 Assert.IsTrue(
                     Throws(() =>
                     {
-                        _ = new DrmFrameDescriptor((AVDRMFrameDescriptor*)address).GetPlane(
-                                0,
-                                2
-                            );
+                        _ = new DrmFrameDescriptor((AVDRMFrameDescriptor*)address).GetPlane(0, 2);
                     })
                 );
             }

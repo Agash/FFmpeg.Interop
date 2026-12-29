@@ -5,6 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
+[Flags]
 public enum VkSemaphoreWaitFlagBits
 {
     VK_SEMAPHORE_WAIT_ANY_BIT = 0x00000001,

@@ -259,7 +259,7 @@ public sealed class HardwareDevice : IDisposable
     // runtime would not get an error, it would lose the process. The same load is tried here first,
     // through the same loader, where failing is an answer rather than an abort. Whether the file exists
     // is not the same question: a library the loader refuses (missing dependencies) aborts all the same.
-    private static readonly Lazy<bool> s_libVaLoads = new(() =>
+    private static readonly Lazy<bool> _libVaLoads = new(() =>
         !OperatingSystem.IsLinux()
         || (
             NativeLibrary.TryLoad("libva.so.2", out _)
@@ -273,7 +273,7 @@ public sealed class HardwareDevice : IDisposable
 
     private static void ThrowIfUnloadable(HardwareDeviceType type)
     {
-        if (UsesLibVa(type) && !s_libVaLoads.Value)
+        if (UsesLibVa(type) && !_libVaLoads.Value)
         {
             throw new NotSupportedException(
                 $"A {type} device needs the VA-API runtime (libva.so.2 and libva-drm.so.2), which cannot be loaded."
@@ -290,7 +290,7 @@ public sealed class HardwareDevice : IDisposable
     )
     {
         created = null;
-        if (UsesLibVa(type) && !s_libVaLoads.Value)
+        if (UsesLibVa(type) && !_libVaLoads.Value)
         {
             error = LibAVUtil.AVERROR(Errno.ENOSYS);
             return false;
@@ -359,6 +359,7 @@ public sealed class HardwareDevice : IDisposable
     private static NotSupportedException NotOn(HardwareDeviceType type, GpuAdapter adapter) =>
         new($"A {type} device cannot be opened on {adapter} on this platform.");
 
+    /// <safety>The list is null, or ends with AV_PIX_FMT_NONE and came from av_malloc.</safety>
     private static unsafe ImmutableArray<PixelFormat> Formats(AVPixelFormat* list)
     {
         if (list is null)

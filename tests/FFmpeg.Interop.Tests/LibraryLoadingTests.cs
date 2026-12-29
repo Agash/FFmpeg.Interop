@@ -33,15 +33,19 @@ public sealed class LibraryLoadingTests
     }
 
     [TestMethod]
-    public void FileName_ForCurrentOs_FollowsThePlatformConvention()
-    {
-        string expected =
-            OperatingSystem.IsWindows() ? "avcodec-63.dll"
-            : OperatingSystem.IsMacOS() ? "libavcodec.63.dylib"
-            : "libavcodec.so.63";
+    [OSCondition(OperatingSystems.Windows)]
+    public void FileName_OnWindows_HasTheMajorBeforeTheExtension() =>
+        Assert.AreEqual("avcodec-63.dll", FFmpegLibraries.FileName("avcodec", 63));
 
-        Assert.AreEqual(expected, FFmpegLibraries.FileName("avcodec", 63));
-    }
+    [TestMethod]
+    [OSCondition(OperatingSystems.OSX)]
+    public void FileName_OnMacOS_HasTheMajorBeforeTheExtension() =>
+        Assert.AreEqual("libavcodec.63.dylib", FFmpegLibraries.FileName("avcodec", 63));
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Linux)]
+    public void FileName_OnLinux_HasTheMajorAfterTheExtension() =>
+        Assert.AreEqual("libavcodec.so.63", FFmpegLibraries.FileName("avcodec", 63));
 
     [TestMethod]
     public void SearchDirectory_ChangedAfterLoad_Throws()
@@ -59,18 +63,9 @@ public sealed class LibraryLoadingTests
     [TestMethod]
     public void Libraries_ListsEveryBoundLibraryWithItsMajor()
     {
-        CollectionAssert.AreEqual(
-            new[]
-            {
-                "avutil",
-                "avcodec",
-                "avformat",
-                "avfilter",
-                "avdevice",
-                "swscale",
-                "swresample",
-            },
-            FFmpegLibraries.Libraries.Select(l => l.Name).ToArray()
+        Assert.AreSequenceEqual(
+            ["avutil", "avcodec", "avformat", "avfilter", "avdevice", "swscale", "swresample"],
+            FFmpegLibraries.Libraries.Select(l => l.Name)
         );
         Assert.AreEqual(63, FFmpegLibraries.Libraries.Single(l => l.Name == "avcodec").Major);
     }
@@ -171,7 +166,7 @@ public sealed class LibraryLoadingTests
     public void Resolve_OtherLibraryNames_AreLeftToTheRuntime() =>
         Assert.AreEqual(
             0,
-            FFmpegLibraries.Resolve("kernel32", typeof(FFmpegLibraries).Assembly, null)
+            FFmpegLibraries.Resolve("kernel32", typeof(FFmpegLibraries).Assembly, searchPath: null)
         );
 
     [TestMethod]
@@ -183,9 +178,9 @@ public sealed class LibraryLoadingTests
             return;
         }
 
-        CollectionAssert.AreEqual(
-            new[] { "/opt/homebrew/lib", "/opt/local/lib" },
-            FFmpegLibraries.PackageManagerDirectories.ToArray()
+        Assert.AreSequenceEqual(
+            ["/opt/homebrew/lib", "/opt/local/lib"],
+            FFmpegLibraries.PackageManagerDirectories
         );
     }
 
@@ -198,7 +193,10 @@ public sealed class LibraryLoadingTests
         [
             .. FFmpegLibraries.ProbeDirectories("/opt/ffmpeg", baseDirectory),
         ];
-        string[] withoutConfigured = [.. FFmpegLibraries.ProbeDirectories(null, baseDirectory)];
+        string[] withoutConfigured =
+        [
+            .. FFmpegLibraries.ProbeDirectories(configured: null, baseDirectory),
+        ];
 
         Assert.HasCount(3 + FFmpegLibraries.PackageManagerDirectories.Length, withConfigured);
         Assert.AreEqual("/opt/ffmpeg", withConfigured[0]);
@@ -207,7 +205,7 @@ public sealed class LibraryLoadingTests
             withConfigured[1]
         );
         Assert.AreEqual(baseDirectory, withConfigured[2]);
-        CollectionAssert.AreEqual(FFmpegLibraries.PackageManagerDirectories, withConfigured[3..]);
-        CollectionAssert.AreEqual(withConfigured[1..], withoutConfigured);
+        Assert.AreSequenceEqual(FFmpegLibraries.PackageManagerDirectories, withConfigured[3..]);
+        Assert.AreSequenceEqual(withConfigured[1..], withoutConfigured);
     }
 }

@@ -5,6 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
+[Flags]
 public enum VkImageCreateFlagBits
 {
     VK_IMAGE_CREATE_SPARSE_BINDING_BIT = 0x00000001,

@@ -9,6 +9,7 @@ namespace FFmpeg.Interop;
 [SupportedOSPlatform("macos")]
 public static class VideoToolboxExtensions
 {
+    // SAFETY: the objects are the ones the caller promises; the buffer holds a reference of its own.
     extension(HardwareFramePool pool)
     {
         /// <summary>
@@ -18,6 +19,7 @@ public static class VideoToolboxExtensions
         /// </summary>
         /// <param name="pixelBuffer">The <c>CVPixelBufferRef</c>, in the pool's format and size.</param>
         /// <param name="destination">The frame to receive it; its previous content is released.</param>
+        /// <safety>The value is a live CVPixelBuffer.</safety>
         public unsafe void WrapCVPixelBuffer(nint pixelBuffer, Frame destination)
         {
             if (pixelBuffer == 0)
@@ -57,6 +59,7 @@ public static class VideoToolboxExtensions
         /// <see cref="PixelFormat.Nv12"/>).
         /// </param>
         /// <param name="destination">The frame to receive it; its previous content is released.</param>
+        /// <safety>The value is a live IOSurface.</safety>
         public unsafe void WrapIOSurface(nint surface, Frame destination)
         {
             if (surface == 0)

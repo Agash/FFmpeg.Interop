@@ -164,6 +164,7 @@ public sealed class Scaler : IDisposable
         AVChromaLocation ChromaLocation
     )
     {
+        /// <safety>The frame is valid.</safety>
         public unsafe void ApplyTo(AVFrame* frame)
         {
             unsafe

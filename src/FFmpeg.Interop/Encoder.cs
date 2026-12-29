@@ -105,6 +105,9 @@ public sealed record AudioEncoderOptions : EncoderOptions
 /// <summary>Turns frames into packets.</summary>
 public sealed class Encoder : CodecContext
 {
+    // SAFETY: the handle keeps the codec context for as long as the encoder is not disposed, and what FFmpeg
+    // returns is read before the next call into it.
+
     // Whether a frame was ever accepted, and whether end of stream came before one was.
     private bool _fed;
     private bool _endedUnfed;
@@ -407,6 +410,7 @@ public sealed class Encoder : CodecContext
         }
     }
 
+    /// <safety>The frame is null or valid.</safety>
     private unsafe bool Send(AVFrame* frame)
     {
         // End of stream for an encoder that never took a frame ends here: there is nothing to drain,

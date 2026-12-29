@@ -13,6 +13,8 @@ namespace FFmpeg.Interop;
 /// </remarks>
 public sealed class FramePool : IDisposable
 {
+    // SAFETY: the handle keeps the pool, and the frame takes over the buffer.
+
     // Row alignment of pooled pictures: enough for every SIMD path swscale and the encoders take.
     private const int Alignment = 64;
 

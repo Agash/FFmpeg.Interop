@@ -7,6 +7,8 @@ namespace FFmpeg.Interop;
 /// <param name="Value">The native format.</param>
 public readonly record struct SampleFormat(AVSampleFormat Value)
 {
+    // SAFETY: FFmpeg's names are constants of the library.
+
     /// <summary>No format.</summary>
     public static SampleFormat None => new(AV_SAMPLE_FMT_NONE);
 

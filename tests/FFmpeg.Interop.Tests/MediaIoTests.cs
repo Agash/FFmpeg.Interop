@@ -1,29 +1,26 @@
+using System.Globalization;
 using System.Text.Json;
 
 namespace FFmpeg.Interop.Tests;
 
 [TestClass]
 [TestCategory("Integration")]
-public sealed class MediaIoTests
+public sealed class MediaIoTests(TestContext context)
 {
-    public TestContext TestContext { get; set; } = null!;
-
     [TestMethod]
     public async Task MediaReader_DescribesStreamsAsFFprobeDoes()
     {
         TestNatives.Require();
-        string path = await TestMedia.ClipAsync("h264", TestContext.CancellationToken);
-        JsonElement probed = (
-            await FFmpegCli.FFprobeAsync(
-                TestContext.CancellationToken,
-                "-show_streams",
-                "-show_format",
-                path
-            )
+        string path = await TestMedia.ClipAsync("h264", context.CancellationToken);
+        JsonElement probed = await FFmpegCli.FFprobeAsync(
+            context.CancellationToken,
+            "-show_streams",
+            "-show_format",
+            path
         );
         JsonElement stream = probed.GetProperty("streams")[0];
 
-        using MediaReader reader = MediaReader.Open(path);
+        using var reader = MediaReader.Open(path, cancellationToken: context.CancellationToken);
         MediaStream video = reader.Streams.Single();
 
         Assert.AreEqual(0, video.Index);
@@ -39,20 +36,20 @@ public sealed class MediaIoTests
         Assert.AreEqual(0, video.SampleRate);
         Assert.IsNull(reader.FindBestStream(MediaType.Audio));
         double duration = double.Parse(
-            probed.GetProperty("format").GetProperty("duration").GetString()!,
+            Checks.Required(probed.GetProperty("format").GetProperty("duration").GetString()),
             System.Globalization.CultureInfo.InvariantCulture
         );
-        Assert.AreEqual(duration, reader.Duration!.Value.TotalSeconds, 0.001);
+        Assert.AreEqual(duration, Checks.Required(reader.Duration).TotalSeconds, 0.001);
     }
 
     [TestMethod]
     public async Task MediaReader_ReadsEveryPacketFFprobeCounts()
     {
         TestNatives.Require();
-        string path = await TestMedia.ClipAsync("av1", TestContext.CancellationToken);
+        string path = await TestMedia.ClipAsync("av1", context.CancellationToken);
         JsonElement probed = (
             await FFmpegCli.FFprobeAsync(
-                TestContext.CancellationToken,
+                context.CancellationToken,
                 "-count_packets",
                 "-show_entries",
                 "stream=nb_read_packets",
@@ -60,11 +57,11 @@ public sealed class MediaIoTests
             )
         ).GetProperty("streams")[0];
 
-        using MediaReader reader = MediaReader.Open(path);
+        using var reader = MediaReader.Open(path, cancellationToken: context.CancellationToken);
         using Packet packet = new();
         int packets = 0;
         int keyFrames = 0;
-        while (reader.TryReadPacket(packet))
+        while (reader.TryReadPacket(packet, context.CancellationToken))
         {
             Assert.AreEqual(reader.Streams[0].TimeBase, packet.TimeBase);
             Assert.IsNotNull(packet.PresentationTimestamp);
@@ -72,9 +69,12 @@ public sealed class MediaIoTests
             keyFrames += packet.IsKeyFrame ? 1 : 0;
         }
 
-        Assert.AreEqual(probed.GetProperty("nb_read_packets").GetString(), $"{packets}");
+        Assert.AreEqual(
+            probed.GetProperty("nb_read_packets").GetString(),
+            string.Create(CultureInfo.InvariantCulture, $"{packets}")
+        );
         Assert.IsGreaterThanOrEqualTo(1, keyFrames);
-        Assert.IsFalse(reader.TryReadPacket(packet));
+        Assert.IsFalse(reader.TryReadPacket(packet, context.CancellationToken));
     }
 
     [TestMethod]
@@ -83,20 +83,30 @@ public sealed class MediaIoTests
         TestNatives.Require();
 
         FFmpegException missing = Assert.ThrowsExactly<FFmpegException>(() =>
-            MediaReader.Open(Path.Combine(Path.GetTempPath(), "no-such-file.mkv"))
+            MediaReader.Open(
+                Path.Combine(Path.GetTempPath(), "no-such-file.mkv"),
+                cancellationToken: context.CancellationToken
+            )
         );
         Assert.AreEqual("avformat_open_input", missing.Operation);
-        _ = Assert.ThrowsExactly<ArgumentNullException>(() => MediaReader.Open(null!));
+        // ! The missing argument is what the test is about.
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+            MediaReader.Open(null!, cancellationToken: context.CancellationToken)
+        );
     }
 
     [TestMethod]
     public async Task MediaReader_UnknownOption_Throws()
     {
         TestNatives.Require();
-        string path = await TestMedia.ClipAsync("h264", TestContext.CancellationToken);
+        string path = await TestMedia.ClipAsync("h264", context.CancellationToken);
 
         ArgumentException error = Assert.ThrowsExactly<ArgumentException>(() =>
-            MediaReader.Open(path, new Dictionary<string, string> { ["no_such_option"] = "1" })
+            MediaReader.Open(
+                path,
+                new Dictionary<string, string> { ["no_such_option"] = "1" },
+                cancellationToken: context.CancellationToken
+            )
         );
 
         Assert.Contains("no_such_option", error.Message);
@@ -107,9 +117,9 @@ public sealed class MediaIoTests
     {
         TestNatives.Require();
         using Scratch scratch = new();
-        using MediaWriter writer = MediaWriter.Create(scratch["out.mkv"]);
+        using var writer = MediaWriter.Create(scratch["out.mkv"]);
         using Packet packet = new();
-        using Encoder encoder = Encoder.Create(
+        using var encoder = Encoder.Create(
             Codec.FindEncoder("rawvideo"),
             new VideoEncoderOptions
             {
@@ -120,24 +130,32 @@ public sealed class MediaIoTests
             }
         );
 
-        _ = Assert.ThrowsExactly<InvalidOperationException>(() => writer.Write(packet, 0));
-        _ = Assert.ThrowsExactly<InvalidOperationException>(() => writer.Complete());
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+            writer.Write(packet, 0, context.CancellationToken)
+        );
+        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+            writer.Complete(context.CancellationToken)
+        );
         int stream = writer.AddStream(encoder);
-        writer.WriteHeader();
+        writer.WriteHeader(cancellationToken: context.CancellationToken);
         _ = Assert.ThrowsExactly<InvalidOperationException>(() => writer.AddStream(encoder));
         _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
-            writer.Write(packet, stream + 1)
+            writer.Write(packet, stream + 1, context.CancellationToken)
         );
+        using var other = MediaWriter.Create(scratch["other.mkv"]);
+        _ = other.AddStream(encoder);
         _ = Assert.ThrowsExactly<ArgumentException>(() =>
-        {
-            using MediaWriter other = MediaWriter.Create(scratch["other.mkv"]);
-            _ = other.AddStream(encoder);
-            other.WriteHeader(new Dictionary<string, string> { ["no_such_option"] = "1" });
-        });
+            other.WriteHeader(
+                new Dictionary<string, string> { ["no_such_option"] = "1" },
+                context.CancellationToken
+            )
+        );
         _ = Assert.ThrowsExactly<FFmpegException>(() =>
             MediaWriter.Create(scratch["out.unknown-extension"])
         );
-        using MediaWriter empty = MediaWriter.Create(scratch["empty.mkv"]);
-        _ = Assert.ThrowsExactly<FFmpegException>(() => empty.WriteHeader());
+        using var empty = MediaWriter.Create(scratch["empty.mkv"]);
+        _ = Assert.ThrowsExactly<FFmpegException>(() =>
+            empty.WriteHeader(cancellationToken: context.CancellationToken)
+        );
     }
 }

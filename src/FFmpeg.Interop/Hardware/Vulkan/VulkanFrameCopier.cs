@@ -15,6 +15,8 @@ namespace FFmpeg.Interop;
 /// </remarks>
 public sealed class VulkanFrameCopier : IDisposable
 {
+    // SAFETY: the frames are kept by their handles for the call, and the queue work waits for the GPU before it
+    // goes.
     private readonly Lock _gate = new();
     private readonly SafeBufferHandle _device;
     private readonly VulkanQueueWork _work;

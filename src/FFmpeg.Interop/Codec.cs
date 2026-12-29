@@ -12,6 +12,7 @@ public readonly struct Codec : IEquatable<Codec>
 {
     private readonly AVCodec* _codec;
 
+    /// <safety>The codec is one libavcodec has registered.</safety>
     internal unsafe Codec(AVCodec* codec) => _codec = codec;
 
     /// <summary>The native codec, which lives as long as the library is loaded.</summary>
@@ -279,6 +280,7 @@ public readonly struct Codec : IEquatable<Codec>
         return unsafe(codec is null ? null : new Codec(codec));
     }
 
+    /// <safety>The codec is null or one libavcodec has registered.</safety>
     private static unsafe bool Found(AVCodec* native, out Codec codec)
     {
         codec = unsafe(new(native));
@@ -401,6 +403,7 @@ internal static class NativeOptions
 
     // FFmpeg removes each option it recognises and leaves the rest. Unrecognised options are an error:
     // a misspelled option name silently changes nothing, which is the failure worth preventing.
+    /// <safety>The dictionary is null or valid.</safety>
     public static unsafe void ThrowIfUnused(AVDictionary* remaining, string component)
     {
         unsafe

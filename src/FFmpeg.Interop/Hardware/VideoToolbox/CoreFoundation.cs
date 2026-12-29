@@ -10,9 +10,11 @@ namespace FFmpeg.Interop;
 [SupportedOSPlatform("macos")]
 internal static partial class CoreFoundation
 {
+    // SAFETY: the objects are the ones the caller promises, and the buffer releases the reference taken here.
     private const string Library =
         "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
 
+    /// <safety>The value is a live Core Foundation object.</safety>
     public static unsafe AVBufferRef* RetainAsBuffer(nint value)
     {
         unsafe
@@ -36,6 +38,8 @@ internal static partial class CoreFoundation
     }
 
     // Drops a reference the caller holds.
+
+    /// <safety>The value is a reference the caller owns.</safety>
     public static unsafe void ReleaseReference(nint value)
     {
         unsafe

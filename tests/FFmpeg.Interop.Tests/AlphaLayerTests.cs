@@ -15,7 +15,7 @@ public sealed class AlphaLayerTests
     {
         TestNatives.Require();
         List<Packet> packets = Encode();
-        using Decoder decoder = Decoder.Create(Codec.FindDecoder(CodecId.Hevc));
+        using var decoder = Decoder.Create(Codec.FindDecoder(CodecId.Hevc));
         using Frame decoded = new();
         Frame? last = null;
         foreach (Packet packet in packets)
@@ -29,7 +29,7 @@ public sealed class AlphaLayerTests
             packet.Dispose();
         }
 
-        foreach (Frame frame in decoder.Decode(null, decoded))
+        foreach (Frame frame in decoder.Decode(packet: null, decoded))
         {
             last?.Dispose();
             last = frame.Clone();
@@ -52,7 +52,7 @@ public sealed class AlphaLayerTests
 
     private static List<Packet> Encode()
     {
-        using Encoder encoder = Encoder.Create(
+        using var encoder = Encoder.Create(
             Codec.FindEncoder("hevc_videotoolbox"),
             new VideoEncoderOptions
             {
@@ -94,7 +94,7 @@ public sealed class AlphaLayerTests
             }
         }
 
-        foreach (Packet encoded in encoder.Encode(null, packet))
+        foreach (Packet encoded in encoder.Encode(frame: null, packet))
         {
             packets.Add(encoded.Clone());
         }

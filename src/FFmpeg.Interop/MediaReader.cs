@@ -211,7 +211,7 @@ public sealed class MediaReader : IDisposable
     )
     {
         ArgumentNullException.ThrowIfNull(format);
-        _ = s_devicesRegistered.Value;
+        _ = _devicesRegistered.Value;
         return Open(device, options, format);
     }
 
@@ -225,7 +225,7 @@ public sealed class MediaReader : IDisposable
     public static ImmutableArray<CaptureDevice> ListDevices(string format)
     {
         ArgumentNullException.ThrowIfNull(format);
-        _ = s_devicesRegistered.Value;
+        _ = _devicesRegistered.Value;
         AVInputFormat* input = FindInputFormat(format);
         AVDeviceInfoList* list = null;
         unsafe
@@ -270,7 +270,7 @@ public sealed class MediaReader : IDisposable
     }
 
     // libavdevice's formats are found by name only once registered, which is process-wide and idempotent.
-    private static readonly Lazy<bool> s_devicesRegistered = new(() =>
+    private static readonly Lazy<bool> _devicesRegistered = new(() =>
     {
         LibAVDevice.avdevice_register_all();
         return true;
@@ -382,6 +382,7 @@ public sealed class MediaStream
     private readonly MediaReader _reader;
     private readonly AVStream* _stream;
 
+    /// <safety>The stream is one of the reader's.</safety>
     internal unsafe MediaStream(MediaReader reader, AVStream* stream)
     {
         _reader = reader;

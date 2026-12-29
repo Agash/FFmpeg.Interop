@@ -5,6 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
+[Flags]
 public enum VkMemoryPropertyFlagBits
 {
     VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT = 0x00000001,

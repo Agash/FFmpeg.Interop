@@ -7,7 +7,8 @@ namespace FFmpeg.Interop;
 // Ownership of each native object FFmpeg allocates. A SafeHandle rather than a finalizer on the public
 // type: release runs exactly once even when disposal races finalization, and a critical finalizer
 // still frees the object when the owner is never disposed.
-
+//
+// SAFETY: each handle is the only owner of its object, and frees it with the function FFmpeg names for it.
 internal sealed class SafeFrameHandle() : SafeHandleZeroOrMinusOneIsInvalid(ownsHandle: true)
 {
     public AVFrame* Pointer => (AVFrame*)handle;
@@ -15,6 +16,7 @@ internal sealed class SafeFrameHandle() : SafeHandleZeroOrMinusOneIsInvalid(owns
     public static SafeFrameHandle Allocate() =>
         unsafe(Wrap(LibAVUtil.av_frame_alloc(), "av_frame_alloc"));
 
+    /// <safety>The frame is null, or one the handle becomes the owner of.</safety>
     public static unsafe SafeFrameHandle Wrap(AVFrame* frame, string function)
     {
         if (frame is null)
@@ -78,6 +80,7 @@ internal sealed class SafeCodecContextHandle() : SafeHandleZeroOrMinusOneIsInval
 
     // Hands the context native memory from NativeMemory to point its opaque field at, for the
     // context's callbacks.
+    /// <safety>The state stays valid for as long as the context calls back.</safety>
     public unsafe void SetOpaque(void* state)
     {
         NativeMemory.Free(_opaque);
@@ -88,6 +91,7 @@ internal sealed class SafeCodecContextHandle() : SafeHandleZeroOrMinusOneIsInval
         }
     }
 
+    /// <safety>The codec is null or one libavcodec has registered.</safety>
     public static unsafe SafeCodecContextHandle Allocate(AVCodec* codec)
     {
         AVCodecContext* context = unsafe(LibAVCodec.avcodec_alloc_context3(codec));
@@ -121,6 +125,7 @@ internal sealed class SafeBufferHandle() : SafeHandleZeroOrMinusOneIsInvalid(own
     public AVBufferRef* Pointer => (AVBufferRef*)handle;
 
     // Takes ownership of an existing reference.
+    /// <safety>The buffer is null, or a reference the handle becomes the owner of.</safety>
     public static unsafe SafeBufferHandle Own(AVBufferRef* buffer, string function)
     {
         if (buffer is null)
@@ -221,6 +226,7 @@ internal sealed class SafeResamplerHandle() : SafeHandleZeroOrMinusOneIsInvalid(
 {
     public SwrContext* Pointer => (SwrContext*)handle;
 
+    /// <safety>The context is one the handle becomes the owner of.</safety>
     public static unsafe SafeResamplerHandle Own(SwrContext* context)
     {
         SafeResamplerHandle owner = new();
@@ -244,6 +250,7 @@ internal sealed class SafeInputFormatHandle() : SafeHandleZeroOrMinusOneIsInvali
 {
     public AVFormatContext* Pointer => (AVFormatContext*)handle;
 
+    /// <safety>The context is one the handle becomes the owner of.</safety>
     public static unsafe SafeInputFormatHandle Own(AVFormatContext* context)
     {
         SafeInputFormatHandle owner = new();
@@ -267,6 +274,7 @@ internal sealed class SafeOutputFormatHandle() : SafeHandleZeroOrMinusOneIsInval
 {
     public AVFormatContext* Pointer => (AVFormatContext*)handle;
 
+    /// <safety>The context is one the handle becomes the owner of.</safety>
     public static unsafe SafeOutputFormatHandle Own(AVFormatContext* context)
     {
         SafeOutputFormatHandle owner = new();

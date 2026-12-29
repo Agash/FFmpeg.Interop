@@ -6,8 +6,9 @@ internal static class ReadmeSnippets
 {
     public static void Decoding()
     {
-        using MediaReader reader = MediaReader.Open("clip.mkv");
-        MediaStream video = reader.FindBestStream(MediaType.Video)!;
+        using var reader = MediaReader.Open("clip.mkv");
+        MediaStream video = reader.FindBestStream(MediaType.Video)
+            ?? throw new InvalidDataException("clip.mkv has no video.");
         using Decoder decoder = video.CreateDecoder();
         using Packet packet = new();
         using Frame frame = new();
@@ -16,13 +17,21 @@ internal static class ReadmeSnippets
         {
             foreach (Frame decoded in decoder.Decode(packet, frame))
             {
-                ReadOnlyImagePlane luma = decoded.GetPlane(0);
-                // luma.GetRow(y) is a ReadOnlySpan<byte> into FFmpeg's buffer.
+                Show(decoded);
             }
         }
 
-        foreach (Frame decoded in decoder.Decode(null, frame))
-        { /* drain */
+        // The decoder still holds the last pictures.
+        foreach (Frame decoded in decoder.Decode(packet: null, frame))
+        {
+            Show(decoded);
+        }
+
+        static void Show(Frame decoded)
+        {
+            // A row is a ReadOnlySpan<byte> into FFmpeg's buffer.
+            ReadOnlySpan<byte> firstRow = decoded.GetPlane(0).GetRow(0);
+            Console.WriteLine(firstRow[0]);
         }
     }
 
@@ -30,7 +39,7 @@ internal static class ReadmeSnippets
     {
         GpuAdapter gpu = GpuAdapter.Enumerate().First(a => a.Vendor == GpuVendor.Nvidia);
 
-        using HardwareDevice cuda = HardwareDevice.CreateForAdapter(HardwareDeviceType.Cuda, gpu);
+        using var cuda = HardwareDevice.CreateForAdapter(HardwareDeviceType.Cuda, gpu);
         using Decoder decoder = video.CreateDecoder(
             options: new DecoderOptions { HardwareDevice = cuda }
         );
@@ -38,8 +47,8 @@ internal static class ReadmeSnippets
 
     public static void Remuxing()
     {
-        using MediaReader reader = MediaReader.Open("in.mp4");
-        using MediaWriter writer = MediaWriter.Create("out.mkv");
+        using var reader = MediaReader.Open("in.mp4");
+        using var writer = MediaWriter.Create("out.mkv");
         int[] streams = [.. reader.Streams.Select(writer.AddStream)];
         writer.SetMetadata("title", "Remuxed");
         writer.WriteHeader();
@@ -55,7 +64,7 @@ internal static class ReadmeSnippets
 
     public static void Filtering(Frame decoded, Frame scaled)
     {
-        using FilterGraph graph = FilterGraph.Video(
+        using var graph = FilterGraph.Video(
             "yadif,scale=1280:720",
             [new VideoFilterInput(1920, 1080, PixelFormat.Yuv420P, new Rational(1, 30))],
             [PixelFormat.Nv12]

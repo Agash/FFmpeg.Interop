@@ -16,7 +16,7 @@ public sealed class PacketTests
         data[0] = 9;
 
         Assert.AreEqual(3, packet.Size);
-        CollectionAssert.AreEqual(new byte[] { 1, 2, 3 }, packet.Data.ToArray());
+        Assert.AreSequenceEqual(new byte[] { 1, 2, 3 }, packet.Data.ToArray());
     }
 
     [TestMethod]
@@ -30,7 +30,7 @@ public sealed class PacketTests
         buffer[1] = 6;
 
         Assert.AreEqual(4, packet.Size);
-        CollectionAssert.AreEqual(new byte[] { 5, 6, 0, 0 }, packet.Data.ToArray());
+        Assert.AreSequenceEqual(new byte[] { 5, 6, 0, 0 }, packet.Data.ToArray());
     }
 
     [TestMethod]
@@ -63,7 +63,7 @@ public sealed class PacketTests
 
         using (lease)
         {
-            CollectionAssert.AreEqual(new byte[] { 7, 8 }, lease.Memory.ToArray());
+            Assert.AreSequenceEqual(new byte[] { 7, 8 }, lease.Memory.ToArray());
             using System.Buffers.MemoryHandle pinned = lease.Memory.Pin();
             unsafe
             {
@@ -115,9 +115,11 @@ public sealed class PacketTests
         shared.MoveFrom(shared);
 
         Assert.AreEqual(0, source.Size);
-        CollectionAssert.AreEqual(new byte[] { 1, 2 }, shared.Data.ToArray());
-        CollectionAssert.AreEqual(new byte[] { 1, 2 }, moved.Data.ToArray());
+        Assert.AreSequenceEqual(new byte[] { 1, 2 }, shared.Data.ToArray());
+        Assert.AreSequenceEqual(new byte[] { 1, 2 }, moved.Data.ToArray());
+        // ! The missing argument is what the test is about.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => shared.Reference(null!));
+        // ! The missing argument is what the test is about.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => shared.MoveFrom(null!));
     }
 

@@ -4,6 +4,7 @@ namespace FFmpeg.Interop;
 
 internal static class NativeString
 {
+    /// <safety>The value is null, or a string that ends with a zero byte.</safety>
     public static unsafe string? Read(sbyte* value) => unsafe(Marshal.PtrToStringUTF8((nint)value));
 }
 

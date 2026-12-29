@@ -9,8 +9,6 @@ namespace FFmpeg.Interop;
 // tracks. Not thread-safe; its owners serialise their calls.
 internal sealed class VulkanQueueWork : IDisposable
 {
-    private const uint ResetCommandBufferBit = 0x2;
-
     private readonly VulkanDriver _device;
     private readonly void* _queue;
     private readonly void* _pool;
@@ -118,6 +116,7 @@ internal sealed class VulkanQueueWork : IDisposable
 
     // Records image barriers into a begun command buffer, between everything before and the given stages
     // after.
+    /// <safety>The command buffer is the one Begin returned, not submitted yet, and the images are live.</safety>
     public unsafe void Barriers(
         void* commands,
         ReadOnlySpan<VkImageMemoryBarrier> barriers,
@@ -147,6 +146,10 @@ internal sealed class VulkanQueueWork : IDisposable
     // Ends and submits a command buffer after the frames' pending work and any other semaphores (a
     // binary one's value is ignored), signalling each image's next timeline value and, when given, a
     // binary semaphore; returns the value of this object's timeline the work completes at.
+    /// <safety>
+    /// The command buffer is the one Begin returned; the frames are locked by the caller, and the semaphores
+    /// stay alive until the submission has run.
+    /// </safety>
     public unsafe ulong Submit(
         void* commands,
         ReadOnlySpan<nint> frames,

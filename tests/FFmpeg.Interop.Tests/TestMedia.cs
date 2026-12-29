@@ -14,10 +14,10 @@ internal static class TestMedia
     public const int FrameCount = 30;
     public const int SampleRate = 48000;
 
-    private static readonly Lazy<DirectoryInfo> s_directory = new(() =>
+    private static readonly Lazy<DirectoryInfo> _directory = new(() =>
         Directory.CreateTempSubdirectory("ffmpeg-interop-media-")
     );
-    private static readonly ConcurrentDictionary<string, Lazy<Task<string>>> s_clips = new(
+    private static readonly ConcurrentDictionary<string, Lazy<Task<string>>> _clips = new(
         StringComparer.Ordinal
     );
 
@@ -75,10 +75,10 @@ internal static class TestMedia
             return path;
         });
 
-    public static string PathOf(string name) => Path.Combine(s_directory.Value.FullName, name);
+    public static string PathOf(string name) => Path.Combine(_directory.Value.FullName, name);
 
     private static Task<string> GetAsync(string key, Func<Task<string>> make) =>
-        s_clips.GetOrAdd(key, _ => new Lazy<Task<string>>(make)).Value;
+        _clips.GetOrAdd(key, static (_, make) => new Lazy<Task<string>>(make), make).Value;
 
     private static async Task<string> MakeClipAsync(
         string name,

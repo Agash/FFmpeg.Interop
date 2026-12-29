@@ -12,6 +12,8 @@ namespace FFmpeg.Interop;
 [SupportedOSPlatform("windows6.1")]
 public static class D3D11VAExtensions
 {
+    // SAFETY: the objects are the ones the caller promises, a pool or device of this library keeps its context,
+    // and each reference taken is released by the buffer that holds it.
     extension(HardwareDevice)
     {
         /// <summary>
@@ -21,6 +23,7 @@ public static class D3D11VAExtensions
         /// </summary>
         /// <param name="device">The <c>ID3D11Device*</c>. It is AddRef'd; FFmpeg releases it when the device is freed.</param>
         /// <returns>The device.</returns>
+        /// <safety>The value is a live ID3D11Device.</safety>
         public static unsafe HardwareDevice FromD3D11Device(nint device)
         {
             if (device == 0)
@@ -54,6 +57,7 @@ public static class D3D11VAExtensions
         /// </summary>
         /// <param name="texture">The <c>ID3D11Texture2D*</c> or any other <c>ID3D11DeviceChild*</c>.</param>
         /// <returns>The device.</returns>
+        /// <safety>The value is a live ID3D11Texture2D.</safety>
         public static unsafe HardwareDevice FromD3D11Texture(nint texture) =>
             unsafe(texture == 0
                 ? throw new ArgumentNullException(nameof(texture))
@@ -105,6 +109,7 @@ public static class D3D11VAExtensions
         /// The frame to receive the texture; its previous content is released. The texture must not be
         /// written again until the encoder has emitted the frame's packet.
         /// </param>
+        /// <safety>The value is a live ID3D11Texture2D.</safety>
         public unsafe void WrapD3D11Texture(nint texture, int subresource, Frame destination)
         {
             D3D11_TEXTURE2D_DESC source =
@@ -165,6 +170,7 @@ public static class D3D11VAExtensions
         /// </param>
         /// <param name="subresource">The source subresource: the array slice, for a texture array.</param>
         /// <param name="destination">The frame to receive the surface; its previous content is released.</param>
+        /// <safety>The value is a live ID3D11Texture2D.</safety>
         public unsafe void CopyFromD3D11Texture(nint texture, int subresource, Frame destination)
         {
             unsafe
@@ -185,6 +191,7 @@ public static class D3D11VAExtensions
         /// <param name="subresource">The source subresource.</param>
         /// <param name="destination">The frame to receive the surface; its previous content is released.</param>
         /// <param name="sync">The fences to wait for and to signal; either may be zero.</param>
+        /// <safety>The texture is a live ID3D11Texture2D, and the fence a live ID3D11Fence.</safety>
         public unsafe void CopyFromD3D11Texture(
             nint texture,
             int subresource,
@@ -252,6 +259,7 @@ public static class D3D11VAExtensions
     }
 
     // What a texture handed to a pool is checked for: a texture on the pool's device, for a D3D11 pool.
+    /// <safety>The value is a live ID3D11Texture2D.</safety>
     private static unsafe D3D11_TEXTURE2D_DESC CheckD3D11Texture(
         HardwareFramePool pool,
         nint texture,

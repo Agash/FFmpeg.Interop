@@ -91,6 +91,7 @@ public abstract class CodecContext : IDisposable
     }
 
     // Gives the context state for its callbacks: native memory from NativeMemory, freed with the context.
+    /// <safety>The state stays valid for as long as the context calls back.</safety>
     private protected unsafe void SetCallbackState(void* state)
     {
         unsafe

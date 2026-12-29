@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using FFmpeg.Interop.Native;
 
 namespace FFmpeg.Interop;
@@ -121,8 +120,11 @@ public readonly record struct DrmPlane(int ObjectIndex, long Offset, long Pitch)
 /// <summary>A view of the DMA-BUF descriptors of a DRM PRIME frame (<see cref="AVDRMFrameDescriptor"/>).</summary>
 public readonly ref struct DrmFrameDescriptor
 {
+    // SAFETY: the descriptor is valid by the constructor's contract, and every index is checked against its
+    // counts.
     private readonly AVDRMFrameDescriptor* _descriptor;
 
+    /// <safety>The descriptor stays valid for as long as this view is used.</safety>
     internal unsafe DrmFrameDescriptor(AVDRMFrameDescriptor* descriptor) =>
         _descriptor = descriptor;
 

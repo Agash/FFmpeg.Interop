@@ -11,14 +11,16 @@ namespace FFmpeg.Interop;
 /// </summary>
 internal sealed class Interruption : IDisposable
 {
-    private GCHandle _self;
+    // SAFETY: the handle in the callback names this object until Dispose, which comes after the context that
+    // holds the callback.
+    private GCHandle<Interruption> _self;
     private CancellationToken _token;
 
-    public Interruption() => _self = GCHandle.Alloc(this);
+    public Interruption() => _self = unsafe(new(this));
 
     /// <summary>The callback to install on a context, before it is opened.</summary>
     public AVIOInterruptCB Callback =>
-        new() { callback = &Check, opaque = (void*)GCHandle.ToIntPtr(_self) };
+        new() { callback = &Check, opaque = (void*)GCHandle<Interruption>.ToIntPtr(_self) };
 
     /// <summary>Binds the token for one call; the binding ends with the scope.</summary>
     public Scope During(CancellationToken cancellationToken)
@@ -44,21 +46,17 @@ internal sealed class Interruption : IDisposable
 
     public void Dispose()
     {
-        if (_self.IsAllocated)
-        {
-            unsafe
-            {
-                _self.Free();
-            }
-        }
+        _self.Dispose();
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static int Check(void* opaque) =>
-        unsafe(GCHandle.FromIntPtr((nint)opaque).Target
-            is Interruption { _token.IsCancellationRequested: true }
+        unsafe(GCHandle<Interruption>.FromIntPtr((nint)opaque))
+            .Target
+            ._token
+            .IsCancellationRequested
             ? 1
-            : 0);
+            : 0;
 
     /// <summary>The token's binding for one call.</summary>
     public readonly ref struct Scope(Interruption owner)

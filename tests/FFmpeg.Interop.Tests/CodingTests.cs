@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+using System.Globalization;
 using System.Text.Json;
 
 namespace FFmpeg.Interop.Tests;
@@ -10,10 +10,8 @@ namespace FFmpeg.Interop.Tests;
 /// </summary>
 [TestClass]
 [TestCategory("Integration")]
-public sealed class CodingTests
+public sealed class CodingTests(TestContext context)
 {
-    public TestContext TestContext { get; set; } = null!;
-
     [TestMethod]
     [DataRow("h264", "h264", "yuv420p")]
     [DataRow("hevc", "hevc", "yuv420p")]
@@ -28,18 +26,18 @@ public sealed class CodingTests
     {
         TestNatives.Require();
         TestNatives.RequireDecoder(decoder);
-        string path = await TestMedia.ClipAsync(clip, TestContext.CancellationToken);
+        string path = await TestMedia.ClipAsync(clip, context.CancellationToken);
         IReadOnlyList<string> expected = await FFmpegCli.FrameMd5sAsync(
             path,
             decoder,
             pixelFormat,
-            TestContext.CancellationToken
+            context.CancellationToken
         );
 
         List<string> actual = DecodeFrameMd5s(path, decoder, PixelFormat.Parse(pixelFormat));
 
         Assert.HasCount(TestMedia.FrameCount, expected);
-        CollectionAssert.AreEqual(expected.ToList(), actual);
+        Assert.AreSequenceEqual(expected.ToList(), actual);
     }
 
     // The raw bindings, driven the way C code would drive them, must agree with the tool too: this is
@@ -55,17 +53,44 @@ public sealed class CodingTests
     {
         TestNatives.Require();
         TestNatives.RequireDecoder(decoder);
-        string path = await TestMedia.ClipAsync(clip, TestContext.CancellationToken);
+        string path = await TestMedia.ClipAsync(clip, context.CancellationToken);
         IReadOnlyList<string> expected = await FFmpegCli.FrameMd5sAsync(
             path,
             decoder,
             pixelFormat,
-            TestContext.CancellationToken
+            context.CancellationToken
         );
 
         List<string> actual = Media.DecodeFrameMd5s(path, decoder, PixelFormat.Parse(pixelFormat));
 
-        CollectionAssert.AreEqual(expected.ToList(), actual);
+        Assert.AreSequenceEqual(expected.ToList(), actual);
+    }
+
+    [TestMethod]
+    public async Task EncodeWithRawBindings_RawVideo_IsReadBackWhole()
+    {
+        TestNatives.Require();
+        CancellationToken cancellationToken = context.CancellationToken;
+        string raw = await TestMedia.RawVideoAsync("yuv420p", cancellationToken);
+        using Scratch scratch = new();
+        string output = scratch["raw-bindings.mkv"];
+
+        int packets = Media.EncodeRawYuv420p(
+            await File.ReadAllBytesAsync(raw, cancellationToken),
+            TestMedia.Width,
+            TestMedia.Height,
+            TestMedia.FrameRate,
+            Media.FirstEncoder(Media.H264Encoders),
+            output
+        );
+
+        Assert.AreEqual(TestMedia.FrameCount, packets);
+        double psnr = await FFmpegCli.PsnrAsync(
+            ["-i", output],
+            FFmpegCli.RawVideoInput(raw, "yuv420p", TestMedia.Width, TestMedia.Height),
+            cancellationToken
+        );
+        Assert.IsGreaterThan(26.0, psnr);
     }
 
     [TestMethod]
@@ -77,7 +102,7 @@ public sealed class CodingTests
     )
     {
         TestNatives.Require();
-        CancellationToken cancellationToken = TestContext.CancellationToken;
+        CancellationToken cancellationToken = context.CancellationToken;
         string raw = await TestMedia.RawVideoAsync("yuv420p", cancellationToken);
         string encoderName = Media.FirstEncoder(
             family == "h264" ? Media.H264Encoders : Media.Av1Encoders
@@ -122,7 +147,10 @@ public sealed class CodingTests
         Assert.IsGreaterThan(
             26.0,
             psnr,
-            $"PSNR {psnr:F1} dB: the encoder did not encode the picture it was given."
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"PSNR {psnr:F1} dB: the encoder did not encode the picture it was given."
+            )
         );
 
         string decoder = family == "h264" ? "h264" : "libdav1d";
@@ -132,7 +160,7 @@ public sealed class CodingTests
             "yuv420p",
             cancellationToken
         );
-        CollectionAssert.AreEqual(
+        Assert.AreSequenceEqual(
             expected.ToList(),
             DecodeFrameMd5s(output, decoder, PixelFormat.Yuv420P)
         );
@@ -142,16 +170,21 @@ public sealed class CodingTests
     public async Task EncodeAudio_Sine_WritesAacFFprobeReadsBack()
     {
         TestNatives.Require();
-        CancellationToken cancellationToken = TestContext.CancellationToken;
-        short[] interleaved = ReadSamples(await TestMedia.RawSineAsync(cancellationToken));
+        CancellationToken cancellationToken = context.CancellationToken;
+        short[] interleaved = Samples(
+            await File.ReadAllBytesAsync(
+                await TestMedia.RawSineAsync(cancellationToken),
+                cancellationToken
+            )
+        );
         using Scratch scratch = new();
         string output = scratch["sine.m4a"];
 
         int decodedSamples;
-        using (MediaWriter writer = MediaWriter.Create(output))
+        using (var writer = MediaWriter.Create(output))
         {
-            Codec aac = Codec.FindEncoder("aac");
-            using Encoder encoder = Encoder.Create(
+            var aac = Codec.FindEncoder("aac");
+            using var encoder = Encoder.Create(
                 aac,
                 new AudioEncoderOptions
                 {
@@ -164,7 +197,7 @@ public sealed class CodingTests
             );
             Assert.IsGreaterThan(0, encoder.FrameSize);
             int stream = writer.AddStream(encoder);
-            writer.WriteHeader();
+            writer.WriteHeader(cancellationToken: context.CancellationToken);
 
             using Frame frame = new();
             using Packet packet = new();
@@ -189,21 +222,21 @@ public sealed class CodingTests
                 frame.PresentationTimestamp = start;
                 foreach (Packet encoded in encoder.Encode(frame, packet))
                 {
-                    writer.Write(encoded, stream);
+                    writer.Write(encoded, stream, context.CancellationToken);
                 }
             }
 
-            foreach (Packet encoded in encoder.Encode(null, packet))
+            foreach (Packet encoded in encoder.Encode(frame: null, packet))
             {
-                writer.Write(encoded, stream);
+                writer.Write(encoded, stream, context.CancellationToken);
             }
 
-            writer.Complete();
+            writer.Complete(context.CancellationToken);
         }
 
-        using (MediaReader reader = MediaReader.Open(output))
+        using (var reader = MediaReader.Open(output, cancellationToken: context.CancellationToken))
         {
-            MediaStream audio = reader.FindBestStream(MediaType.Audio)!;
+            MediaStream audio = Checks.Required(reader.FindBestStream(MediaType.Audio));
             Assert.AreEqual(CodecId.Aac, audio.CodecId);
             Assert.AreEqual(TestMedia.SampleRate, audio.SampleRate);
             Assert.IsFalse(audio.ExtraData.IsEmpty, "MP4 carries the AAC config out of band.");
@@ -224,9 +257,10 @@ public sealed class CodingTests
 
         // AAC works in 1024-sample frames and adds a priming delay, so the decoded length is a whole
         // number of frames close to, not equal to, the input.
-        Assert.IsTrue(
-            Math.Abs(decodedSamples - TestMedia.SampleRate) <= 2048,
-            $"Decoded {decodedSamples} samples."
+        Assert.IsLessThanOrEqualTo(
+            2048,
+            Math.Abs(decodedSamples - TestMedia.SampleRate),
+            string.Create(CultureInfo.InvariantCulture, $"Decoded {decodedSamples} samples.")
         );
     }
 
@@ -235,11 +269,11 @@ public sealed class CodingTests
     {
         TestNatives.Require();
 
-        using Decoder lowDelay = Decoder.Create(
+        using var lowDelay = Decoder.Create(
             Codec.FindDecoder(CodecId.H264),
             new DecoderOptions { LowDelay = true }
         );
-        using Decoder buffered = Decoder.Create(Codec.FindDecoder(CodecId.H264));
+        using var buffered = Decoder.Create(Codec.FindDecoder(CodecId.H264));
 
         unsafe
         {
@@ -296,7 +330,7 @@ public sealed class CodingTests
     public void Decoder_TrySendAndReceive_ReportsNeedsInputThenEndOfStream()
     {
         TestNatives.Require();
-        using Decoder decoder = Decoder.Create(Codec.FindDecoder(CodecId.H264));
+        using var decoder = Decoder.Create(Codec.FindDecoder(CodecId.H264));
         using Frame frame = new();
 
         Assert.AreEqual(CodecStatus.NeedsInput, decoder.Receive(frame));
@@ -312,7 +346,7 @@ public sealed class CodingTests
     public void Decoder_CorruptPacket_ThrowsFFmpegException()
     {
         TestNatives.Require();
-        using Decoder decoder = Decoder.Create(
+        using var decoder = Decoder.Create(
             Codec.FindDecoder(CodecId.Av1),
             new DecoderOptions
             {
@@ -322,13 +356,18 @@ public sealed class CodingTests
         using Packet packet = new();
         packet.CopyFrom([0x12, 0x00, 0x0A, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
 
-        FFmpegException error = Assert.ThrowsExactly<FFmpegException>(() =>
+        void DecodeEverything()
         {
-            decoder.TrySend(packet);
+            _ = decoder.TrySend(packet);
             decoder.SendEndOfStream();
             using Frame frame = new();
-            while (decoder.Receive(frame) == CodecStatus.Available) { }
-        });
+            while (decoder.Receive(frame) == CodecStatus.Available)
+            {
+                // Only the error at the end matters.
+            }
+        }
+
+        FFmpegException error = Assert.ThrowsExactly<FFmpegException>(DecodeEverything);
 
         Assert.IsLessThan(0, error.ErrorCode);
         Assert.IsNotNull(error.Operation);
@@ -340,8 +379,8 @@ public sealed class CodingTests
         PixelFormat expectedFormat
     )
     {
-        using MediaReader reader = MediaReader.Open(path);
-        MediaStream stream = reader.FindBestStream(MediaType.Video)!;
+        using var reader = MediaReader.Open(path);
+        MediaStream stream = Checks.Required(reader.FindBestStream(MediaType.Video));
         using Decoder decoder = stream.CreateDecoder(Codec.FindDecoder(decoderName));
         using Packet packet = new();
         using Frame frame = new();
@@ -355,31 +394,25 @@ public sealed class CodingTests
 
             foreach (Frame decoded in decoder.Decode(packet, frame))
             {
-                md5s.Add(Md5(decoded, expectedFormat));
+                Assert.AreEqual(expectedFormat, decoded.PixelFormat);
+                md5s.Add(FrameMd5.Of(decoded));
             }
         }
 
-        foreach (Frame decoded in decoder.Decode(null, frame))
+        foreach (Frame decoded in decoder.Decode(packet: null, frame))
         {
-            md5s.Add(Md5(decoded, expectedFormat));
+            Assert.AreEqual(expectedFormat, decoded.PixelFormat);
+            md5s.Add(FrameMd5.Of(decoded));
         }
 
         return md5s;
     }
 
-    private static string Md5(Frame frame, PixelFormat expectedFormat)
-    {
-        Assert.AreEqual(expectedFormat, frame.PixelFormat);
-        byte[] image = new byte[frame.GetImageSize()];
-        Assert.AreEqual(image.Length, frame.CopyImageTo(image));
-        return Convert.ToHexStringLower(MD5.HashData(image));
-    }
-
     private static int EncodeRawVideo(byte[] video, string encoderName, string output)
     {
-        int frameSize = TestMedia.Width * TestMedia.Height * 3 / 2;
-        using MediaWriter writer = MediaWriter.Create(output);
-        using Encoder encoder = Encoder.Create(
+        const int FrameSize = TestMedia.Width * TestMedia.Height * 3 / 2;
+        using var writer = MediaWriter.Create(output);
+        using var encoder = Encoder.Create(
             Codec.FindEncoder(encoderName),
             new VideoEncoderOptions
             {
@@ -404,8 +437,8 @@ public sealed class CodingTests
         {
             // The raw frames are handed to the encoder in place; the array stays pinned for as long as
             // the encoder holds each frame.
-            using Frame frame = Frame.WrapImage(
-                video.AsMemory(i * frameSize, frameSize),
+            using var frame = Frame.WrapImage(
+                video.AsMemory(i * FrameSize, FrameSize),
                 TestMedia.Width,
                 TestMedia.Height,
                 PixelFormat.Yuv420P
@@ -419,7 +452,7 @@ public sealed class CodingTests
             }
         }
 
-        foreach (Packet encoded in encoder.Encode(null, packet))
+        foreach (Packet encoded in encoder.Encode(frame: null, packet))
         {
             writer.Write(encoded, stream);
             packets++;
@@ -438,9 +471,8 @@ public sealed class CodingTests
             _ => null,
         };
 
-    private static short[] ReadSamples(string path)
+    private static short[] Samples(byte[] bytes)
     {
-        byte[] bytes = File.ReadAllBytes(path);
         short[] samples = new short[bytes.Length / 2];
         Buffer.BlockCopy(bytes, 0, samples, 0, samples.Length * 2);
         return samples;
@@ -461,7 +493,7 @@ public sealed class CodingTests
             }
         }
 
-        foreach (Frame decoded in decoder.Decode(null, frame))
+        foreach (Frame decoded in decoder.Decode(packet: null, frame))
         {
             samples += decoded.SampleCount;
         }

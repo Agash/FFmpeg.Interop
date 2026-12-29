@@ -86,7 +86,10 @@ public enum StreamDisposition
 
 internal static class NativeMetadata
 {
+    // SAFETY: an entry and its strings are valid until the dictionary changes, which nothing does here.
+
     /// <summary>A native dictionary's entries.</summary>
+    /// <safety>The dictionary is null or valid.</safety>
     public static unsafe ImmutableDictionary<string, string> Read(AVDictionary* dictionary)
     {
         if (dictionary is null)

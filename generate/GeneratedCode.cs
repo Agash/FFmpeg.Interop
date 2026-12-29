@@ -58,6 +58,9 @@ static partial class GeneratedCode
     {
         // An unsafe type has no meaning under these rules: the members carry it.
         text = UnsafeType().Replace(text, "$1partial ");
+
+        // Values meant to be combined say so, and print by name.
+        text = FlagEnum().Replace(text, "[Flags]\n$0");
         text = ComCall()
             .Replace(text, static m =>
             {
@@ -166,6 +169,12 @@ static partial class GeneratedCode
         RegexOptions.Multiline
     )]
     private static partial Regex OverlappingField();
+
+    [GeneratedRegex(
+        @"^public enum \w+?(?:FlagBits\w*|Flags|_FLAGS?)(?= |\n)",
+        RegexOptions.Multiline
+    )]
+    private static partial Regex FlagEnum();
 
     [GeneratedRegex(@"((?:public|internal|private) (?:static |sealed |readonly )?)unsafe partial ")]
     private static partial Regex UnsafeType();

@@ -7,10 +7,8 @@ namespace FFmpeg.Interop.Tests;
 /// <summary>What a real-time sender needs from an encoder and its inputs, on the CPU paths CI can run.</summary>
 [TestClass]
 [TestCategory("Integration")]
-public sealed class StreamingTests
+public sealed class StreamingTests(TestContext context)
 {
-    public TestContext TestContext { get; set; } = null!;
-
     [TestInitialize]
     public void RequireNatives() => TestNatives.Require();
 
@@ -20,7 +18,7 @@ public sealed class StreamingTests
     [TestMethod]
     public void PictureTypeI_ForcesAKeyFrameWhereAsked()
     {
-        using Encoder encoder = Encoder.Create(
+        using var encoder = Encoder.Create(
             Codec.FindEncoder(Media.FirstEncoder(Media.H264Encoders)),
             new VideoEncoderOptions
             {
@@ -34,7 +32,7 @@ public sealed class StreamingTests
                 LowDelay = true,
             }
         );
-        using Decoder decoder = Decoder.Create(Codec.FindDecoder(CodecId.H264));
+        using var decoder = Decoder.Create(Codec.FindDecoder(CodecId.H264));
         using Frame frame = new();
         using Frame decoded = new();
         using Packet packet = new();
@@ -45,12 +43,12 @@ public sealed class StreamingTests
         {
             if (encoded.IsKeyFrame)
             {
-                _ = keyFrames.Add(encoded.PresentationTimestamp!.Value);
+                _ = keyFrames.Add(Checks.Required(encoded.PresentationTimestamp));
             }
 
             foreach (Frame picture in decoder.Decode(encoded, decoded))
             {
-                decodedTypes[picture.PresentationTimestamp!.Value] = picture.PictureType;
+                decodedTypes[Checks.Required(picture.PresentationTimestamp)] = picture.PictureType;
             }
         }
 
@@ -67,17 +65,21 @@ public sealed class StreamingTests
             }
         }
 
-        foreach (Packet encoded in encoder.Encode(null, packet))
+        foreach (Packet encoded in encoder.Encode(frame: null, packet))
         {
             Received(encoded);
         }
 
-        foreach (Frame picture in decoder.Decode(null, decoded))
+        foreach (Frame picture in decoder.Decode(packet: null, decoded))
         {
-            decodedTypes[picture.PresentationTimestamp!.Value] = picture.PictureType;
+            decodedTypes[Checks.Required(picture.PresentationTimestamp)] = picture.PictureType;
         }
 
-        CollectionAssert.AreEquivalent(new long[] { 0, 5, 9 }, keyFrames.ToArray());
+        Assert.AreSequenceEqual(
+            [0L, 5, 9],
+            keyFrames,
+            Microsoft.VisualStudio.TestTools.UnitTesting.SequenceOrder.InAnyOrder
+        );
         Assert.HasCount(12, decodedTypes);
         foreach ((long timestamp, PictureType type) in decodedTypes)
         {
@@ -92,7 +94,7 @@ public sealed class StreamingTests
     [TestMethod]
     public unsafe void RateControlOptions_ReachTheCodecContext()
     {
-        using Encoder encoder = Encoder.Create(
+        using var encoder = Encoder.Create(
             Codec.FindEncoder(Media.FirstEncoder(Media.H264Encoders)),
             new VideoEncoderOptions
             {
@@ -129,7 +131,7 @@ public sealed class StreamingTests
             [new DrmLayer(0x3231564E, [new DrmPlane(0, 0, 64), new DrmPlane(0, 4096, 64)])]
         );
 
-        using Frame frame = Frame.FromDrmPrime(image, 64, 64);
+        using var frame = Frame.FromDrmPrime(image, 64, 64);
 
         Assert.AreEqual(PixelFormat.DrmPrime, frame.PixelFormat);
         Assert.IsTrue(frame.HasData);
@@ -165,6 +167,7 @@ public sealed class StreamingTests
         _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
             Frame.FromDrmPrime(new([dmaBuf], [layer]), 0, 16)
         );
+        // ! The missing argument is what the test is about.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => Frame.FromDrmPrime(null!, 16, 16));
     }
 
@@ -172,16 +175,16 @@ public sealed class StreamingTests
     [TestMethod]
     public void OpenDevice_Lavfi_ReadsTheGeneratedPictures()
     {
-        using MediaReader reader = MediaReader.OpenDevice(
+        using var reader = MediaReader.OpenDevice(
             "lavfi",
             "testsrc2=size=64x48:rate=10:duration=1"
         );
-        MediaStream video = reader.FindBestStream(MediaType.Video)!;
+        MediaStream video = Checks.Required(reader.FindBestStream(MediaType.Video));
         using Decoder decoder = video.CreateDecoder();
         using Packet packet = new();
         using Frame frame = new();
         int frames = 0;
-        while (reader.TryReadPacket(packet))
+        while (reader.TryReadPacket(packet, context.CancellationToken))
         {
             foreach (Frame decoded in decoder.Decode(packet, frame))
             {
@@ -194,6 +197,7 @@ public sealed class StreamingTests
         _ = Assert.ThrowsExactly<ArgumentException>(() =>
             MediaReader.OpenDevice("no-such-format", "x")
         );
+        // ! The missing argument is what the test is about.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => MediaReader.OpenDevice(null!, "x"));
     }
 
@@ -202,21 +206,18 @@ public sealed class StreamingTests
     {
         // lavfi has no devices to list; the platform's camera format lists whatever is attached.
         Assert.IsEmpty(MediaReader.ListDevices("lavfi"));
-        string cameras =
-            OperatingSystem.IsWindows() ? "dshow"
-            : OperatingSystem.IsMacOS() ? "avfoundation"
-            : "v4l2";
-        Assert.IsTrue(MediaReader.ListDevices(cameras).All(static d => d.Name.Length > 0));
+        Assert.IsTrue(MediaReader.ListDevices(CameraFormat()).All(static d => d.Name.Length > 0));
         _ = Assert.ThrowsExactly<ArgumentException>(() =>
             MediaReader.ListDevices("no-such-format")
         );
+        // ! The missing argument is what the test is about.
         _ = Assert.ThrowsExactly<ArgumentNullException>(() => MediaReader.ListDevices(null!));
     }
 
     [TestMethod]
     public async Task Open_WithAnExplicitFormat_ReadsARawElementaryStream()
     {
-        CancellationToken cancellationToken = TestContext.CancellationToken;
+        CancellationToken cancellationToken = context.CancellationToken;
         using Scratch scratch = new();
         string raw = scratch["stream.h264"];
         _ = await FFmpegCli.FFmpegAsync(
@@ -232,7 +233,11 @@ public sealed class StreamingTests
             raw
         );
 
-        using MediaReader reader = MediaReader.Open(raw, format: "h264");
+        using var reader = MediaReader.Open(
+            raw,
+            format: "h264",
+            cancellationToken: cancellationToken
+        );
 
         Assert.AreEqual(CodecId.H264, reader.Streams[0].CodecId);
     }
@@ -254,7 +259,7 @@ public sealed class StreamingTests
     [TestMethod]
     public unsafe void Logging_RoutesFFmpegsLogToILoggerWithStructuredComponent()
     {
-        CapturingLoggerFactory factory = new();
+        using CapturingLoggerFactory factory = new();
         FFmpegLogLevel previous = FFmpegLogging.Level;
         try
         {
@@ -263,7 +268,7 @@ public sealed class StreamingTests
             Assert.AreEqual(FFmpegLogLevel.Info, FFmpegLogging.Level);
 
             // av_dump_format writes each stream line in several calls: this checks the reassembly.
-            using MediaReader reader = MediaReader.OpenDevice(
+            using var reader = MediaReader.OpenDevice(
                 "lavfi",
                 "testsrc2=size=64x48:rate=10:duration=1"
             );
@@ -274,37 +279,31 @@ public sealed class StreamingTests
             }
 
             // A decoder fed garbage logs an error under its own class, naming itself.
-            using Decoder decoder = Decoder.Create(Codec.FindDecoder(CodecId.H264));
+            using var decoder = Decoder.Create(Codec.FindDecoder(CodecId.H264));
             using Packet packet = new();
             packet.CopyFrom([0, 0, 0, 1, 0x65, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
             _ = decoder.TrySend(packet);
         }
         finally
         {
-            FFmpegLogging.UseLoggerFactory(null);
+            FFmpegLogging.UseLoggerFactory(factory: null);
             FFmpegLogging.Level = previous;
         }
 
-        Assert.IsTrue(
-            factory.Entries.Any(e =>
+        Assert.Contains(
+            e =>
                 e.Message.Contains("Stream #0:0", StringComparison.Ordinal)
-                && e.Message.Contains("64x48", StringComparison.Ordinal)
-            ),
+                && e.Message.Contains("64x48", StringComparison.Ordinal),
+            factory.Entries,
             "The stream line arrives whole: "
                 + string.Join(" | ", factory.Entries.Select(e => e.Message))
         );
-        (
-            string Category,
-            LogLevel Level,
-            string? Component,
-            string Message,
-            string Formatted
-        ) decoderError = factory.Entries.First(e =>
+        (_, _, string? component, string text, string formatted) = factory.Entries.First(e =>
             e.Category == "FFmpeg.AVCodecContext" && e.Level >= LogLevel.Warning
         );
-        Assert.AreEqual("h264", decoderError.Component);
-        Assert.IsFalse(decoderError.Message.EndsWith('\n'));
-        Assert.AreEqual($"h264: {decoderError.Message}", decoderError.Formatted);
+        Assert.AreEqual("h264", component);
+        Assert.DoesNotEndWith("\n", text, StringComparison.Ordinal);
+        Assert.AreEqual($"h264: {text}", formatted);
     }
 
     [TestMethod]
@@ -319,9 +318,9 @@ public sealed class StreamingTests
                 Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance
             );
             FFmpegLogging.Level = FFmpegLogLevel.Debug;
-            using Decoder decoder = Decoder.Create(Codec.FindDecoder(CodecId.H264));
+            using var decoder = Decoder.Create(Codec.FindDecoder(CodecId.H264));
             using Utf8String message = new("a decoder's per-frame note\n");
-            void* context = decoder.NativePointer;
+            void* logging = decoder.NativePointer;
 
             // The format has no conversions, so the argument list is never read, but it must exist:
             // AArch64's va_list is a 32-byte structure av_vlog copies first. Zeroed, it is a valid empty
@@ -330,11 +329,11 @@ public sealed class StreamingTests
             unsafe
             {
                 new Span<byte>(noArguments, 32).Clear();
-                LibAVUtil.av_vlog(context, LibAVUtil.AV_LOG_DEBUG, message, noArguments);
+                LibAVUtil.av_vlog(logging, LibAVUtil.AV_LOG_DEBUG, message, noArguments);
                 long before = GC.GetAllocatedBytesForCurrentThread();
                 for (int i = 0; i < 1000; i++)
                 {
-                    LibAVUtil.av_vlog(context, LibAVUtil.AV_LOG_DEBUG, message, noArguments);
+                    LibAVUtil.av_vlog(logging, LibAVUtil.AV_LOG_DEBUG, message, noArguments);
                 }
 
                 Assert.AreEqual(0, GC.GetAllocatedBytesForCurrentThread() - before);
@@ -342,7 +341,7 @@ public sealed class StreamingTests
         }
         finally
         {
-            FFmpegLogging.UseLoggerFactory(null);
+            FFmpegLogging.UseLoggerFactory(factory: null);
             FFmpegLogging.Level = previous;
         }
     }
@@ -350,7 +349,7 @@ public sealed class StreamingTests
     [TestMethod]
     public void Logging_Demoted_LogsAtDebugUntilTheScopeEnds()
     {
-        CapturingLoggerFactory factory = new();
+        using CapturingLoggerFactory factory = new();
         FFmpegLogLevel previous = FFmpegLogging.Level;
         try
         {
@@ -374,19 +373,20 @@ public sealed class StreamingTests
         }
         finally
         {
-            FFmpegLogging.UseLoggerFactory(null);
+            FFmpegLogging.UseLoggerFactory(factory: null);
             FFmpegLogging.Level = previous;
         }
 
-        Assert.IsTrue(
-            factory.Entries.Any(static e => e.Level >= LogLevel.Warning),
+        Assert.Contains(
+            static e => e.Level >= LogLevel.Warning,
+            factory.Entries,
             "the scope ended"
         );
 
         // One thread: FFmpeg's own decoding threads are outside the scope.
         static void FeedGarbage()
         {
-            using Decoder decoder = Decoder.Create(
+            using var decoder = Decoder.Create(
                 Codec.FindDecoder(CodecId.H264),
                 new DecoderOptions { ThreadCount = 1 }
             );
@@ -406,8 +406,8 @@ public sealed class StreamingTests
     [TestMethod]
     public void Logging_RouteDisposed_StopsOnlyWhileStillCurrent()
     {
-        CapturingLoggerFactory first = new();
-        CapturingLoggerFactory second = new();
+        using CapturingLoggerFactory first = new();
+        using CapturingLoggerFactory second = new();
         FFmpegLogLevel previous = FFmpegLogging.Level;
         try
         {
@@ -420,19 +420,19 @@ public sealed class StreamingTests
             Assert.IsNotEmpty(second.Entries, "disposing a replaced route leaves the current one");
 
             current.Dispose();
-            int seen = second.Entries.Count();
+            int seen = second.Entries.Count;
             FeedGarbage();
-            Assert.AreEqual(seen, second.Entries.Count(), "a disposed route stops");
+            Assert.HasCount(seen, second.Entries, "a disposed route stops");
         }
         finally
         {
-            FFmpegLogging.UseLoggerFactory(null);
+            FFmpegLogging.UseLoggerFactory(factory: null);
             FFmpegLogging.Level = previous;
         }
 
         static void FeedGarbage()
         {
-            using Decoder decoder = Decoder.Create(
+            using var decoder = Decoder.Create(
                 Codec.FindDecoder(CodecId.H264),
                 new DecoderOptions { ThreadCount = 1 }
             );
@@ -452,20 +452,20 @@ public sealed class StreamingTests
     [TestMethod]
     public void Logging_ADisabledLevel_IsNotFormattedOrLogged()
     {
-        CapturingLoggerFactory factory = new() { Enabled = false };
+        using CapturingLoggerFactory factory = new() { Enabled = false };
         FFmpegLogLevel previous = FFmpegLogging.Level;
         try
         {
             FFmpegLogging.UseLoggerFactory(factory);
             FFmpegLogging.Level = FFmpegLogLevel.Info;
-            using Decoder decoder = Decoder.Create(Codec.FindDecoder(CodecId.H264));
+            using var decoder = Decoder.Create(Codec.FindDecoder(CodecId.H264));
             using Packet packet = new();
             packet.CopyFrom([0, 0, 0, 1, 0x65, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
             _ = decoder.TrySend(packet);
         }
         finally
         {
-            FFmpegLogging.UseLoggerFactory(null);
+            FFmpegLogging.UseLoggerFactory(factory: null);
             FFmpegLogging.Level = previous;
         }
 
@@ -489,19 +489,31 @@ public sealed class StreamingTests
     {
         FFmpegLogging.LogState named = new("h264", "no frame!");
         Assert.HasCount(3, named);
-        CollectionAssert.AreEqual(
-            new KeyValuePair<string, object?>[]
-            {
+        Assert.AreSequenceEqual(
+            [
                 new("Component", "h264"),
                 new("Message", "no frame!"),
                 new("{OriginalFormat}", "{Component}: {Message}"),
-            },
-            named.ToList()
+            ],
+            named
         );
-        Assert.AreEqual(3, ((System.Collections.IEnumerable)named).Cast<object>().Count());
+        Assert.HasCount(3, named.Cast<object>());
         _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => named[3]);
         Assert.AreEqual("h264: no frame!", named.ToString());
-        Assert.AreEqual("no frame!", new FFmpegLogging.LogState(null, "no frame!").ToString());
+        Assert.AreEqual(
+            "no frame!",
+            new FFmpegLogging.LogState(component: null, "no frame!").ToString()
+        );
+    }
+
+    private static string CameraFormat()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return "dshow";
+        }
+
+        return OperatingSystem.IsMacOS() ? "avfoundation" : "v4l2";
     }
 
     private sealed class CapturingLoggerFactory : ILoggerFactory

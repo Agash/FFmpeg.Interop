@@ -5,6 +5,7 @@
 
 namespace FFmpeg.Interop.Native;
 
+[Flags]
 public enum VkImageUsageFlagBits
 {
     VK_IMAGE_USAGE_TRANSFER_SRC_BIT = 0x00000001,

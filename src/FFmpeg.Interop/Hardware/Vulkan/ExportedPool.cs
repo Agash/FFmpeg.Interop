@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using FFmpeg.Interop.Native;
 using static FFmpeg.Interop.Native.LibAVUtil;
 

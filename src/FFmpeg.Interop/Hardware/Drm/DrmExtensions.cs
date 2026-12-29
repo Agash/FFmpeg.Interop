@@ -12,6 +12,7 @@ namespace FFmpeg.Interop;
 [SupportedOSPlatform("linux")]
 public static class DrmExtensions
 {
+    // SAFETY: a DRM frame's first data pointer is its descriptor, which its buffer keeps.
     extension(HardwareDevice device)
     {
         /// <summary>The DRM file descriptor of a <see cref="HardwareDeviceType.Drm"/> device.</summary>
