@@ -355,6 +355,46 @@ public sealed class StreamingTests(TestContext context)
     }
 
     [TestMethod]
+    public void Logging_CodecCreatedDemoted_StaysDemotedOnOtherThreads()
+    {
+        using CapturingLoggerFactory factory = new();
+        FFmpegLogLevel previous = FFmpegLogging.Level;
+        try
+        {
+            FFmpegLogging.UseLoggerFactory(factory);
+            FFmpegLogging.Level = FFmpegLogLevel.Info;
+            Decoder decoder;
+            using (FFmpegLogging.Demote())
+            {
+                decoder = Decoder.Create(
+                    Codec.FindDecoder(CodecId.H264),
+                    new DecoderOptions { ThreadCount = 1 }
+                );
+            }
+
+            using (decoder)
+            {
+                Thread other = new(() =>
+                {
+                    using Packet packet = new();
+                    packet.CopyFrom([0, 0, 0, 1, 0x65, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+                    _ = Assert.Throws<FFmpegException>(() => decoder.TrySend(packet));
+                });
+                other.Start();
+                other.Join();
+            }
+        }
+        finally
+        {
+            FFmpegLogging.UseLoggerFactory(factory: null);
+            FFmpegLogging.Level = previous;
+        }
+
+        Assert.IsNotEmpty(factory.Entries);
+        Assert.DoesNotContain(static e => e.Level > LogLevel.Debug, factory.Entries);
+    }
+
+    [TestMethod]
     public void Logging_Demoted_LogsAtDebugUntilTheScopeEnds()
     {
         using CapturingLoggerFactory factory = new();

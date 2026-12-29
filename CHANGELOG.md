@@ -39,6 +39,8 @@ native handle.
 
 ### Fixed
 
+- `FFmpegLogging.Demote` covers what a codec created in its scope logs from other threads, as VideoToolbox's encoder
+  does.
 - The Linux and macOS packages of `FFmpeg.Interop.Native` had each library three times, once for each of its names. A
   macOS app loaded all three. They hold it once, under the name `FFmpegLibraries` loads (`libavutil.so.61`,
   `libavutil.61.dylib`).

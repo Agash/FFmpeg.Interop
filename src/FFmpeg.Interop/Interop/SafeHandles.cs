@@ -102,12 +102,14 @@ internal sealed class SafeCodecContextHandle() : SafeHandleZeroOrMinusOneIsInval
 
         SafeCodecContextHandle owner = new();
         owner.SetHandle((nint)context);
+        FFmpegLogging.OnCodecContextCreated((nint)context);
         return owner;
     }
 
     protected override bool ReleaseHandle()
     {
         AVCodecContext* context = (AVCodecContext*)handle;
+        using FFmpegLogging.DemotionScope demoted = FFmpegLogging.OnCodecContextFreeing(handle);
         unsafe
         {
             LibAVCodec.avcodec_free_context(&context);

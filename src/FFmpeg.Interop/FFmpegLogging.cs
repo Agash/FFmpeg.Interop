@@ -70,6 +70,9 @@ public static class FFmpegLogging
     [ThreadStatic]
     private static int _threadDemotions;
 
+    // The codec contexts created while their thread was demoted.
+    private static readonly ConcurrentDictionary<nint, bool> _demotedContexts = new();
+
     /// <summary>FFmpeg's log level: messages above it are dropped before they are formatted.</summary>
     public static FFmpegLogLevel Level
     {
@@ -83,8 +86,9 @@ public static class FFmpegLogging
     /// the caller, such as opening an encoder to learn whether the hardware has it.
     /// </summary>
     /// <remarks>
-    /// Opening a codec logs on the calling thread; what FFmpeg logs from threads of its own, such as frame
-    /// threads decoding, is not demoted.
+    /// It covers what is logged on this thread, and what an encoder or decoder created in the scope logs on any
+    /// thread for as long as it lives: a system's encoder reports on a thread of its own. FFmpeg's own decoding
+    /// threads are not covered.
     /// </remarks>
     /// <returns>The scope; scopes nest.</returns>
     public static DemotionScope Demote()
@@ -214,7 +218,7 @@ public static class FFmpegLogging
                 {
                     // Demoted below FFmpeg's default threshold, a probe's expected failure is not printed.
                     int forwarded =
-                        _threadDemotions > 0 && level < AV_LOG_DEBUG ? AV_LOG_DEBUG : level;
+                        IsDemoted((nint)context) && level < AV_LOG_DEBUG ? AV_LOG_DEBUG : level;
                     ((delegate* unmanaged[Cdecl]<void*, int, sbyte*, void*, void>)_default)(
                         context,
                         forwarded,
@@ -236,7 +240,7 @@ public static class FFmpegLogging
                     (Factory: factory, Class: (nint)avClass)
                 );
                 LogLevel logLevel = ToLogLevel(level);
-                if (_threadDemotions > 0 && logLevel > LogLevel.Debug)
+                if (logLevel > LogLevel.Debug && IsDemoted((nint)context))
                 {
                     logLevel = LogLevel.Debug;
                 }
@@ -296,6 +300,26 @@ public static class FFmpegLogging
             // must not unwind, and the failure is in the logging path itself, so there is nowhere to report it.
         }
     }
+
+    /// <summary>Notes a new codec context, demoted from here on when its thread is.</summary>
+    /// <param name="context">The context.</param>
+    internal static void OnCodecContextCreated(nint context)
+    {
+        if (_threadDemotions > 0)
+        {
+            _demotedContexts[context] = true;
+        }
+    }
+
+    /// <summary>Forgets a codec context about to be freed, whose address another may get.</summary>
+    /// <param name="context">The context.</param>
+    /// <returns>A scope to free it in, where what it still logs is demoted if it was.</returns>
+    internal static DemotionScope OnCodecContextFreeing(nint context) =>
+        _demotedContexts.TryRemove(context, out _) ? Demote() : default;
+
+    private static bool IsDemoted(nint context) =>
+        _threadDemotions > 0
+        || (!_demotedContexts.IsEmpty && _demotedContexts.ContainsKey(context));
 
     // A log context is a struct whose first member is its AVClass: the class names the component type,
     // item_name the instance.
