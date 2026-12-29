@@ -15,7 +15,6 @@ public partial struct AVStreamGroupLayeredVideo
     [NativeTypeName("const AVClass *")]
     public AVClass* av_class;
 
-    [NativeTypeName("__AnonymousRecord_avformat_L1113_C5")]
     public _Anonymous_e__Union Anonymous;
 
     public int width;

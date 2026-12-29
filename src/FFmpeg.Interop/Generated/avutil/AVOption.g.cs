@@ -20,7 +20,6 @@ public partial struct AVOption
     [NativeTypeName("enum AVOptionType")]
     public AVOptionType type;
 
-    [NativeTypeName("__AnonymousRecord_opt_L450_C5")]
     public _default_val_e__Union default_val;
 
     public double min;

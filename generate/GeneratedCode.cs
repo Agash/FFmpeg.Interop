@@ -50,6 +50,11 @@ static partial class GeneratedCode
             );
     }
 
+    // ClangSharp names an anonymous C type after its line in the header, which says nothing here and moves with
+    // every release of the header.
+    public static string DropAnonymousNames(string text) =>
+        AnonymousName().Replace(text, string.Empty);
+
     // C# 15's memory safety rules want extern methods and the fields of explicit layouts marked, which no
     // ClangSharp release does yet (https://github.com/dotnet/ClangSharp/pull/864). A pointer argument is an
     // obligation of the caller, and so is a number the function trusts; a function that takes other numbers
@@ -175,6 +180,12 @@ static partial class GeneratedCode
         RegexOptions.Multiline
     )]
     private static partial Regex FlagEnum();
+
+    [GeneratedRegex(
+        @"^ *\[NativeTypeName\(""__AnonymousRecord_\w+""\)\]\n",
+        RegexOptions.Multiline
+    )]
+    private static partial Regex AnonymousName();
 
     [GeneratedRegex(@"((?:public|internal|private) (?:static |sealed |readonly )?)unsafe partial ")]
     private static partial Regex UnsafeType();

@@ -38,7 +38,9 @@ using System.Text.RegularExpressions;
 const int ClangMajor = 23;
 const string LibClangVersion = "23.1.5";
 const string LibClangSharpVersion = "23.1.5";
-const string WindowsSdkVersion = "10.0.28000.0";
+
+// The Windows SDK Visual Studio and GitHub's runners install.
+const string WindowsSdkVersion = "10.0.26100.0";
 
 string repoRoot = FindRepoRoot();
 string generateDir = Path.Combine(repoRoot, "generate");
@@ -88,6 +90,12 @@ Dictionary<string, string> includeRoots = new()
     ["nvcodec"] = nvInclude,
     ["windows"] = $"C:/Program Files (x86)/Windows Kits/10/Include/{WindowsSdkVersion}",
 };
+
+if (host == Host.Windows && !Directory.Exists(includeRoots["windows"]))
+{
+    Console.Error.WriteLine($"The bindings need the Windows SDK {WindowsSdkVersion}.");
+    return 1;
+}
 
 string resourceDir = FindClangResourceDirectory();
 string nativeDir = LibClangNativeDirectories();
@@ -174,6 +182,14 @@ async Task<bool> RunPassAsync(Pass pass)
             return false;
         }
 
+        if (!Directory.Exists(rawOut))
+        {
+            Console.WriteLine(
+                $"FAIL  {pass.Name}: none of the headers to generate from were included"
+            );
+            return false;
+        }
+
         Dictionary<string, string> discovered = FindEnumAliasConstants(rawOut);
         if (discovered.Count == 0)
         {
@@ -192,7 +208,9 @@ async Task<bool> RunPassAsync(Pass pass)
     }
 
     int files = Publish(rawOut, Path.Combine(outputRoot, pass.Name), (type, text) =>
-        GeneratedCode.MarkSafety(GeneratedCode.KeepMethods(pass, type, text))
+        GeneratedCode.MarkSafety(
+            GeneratedCode.DropAnonymousNames(GeneratedCode.KeepMethods(pass, type, text))
+        )
     );
     // The layout tests hard-code the sizes clang computed for this host. A struct holding a C long is
     // sized per OS (32-bit on Windows, 64-bit elsewhere), so its generated size test is only right on
@@ -261,6 +279,16 @@ List<string> BuildResponseFile(Pass pass, Dictionary<string, string> aliasTypes)
     {
         rsp.Add("--include-directory");
         rsp.Add(ToForwardSlashes(includeRoots[root]));
+    }
+
+    // Named, because clang otherwise takes the newest SDK installed.
+    if (pass.Host == Host.Windows)
+    {
+        foreach (string part in (string[])["um", "shared", "ucrt"])
+        {
+            rsp.Add("--include-directory");
+            rsp.Add($"{includeRoots["windows"]}/{part}");
+        }
     }
 
     // Anonymous-type descriptions in NativeTypeName carry the header path; strip the local cache

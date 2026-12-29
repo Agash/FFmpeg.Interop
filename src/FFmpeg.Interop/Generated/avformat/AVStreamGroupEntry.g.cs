@@ -14,7 +14,6 @@ public partial struct AVStreamGroupEntry
     [NativeTypeName("enum AVStreamGroupEntryType")]
     public AVStreamGroupEntryType type;
 
-    [NativeTypeName("__AnonymousRecord_avformat_L1181_C5")]
     public _Anonymous_e__Union Anonymous;
 
     [UnscopedRef]

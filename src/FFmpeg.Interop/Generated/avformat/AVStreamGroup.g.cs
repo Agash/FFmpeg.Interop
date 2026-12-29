@@ -24,7 +24,6 @@ public partial struct AVStreamGroup
     [NativeTypeName("enum AVStreamGroupParamsType")]
     public AVStreamGroupParamsType type;
 
-    [NativeTypeName("__AnonymousRecord_avformat_L1219_C5")]
     public _params_e__Union @params;
 
     public AVDictionary* metadata;
