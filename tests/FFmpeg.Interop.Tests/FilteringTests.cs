@@ -34,7 +34,8 @@ public sealed class FilteringTests
         Assert.AreEqual(16, output.Height);
         Assert.AreEqual(PixelFormat.Nv12, output.PixelFormat);
         Assert.AreEqual(7, output.PresentationTimestamp);
-        Assert.AreEqual(new Rational(1, 30), graph.OutputTimeBase);
+        Assert.AreEqual(new Rational(1, 30), graph.GetOutputTimeBase());
+        Assert.AreEqual(new Rational(1, 30), output.TimeBase);
         Assert.IsTrue(input.HasData, "the sent frame stays the caller's");
 
         graph.SendEndOfStream();
@@ -98,6 +99,186 @@ public sealed class FilteringTests
             FilterGraph.Video(
                 "no_such_filter",
                 [new VideoFilterInput(16, 16, PixelFormat.Yuv420P, new Rational(1, 30))]
+            )
+        );
+
+    [TestMethod]
+    public void FilterGraph_WithoutInputs_MakesItsOwnFrames()
+    {
+        using var graph = FilterGraph.Create(
+            "testsrc2=size=64x32:rate=25:duration=0.2[out0];sine=frequency=440:duration=0.2[out1]",
+            [],
+            [
+                new VideoFilterOutput { PixelFormats = [PixelFormat.Nv12] },
+                new AudioFilterOutput
+                {
+                    SampleFormats = [SampleFormat.FloatPlanar],
+                    SampleRates = [48000],
+                    ChannelLayouts = [ChannelLayout.Stereo],
+                    FrameSize = 960,
+                },
+            ]
+        );
+        using Frame frame = new();
+        int pictures = 0;
+        List<int> blocks = [];
+
+        Assert.AreEqual(0, graph.InputCount);
+        Assert.AreEqual(2, graph.OutputCount);
+        while (graph.Receive(frame) == CodecStatus.Available)
+        {
+            Assert.AreEqual(PixelFormat.Nv12, frame.PixelFormat);
+            pictures++;
+        }
+
+        while (graph.Receive(frame, 1) == CodecStatus.Available)
+        {
+            Assert.AreEqual(SampleFormat.FloatPlanar, frame.SampleFormat);
+            Assert.AreEqual(48000, frame.SampleRate);
+            Assert.AreEqual(ChannelLayout.Stereo, frame.ChannelLayout);
+            blocks.Add(frame.SampleCount);
+        }
+
+        Assert.AreEqual(5, pictures);
+        Assert.AreEqual(9600, blocks.Sum(), "0.2 s at 48 kHz");
+        Assert.IsTrue(blocks.TrueForAll(size => size == 960), string.Join(", ", blocks));
+    }
+
+    [TestMethod]
+    public void FilterGraph_VideoIntoAudioAndVideo_LinksEachPadToItsOwnKind()
+    {
+        // Labels out of order: a pad goes where its label says, whatever comes first in the text.
+        using var graph = FilterGraph.Create(
+            "[in1]anull[out1];[in0]null[out0]",
+            [
+                new VideoFilterInput(16, 16, PixelFormat.Yuv420P, new Rational(1, 30)),
+                new AudioFilterInput(48000, SampleFormat.S16, ChannelLayout.Mono),
+            ],
+            [new VideoFilterOutput(), new AudioFilterOutput()]
+        );
+        using Frame picture = Filled(80);
+        using Frame sound = new();
+        sound.AllocateAudio(480, SampleFormat.S16, ChannelLayout.Mono, 48000);
+        using Frame output = new();
+
+        graph.Send(picture, 0);
+        graph.Send(sound, 1);
+
+        Assert.AreEqual(CodecStatus.Available, graph.Receive(output, 0));
+        Assert.AreEqual(16, output.Width);
+        Assert.AreEqual(CodecStatus.Available, graph.Receive(output, 1));
+        Assert.AreEqual(480, output.SampleCount);
+    }
+
+    [TestMethod]
+    [DataRow("[in0][in1]overlay", 1, DisplayName = "more labels than inputs")]
+    [DataRow("overlay", 1, DisplayName = "more pads than inputs")]
+    [DataRow("null", 2, DisplayName = "more inputs than pads")]
+    [DataRow("[background]null", 1, DisplayName = "a label of another name")]
+    public void FilterGraph_PadsAndInputsThatDoNotMatch_Throws(string description, int inputs) =>
+        _ = Assert.ThrowsExactly<ArgumentException>(() =>
+            FilterGraph.Video(
+                description,
+                [
+                    .. Enumerable.Repeat(
+                        new VideoFilterInput(16, 16, PixelFormat.Yuv420P, new Rational(1, 30)),
+                        inputs
+                    ),
+                ]
+            )
+        );
+
+    [TestMethod]
+    public void FilterGraph_InputOfAFrame_CarriesItsColours()
+    {
+        using Frame frame = Filled(80);
+        frame.TimeBase = new(1, 25);
+        frame.ColorRange = ColorRange.Full;
+        frame.ColorSpace = ColorSpace.Bt709;
+        frame.ChromaLocation = ChromaLocation.Left;
+        frame.SampleAspectRatio = new(4, 3);
+
+        using var graph = FilterGraph.Video("null", [VideoFilterInput.Of(frame)]);
+        using Frame output = new();
+        graph.Send(frame);
+        Assert.AreEqual(CodecStatus.Available, graph.Receive(output));
+
+        unsafe
+        {
+            AVFilterContext* source = null;
+            for (int i = 0; i < graph.NativePointer->nb_filters; i++)
+            {
+                AVFilterContext* filter = graph.NativePointer->filters[i];
+                source = filter->nb_inputs == 0 ? filter : source;
+            }
+
+            AVFilterLink* link = source->outputs[0];
+            Assert.AreEqual(AVColorSpace.AVCOL_SPC_BT709, link->colorspace);
+            Assert.AreEqual(AVColorRange.AVCOL_RANGE_JPEG, link->color_range);
+        }
+
+        Assert.AreEqual(new Rational(4, 3), output.SampleAspectRatio);
+        Assert.AreEqual(ColorRange.Full, output.ColorRange);
+        Assert.AreEqual(ColorSpace.Bt709, output.ColorSpace);
+    }
+
+    [TestMethod]
+    public void FilterGraph_SendCommand_ChangesTheRunningFilter()
+    {
+        using var graph = FilterGraph.Audio(
+            "volume@mic=volume=1:precision=fixed",
+            [new AudioFilterInput(48000, SampleFormat.S16, ChannelLayout.Mono)]
+        );
+
+        Assert.AreEqual((short)1000, Loudest());
+        _ = graph.SendCommand("volume@mic", "volume", "0.5");
+        Assert.AreEqual((short)500, Loudest());
+        FFmpegException refused = Assert.ThrowsExactly<FFmpegException>(() =>
+            graph.SendCommand("volume@mic", "no_such_command", "1")
+        );
+        Assert.AreEqual("avfilter_graph_send_command", refused.Operation);
+
+        short Loudest()
+        {
+            using Frame input = new();
+            input.AllocateAudio(480, SampleFormat.S16, ChannelLayout.Mono, 48000);
+            input.GetWritableSamples<short>().Fill(1000);
+            using Frame output = new();
+            graph.Send(input);
+            Assert.AreEqual(CodecStatus.Available, graph.Receive(output));
+            return output.GetSamples<short>()[0];
+        }
+    }
+
+    [TestMethod]
+    public void FilterGraph_FrameMetadata_IsWhatTheFilterMeasured()
+    {
+        using var graph = FilterGraph.Video(
+            "signalstats",
+            [new VideoFilterInput(16, 16, PixelFormat.Yuv420P, new Rational(1, 30))]
+        );
+        using Frame input = Filled(200);
+        using Frame output = new();
+        graph.Send(input);
+        Assert.AreEqual(CodecStatus.Available, graph.Receive(output));
+
+        Assert.AreEqual("200", output.Metadata["lavfi.signalstats.YMAX"]);
+        Assert.IsEmpty(input.Metadata);
+    }
+
+    [TestMethod]
+    public void FilterGraph_IsAvailable_KnowsTheBuildsFilters()
+    {
+        Assert.IsTrue(FilterGraph.IsAvailable("scale"));
+        Assert.IsFalse(FilterGraph.IsAvailable("no_such_filter"));
+    }
+
+    [TestMethod]
+    public void FilterGraph_HardwareInputWithoutItsPool_Throws() =>
+        _ = Assert.ThrowsExactly<ArgumentException>(() =>
+            FilterGraph.Video(
+                "null",
+                [new VideoFilterInput(16, 16, PixelFormat.Vulkan, new Rational(1, 30))]
             )
         );
 

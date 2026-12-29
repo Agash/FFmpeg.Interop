@@ -22,6 +22,7 @@ internal readonly ref struct Utf8String : IDisposable
 
     public void Dispose()
     {
+        // SAFETY: the memory is this instance's own, from StringToCoTaskMemUTF8, or null.
         unsafe
         {
             Marshal.FreeCoTaskMem(_pointer);

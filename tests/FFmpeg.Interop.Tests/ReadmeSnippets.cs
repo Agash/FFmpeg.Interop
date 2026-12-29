@@ -73,7 +73,34 @@ internal static class ReadmeSnippets
         graph.Send(decoded);
         while (graph.Receive(scaled) == CodecStatus.Available)
         {
-            // scaled is deinterlaced 1280x720 NV12, timed in graph.OutputTimeBase.
+            // scaled is deinterlaced 1280x720 NV12, timed in its own TimeBase.
         }
+    }
+
+    public static void Subtitles(MediaStream stream, Packet packet)
+    {
+        using SubtitleDecoder decoder = stream.CreateSubtitleDecoder();
+        if (decoder.Decode(packet) is { } subtitle)
+        {
+            foreach (SubtitleContent content in subtitle.Contents)
+            {
+                string line = content switch
+                {
+                    PlainSubtitle plain => plain.Text,
+                    StyledSubtitle styled => styled.Text,
+                    BitmapSubtitle => "(a picture)",
+                };
+                Console.WriteLine(line);
+            }
+        }
+    }
+
+    public static void FilteringOnTheGpu(Frame decoded, HardwareDevice cuda)
+    {
+        using var graph = FilterGraph.Video(
+            "scale_cuda=1280:720",
+            [VideoFilterInput.Of(decoded, HardwareFramePool.Of(decoded))],
+            options: new FilterGraphOptions { HardwareDevice = cuda }
+        );
     }
 }

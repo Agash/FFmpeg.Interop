@@ -48,16 +48,18 @@ a bug fix needs a test that fails before the fix.
 
 ## Code
 
-- Warnings are errors, and the library builds with the recommended analyzer set. Fix the diagnostic
-  rather than suppressing it; a suppression needs a comment saying why the rule does not apply.
+- Warnings are errors. Fix the diagnostic rather than suppressing it; a suppression needs a comment
+  saying why the rule does not apply.
+- C# 15's memory safety rules are on. A native call is `safe` or `unsafe` and says under `<safety>` what
+  its caller has to keep; an `unsafe` block has a `// SAFETY:` comment saying why that holds there.
 - Formatting is CSharpier's: `dotnet csharpier format .` before committing. CI checks it.
 - The library is Native AOT compatible. CI publishes and runs `samples/FFmpeg.Interop.Smoke` with
   `PublishAot`.
 - Hand-written interop uses `LibraryImport` and function pointers; nothing relies on runtime
   marshalling, which the assembly disables.
 - APIs that only make sense on one platform carry `[SupportedOSPlatform]`.
-- Windows APIs (DXGI, D3D11, D3D12, events) come from CsWin32: list them in
-  `src/FFmpeg.Interop/NativeMethods.txt` rather than declaring COM vtables by hand.
+- Windows' DXGI, Direct3D 11 and Direct3D 12 come from the generator too: name a method or a type in its
+  Direct3D pass rather than declaring a COM vtable by hand.
 
 ### Hardware APIs
 

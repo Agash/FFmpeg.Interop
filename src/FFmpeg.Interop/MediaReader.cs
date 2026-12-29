@@ -20,13 +20,6 @@ public sealed class MediaReader : IDisposable
         AVFormatContext* context = handle.Pointer;
         unsafe
         {
-            MediaStream[] streams = new MediaStream[context->nb_streams];
-            for (int i = 0; i < streams.Length; i++)
-            {
-                streams[i] = new MediaStream(this, context->streams[i]);
-            }
-
-            Streams = ImmutableCollectionsMarshal.AsImmutableArray(streams);
             Metadata = NativeMetadata.Read(context->metadata);
             ImmutableArray<Chapter>.Builder chapters = ImmutableArray.CreateBuilder<Chapter>(
                 (int)context->nb_chapters
@@ -46,6 +39,8 @@ public sealed class MediaReader : IDisposable
 
             Chapters = chapters.MoveToImmutable();
         }
+
+        AddNewStreams();
     }
 
     /// <summary>The container's tags, such as <c>title</c> or <c>encoder</c>.</summary>
@@ -67,8 +62,64 @@ public sealed class MediaReader : IDisposable
     // SAFETY: the pointer is checked above, and this object owns what it points at.
     internal ref AVFormatContext Native => ref unsafe(*NativePointer);
 
-    /// <summary>The streams in the input.</summary>
-    public ImmutableArray<MediaStream> Streams { get; }
+    /// <summary>
+    /// The streams in the input. Formats without a header, such as MPEG-TS and FLV, may show more while
+    /// packets are read: a stream is in the list by the time its first packet is.
+    /// </summary>
+    public ImmutableArray<MediaStream> Streams { get; private set; } = [];
+
+    /// <summary>The input's programs: the channels of a broadcast, the variants of an HLS playlist.</summary>
+    public ImmutableArray<MediaProgram> Programs
+    {
+        get
+        {
+            AVFormatContext* context = NativePointer;
+            unsafe
+            {
+                ImmutableArray<MediaProgram>.Builder programs =
+                    ImmutableArray.CreateBuilder<MediaProgram>((int)context->nb_programs);
+                for (int i = 0; i < context->nb_programs; i++)
+                {
+                    AVProgram* program = context->programs[i];
+                    ReadOnlySpan<uint> indexes = new(
+                        program->stream_index,
+                        (int)program->nb_stream_indexes
+                    );
+                    ImmutableArray<MediaStream>.Builder streams =
+                        ImmutableArray.CreateBuilder<MediaStream>(indexes.Length);
+                    foreach (uint index in indexes)
+                    {
+                        streams.Add(Streams[(int)index]);
+                    }
+
+                    programs.Add(
+                        new MediaProgram(
+                            program->id,
+                            streams.MoveToImmutable(),
+                            NativeMetadata.Read(program->metadata)
+                        )
+                    );
+                }
+
+                return programs.MoveToImmutable();
+            }
+        }
+    }
+
+    /// <summary>The input format's short name, such as <c>mpegts</c>, or the names it goes by, comma-separated.</summary>
+    public string FormatName => unsafe(NativeString.Read(Native.iformat->name) ?? string.Empty);
+
+    /// <summary>
+    /// The timestamp the input starts at, when known. Broadcasts and live streams rarely start at zero;
+    /// packets and frames carry timestamps from it on.
+    /// </summary>
+    public TimeSpan? StartTime =>
+        Native.start_time == LibAVUtil.AV_NOPTS_VALUE
+            ? null
+            : Rational.Microseconds.ToTimeSpan(Native.start_time);
+
+    /// <summary>The bit rate of the whole input in bits per second, or 0 when unknown.</summary>
+    public long BitRate => Native.bit_rate;
 
     /// <summary>The duration of the input, when known.</summary>
     public TimeSpan? Duration =>
@@ -203,16 +254,19 @@ public sealed class MediaReader : IDisposable
     /// <param name="format">The device format's short name.</param>
     /// <param name="device">The device, in the format's own terms: <c>/dev/video0</c>, <c>video=Camera</c>, <c>0:0</c>.</param>
     /// <param name="options">Device options such as <c>video_size</c>, <c>framerate</c> or <c>input_format</c>.</param>
+    /// <param name="cancellationToken">Ends the open.</param>
     /// <returns>The reader.</returns>
+    /// <exception cref="OperationCanceledException">The open was cancelled.</exception>
     public static MediaReader OpenDevice(
         string format,
         string device,
-        IReadOnlyDictionary<string, string>? options = null
+        IReadOnlyDictionary<string, string>? options = null,
+        CancellationToken cancellationToken = default
     )
     {
         ArgumentNullException.ThrowIfNull(format);
         _ = _devicesRegistered.Value;
-        return Open(device, options, format);
+        return Open(device, options, format, cancellationToken);
     }
 
     /// <summary>
@@ -276,6 +330,31 @@ public sealed class MediaReader : IDisposable
         return true;
     });
 
+    // Streams only ever join the list, and a stream's own memory stays where it is.
+    private void AddNewStreams()
+    {
+        AVFormatContext* context = NativePointer;
+        unsafe
+        {
+            int count = (int)context->nb_streams;
+            if (count == Streams.Length)
+            {
+                return;
+            }
+
+            ImmutableArray<MediaStream>.Builder streams = ImmutableArray.CreateBuilder<MediaStream>(
+                count
+            );
+            streams.AddRange(Streams);
+            for (int i = streams.Count; i < count; i++)
+            {
+                streams.Add(new MediaStream(this, context->streams[i]));
+            }
+
+            Streams = streams.MoveToImmutable();
+        }
+    }
+
     private static AVInputFormat* FindInputFormat(string format)
     {
         using Utf8String name = new(format);
@@ -323,6 +402,7 @@ public sealed class MediaReader : IDisposable
             }
 
             FFmpegError.ThrowIfError(result, "av_read_frame");
+            AddNewStreams();
             native->time_base = Streams[native->stream_index].TimeBase;
         }
 
@@ -332,8 +412,9 @@ public sealed class MediaReader : IDisposable
     /// <summary>
     /// Moves to the keyframe at or before a position, so decoding from there shows the picture at the
     /// position once frames before it are dropped. Decoders reading the input are flushed by the caller.
+    /// Formats without an index of their keyframes, such as MPEG-TS, land at the position itself.
     /// </summary>
-    /// <param name="position">Where to go, from the start of the input.</param>
+    /// <param name="position">Where to go, from the start of the input (<see cref="StartTime"/>).</param>
     /// <param name="stream">The stream whose keyframes count; null for the input's default.</param>
     /// <param name="cancellationToken">Ends a seek that blocks on a network input.</param>
     /// <exception cref="OperationCanceledException">The seek was cancelled.</exception>
@@ -345,7 +426,7 @@ public sealed class MediaReader : IDisposable
     {
         // avformat_seek_file takes a range: anything up to the position, the position preferred.
         Rational timeBase = stream?.TimeBase ?? Rational.Microseconds;
-        long target = timeBase.FromTimeSpan(position);
+        long target = timeBase.FromTimeSpan(position + (StartTime ?? TimeSpan.Zero));
         using (_interruption.During(cancellationToken))
         {
             unsafe
@@ -374,93 +455,6 @@ public sealed class MediaReader : IDisposable
         _io?.Dispose();
         _interruption.Dispose();
     }
-}
-
-/// <summary>One stream of a <see cref="MediaReader"/>; valid while the reader is open.</summary>
-public sealed class MediaStream
-{
-    private readonly MediaReader _reader;
-    private readonly AVStream* _stream;
-
-    /// <safety>The stream is one of the reader's.</safety>
-    internal unsafe MediaStream(MediaReader reader, AVStream* stream)
-    {
-        _reader = reader;
-        _stream = stream;
-    }
-
-    /// <summary>The native stream.</summary>
-    public AVStream* NativePointer
-    {
-        get
-        {
-            _ = _reader.NativePointer;
-            return _stream;
-        }
-    }
-
-    // SAFETY: the pointer is checked above, and the reader owns what it points at.
-    internal ref AVStream Native => ref unsafe(*NativePointer);
-
-    /// <summary>The stream's index in the input.</summary>
-    public int Index => Native.index;
-
-    /// <summary>The kind of data.</summary>
-    public MediaType MediaType => unsafe((MediaType)Native.codecpar->codec_type);
-
-    /// <summary>The coding format.</summary>
-    public CodecId CodecId => unsafe(Native.codecpar->codec_id);
-
-    /// <summary>The time base of the stream's packet timestamps.</summary>
-    public Rational TimeBase => Native.time_base;
-
-    /// <summary>The average frame rate, for video.</summary>
-    public Rational FrameRate => Native.avg_frame_rate;
-
-    /// <summary>The picture width, for video.</summary>
-    public int Width => unsafe(Native.codecpar->width);
-
-    /// <summary>The picture height, for video.</summary>
-    public int Height => unsafe(Native.codecpar->height);
-
-    /// <summary>The sample rate, for audio.</summary>
-    public int SampleRate => unsafe(Native.codecpar->sample_rate);
-
-    /// <summary>The stream's tags, such as <c>language</c> or <c>title</c>.</summary>
-    public ImmutableDictionary<string, string> Metadata =>
-        unsafe(NativeMetadata.Read(Native.metadata));
-
-    /// <summary>How the stream is meant to be used.</summary>
-    public StreamDisposition Disposition => (StreamDisposition)Native.disposition;
-
-    /// <summary>The codec parameters, for a writer copying the stream as it is.</summary>
-    public AVCodecParameters* CodecParameters => Native.codecpar;
-
-    /// <summary>The codec setup data the container holds for the stream.</summary>
-    public ReadOnlySpan<byte> ExtraData =>
-        unsafe(new(Native.codecpar->extradata, Native.codecpar->extradata_size));
-
-    /// <summary>Opens a decoder configured from the stream's parameters.</summary>
-    /// <param name="codec">
-    /// The decoder, or null for FFmpeg's preferred one for the stream; with a hardware device in the
-    /// options, the preferred one that can decode on it.
-    /// </param>
-    /// <param name="options">Options, or null for the defaults. The packet time base is the stream's.</param>
-    /// <returns>The decoder.</returns>
-    public Decoder CreateDecoder(Codec? codec = null, DecoderOptions? options = null) =>
-        unsafe(Decoder.Create(
-            codec
-                ?? (
-                    options?.HardwareDevice is { } device
-                        ? Codec.FindDecoder(CodecId, device.Type)
-                        : Codec.FindDecoder(CodecId)
-                ),
-            Native.codecpar,
-            (options ?? new()) with
-            {
-                PacketTimeBase = options?.PacketTimeBase ?? TimeBase,
-            }
-        ));
 }
 
 /// <summary>A device a capture format found.</summary>

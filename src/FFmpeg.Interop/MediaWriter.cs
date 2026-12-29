@@ -109,12 +109,7 @@ public sealed class MediaWriter : IDisposable
     public int AddStream(Encoder encoder)
     {
         ArgumentNullException.ThrowIfNull(encoder);
-        if (_headerWritten)
-        {
-            throw new InvalidOperationException(
-                "Streams must be added before the header is written."
-            );
-        }
+        ThrowIfHeaderWritten();
 
         unsafe
         {
@@ -141,12 +136,7 @@ public sealed class MediaWriter : IDisposable
     public int AddStream(MediaStream source)
     {
         ArgumentNullException.ThrowIfNull(source);
-        if (_headerWritten)
-        {
-            throw new InvalidOperationException(
-                "Streams must be added before the header is written."
-            );
-        }
+        ThrowIfHeaderWritten();
 
         unsafe
         {
@@ -213,6 +203,46 @@ public sealed class MediaWriter : IDisposable
         }
     }
 
+    /// <summary>Adds a chapter, for containers that hold them (Matroska, MP4). Written with the header.</summary>
+    /// <param name="chapter">The chapter, in the output's time.</param>
+    public void AddChapter(Chapter chapter)
+    {
+        ArgumentNullException.ThrowIfNull(chapter);
+        ThrowIfHeaderWritten();
+        AVFormatContext* context = NativePointer;
+        unsafe
+        {
+            // The context frees its chapters, so both the list and the chapter are FFmpeg's allocations.
+            AVChapter** chapters = (AVChapter**)
+                LibAVUtil.av_realloc_array(
+                    context->chapters,
+                    context->nb_chapters + 1,
+                    (nuint)sizeof(AVChapter*)
+                );
+            if (chapters is null)
+            {
+                FFmpegError.ThrowOutOfMemory("av_realloc_array");
+            }
+
+            context->chapters = chapters;
+            AVChapter* native = (AVChapter*)LibAVUtil.av_mallocz((nuint)sizeof(AVChapter));
+            if (native is null)
+            {
+                FFmpegError.ThrowOutOfMemory("av_mallocz");
+            }
+
+            native->id = context->nb_chapters + 1;
+            native->time_base = new Rational(1, (int)TimeSpan.TicksPerSecond);
+            native->start = chapter.Start.Ticks;
+            native->end = chapter.End.Ticks;
+            chapters[context->nb_chapters++] = native;
+            foreach ((string key, string value) in chapter.Metadata)
+            {
+                SetMetadata(&native->metadata, key, value);
+            }
+        }
+    }
+
     /// <safety>The dictionary is one of this writer's context.</safety>
     private unsafe void SetMetadata(AVDictionary** dictionary, string key, string? value)
     {
@@ -244,13 +274,16 @@ public sealed class MediaWriter : IDisposable
         if (_headerWritten)
         {
             throw new InvalidOperationException(
-                "Tags are written with the header; set them before it."
+                "Streams, tags and chapters are written with the header; set them before it."
             );
         }
     }
 
     /// <summary>Opens the output and writes the container header.</summary>
-    /// <param name="options">Muxer options, for example <c>movflags=+faststart</c>. Unknown names are an error.</param>
+    /// <param name="options">
+    /// Options of the muxer, for example <c>movflags=+faststart</c>, and of the protocol that opens the
+    /// output, for example <c>listen_timeout</c>. Unknown names are an error.
+    /// </param>
     /// <param name="cancellationToken">Ends an open or write that blocks on a network output.</param>
     /// <exception cref="OperationCanceledException">The write was cancelled.</exception>
     public void WriteHeader(
@@ -260,28 +293,29 @@ public sealed class MediaWriter : IDisposable
     {
         AVFormatContext* context = NativePointer;
         using Interruption.Scope during = _interruption.During(cancellationToken);
+        AVDictionary* dictionary = NativeOptions.Create(options);
         unsafe
         {
-            if (_io is null && (context->oformat->flags & AVFMT_NOFILE) == 0)
-            {
-                using Utf8String url = new(_url);
-                AVIOInterruptCB interrupt = context->interrupt_callback;
-                FFmpegError.ThrowIfError(
-                    _interruption.Checked(
-                        avio_open2(&context->pb, url, AVIO_FLAG_WRITE, &interrupt, null)
-                    ),
-                    "avio_open2"
-                );
-            }
-
-            AVDictionary* dictionary = NativeOptions.Create(options);
             try
             {
+                // The protocol and the muxer each take the options that are theirs.
+                if (_io is null && (context->oformat->flags & AVFMT_NOFILE) == 0)
+                {
+                    using Utf8String url = new(_url);
+                    AVIOInterruptCB interrupt = context->interrupt_callback;
+                    FFmpegError.ThrowIfError(
+                        _interruption.Checked(
+                            avio_open2(&context->pb, url, AVIO_FLAG_WRITE, &interrupt, &dictionary)
+                        ),
+                        "avio_open2"
+                    );
+                }
+
                 FFmpegError.ThrowIfError(
                     _interruption.Checked(avformat_write_header(context, &dictionary)),
                     "avformat_write_header"
                 );
-                NativeOptions.ThrowIfUnused(dictionary, "The muxer");
+                NativeOptions.ThrowIfUnused(dictionary, "The output");
                 _headerWritten = true;
             }
             finally

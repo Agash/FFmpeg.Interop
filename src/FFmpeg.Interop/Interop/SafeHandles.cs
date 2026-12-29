@@ -303,3 +303,26 @@ internal sealed class SafeOutputFormatHandle() : SafeHandleZeroOrMinusOneIsInval
         return true;
     }
 }
+
+internal sealed class SafeParserHandle() : SafeHandleZeroOrMinusOneIsInvalid(ownsHandle: true)
+{
+    public AVCodecParserContext* Pointer => (AVCodecParserContext*)handle;
+
+    /// <safety>The parser is one the handle becomes the owner of.</safety>
+    public static unsafe SafeParserHandle Own(AVCodecParserContext* parser)
+    {
+        SafeParserHandle owner = new();
+        owner.SetHandle((nint)parser);
+        return owner;
+    }
+
+    protected override bool ReleaseHandle()
+    {
+        unsafe
+        {
+            LibAVCodec.av_parser_close((AVCodecParserContext*)handle);
+        }
+
+        return true;
+    }
+}

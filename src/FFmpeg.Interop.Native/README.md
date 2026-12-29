@@ -6,7 +6,7 @@ for Windows, Linux and macOS on x64 and arm64. Reference `FFmpeg.Interop.Native`
 
 Built in CI from pinned upstream sources (`eng/build-ffmpeg.sh`, `eng/native-inputs.json`) with the patches in
 `eng/patches`, which let the hardware encoders and OpenH264 change their bitrate while encoding
-(`avcodec_encode_reconfigure`) and bring in fixes made after the release:
+(`avcodec_encode_reconfigure`), bring in fixes made after the release and repair the `scale_d3d11` filter:
 
 - **Windows**: D3D11VA, D3D12VA, DXVA2, Media Foundation, NVENC/NVDEC, AMF, Vulkan, and QSV on x64.
 - **Linux**: VA-API with DRM displays, Vulkan, NVENC/NVDEC, AMF, V4L2 M2M, QSV on x64, and Rockchip MPP on

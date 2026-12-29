@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using FFmpeg.Interop.Native;
 using static FFmpeg.Interop.Native.LibAVUtil;
 
@@ -121,14 +122,39 @@ public sealed class Frame : IDisposable
         set => Native.time_base = value;
     }
 
+    /// <summary>
+    /// The timestamp a decoder worked out for the frame in <see cref="TimeBase"/> units, also where the
+    /// packets lack or garble theirs; null when it could not.
+    /// </summary>
+    public long? BestEffortTimestamp =>
+        Native.best_effort_timestamp == AV_NOPTS_VALUE ? null : Native.best_effort_timestamp;
+
+    /// <summary>The pixel aspect ratio, when known.</summary>
+    public Rational? SampleAspectRatio
+    {
+        get => Native.sample_aspect_ratio.num == 0 ? null : Native.sample_aspect_ratio;
+        set => Native.sample_aspect_ratio = value ?? new(0, 1);
+    }
+
+    /// <summary>Whether the picture is two fields taken one after the other.</summary>
+    public bool IsInterlaced
+    {
+        get => (Native.flags & AV_FRAME_FLAG_INTERLACED) != 0;
+        set => SetFlag(AV_FRAME_FLAG_INTERLACED, value);
+    }
+
+    /// <summary>Whether the top field of an interlaced picture comes first.</summary>
+    public bool IsTopFieldFirst
+    {
+        get => (Native.flags & AV_FRAME_FLAG_TOP_FIELD_FIRST) != 0;
+        set => SetFlag(AV_FRAME_FLAG_TOP_FIELD_FIRST, value);
+    }
+
     /// <summary>Whether the frame is a key frame.</summary>
     public bool IsKeyFrame
     {
         get => (Native.flags & AV_FRAME_FLAG_KEY) != 0;
-        set =>
-            Native.flags = value
-                ? Native.flags | AV_FRAME_FLAG_KEY
-                : Native.flags & ~AV_FRAME_FLAG_KEY;
+        set => SetFlag(AV_FRAME_FLAG_KEY, value);
     }
 
     /// <summary>
@@ -178,6 +204,118 @@ public sealed class Frame : IDisposable
     {
         get => (ChromaLocation)Native.chroma_location;
         set => Native.chroma_location = (AVChromaLocation)value;
+    }
+
+    /// <summary>The frame's tags: what a decoder read from it, or a filter measured (<c>lavfi.*</c>).</summary>
+    public ImmutableDictionary<string, string> Metadata =>
+        unsafe(NativeMetadata.Read(Native.metadata));
+
+    /// <summary>
+    /// The display HDR video was mastered on, when the frame states it. An encoder that writes HDR metadata
+    /// takes it from <see cref="VideoEncoderOptions.MasteringDisplay"/> when it is opened.
+    /// </summary>
+    public MasteringDisplay? MasteringDisplay
+    {
+        get =>
+            FFmpeg.Interop.MasteringDisplay.Read(
+                GetSideData(AVFrameSideDataType.AV_FRAME_DATA_MASTERING_DISPLAY_METADATA)
+            );
+        set
+        {
+            AVFrame* frame = NativePointer;
+            unsafe
+            {
+                av_frame_remove_side_data(
+                    frame,
+                    AVFrameSideDataType.AV_FRAME_DATA_MASTERING_DISPLAY_METADATA
+                );
+                if (value is null)
+                {
+                    return;
+                }
+
+                AVMasteringDisplayMetadata* native = av_mastering_display_metadata_create_side_data(
+                    frame
+                );
+                if (native is null)
+                {
+                    FFmpegError.ThrowOutOfMemory("av_mastering_display_metadata_create_side_data");
+                }
+
+                value.Write(ref *native);
+            }
+        }
+    }
+
+    /// <summary>How bright HDR video gets, when the frame states it.</summary>
+    public ContentLight? ContentLight
+    {
+        get =>
+            FFmpeg.Interop.ContentLight.Read(
+                GetSideData(AVFrameSideDataType.AV_FRAME_DATA_CONTENT_LIGHT_LEVEL)
+            );
+        set
+        {
+            AVFrame* frame = NativePointer;
+            unsafe
+            {
+                av_frame_remove_side_data(
+                    frame,
+                    AVFrameSideDataType.AV_FRAME_DATA_CONTENT_LIGHT_LEVEL
+                );
+                if (value is not { } light)
+                {
+                    return;
+                }
+
+                AVContentLightMetadata* native = av_content_light_metadata_create_side_data(frame);
+                if (native is null)
+                {
+                    FFmpegError.ThrowOutOfMemory("av_content_light_metadata_create_side_data");
+                }
+
+                light.Write(ref *native);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A piece of data that travels with the frame (<see cref="AVFrameSideData"/>), such as closed captions,
+    /// a time code or an SEI message.
+    /// </summary>
+    /// <param name="type">The kind of data.</param>
+    /// <returns>The data, valid as long as the frame's own; empty when there is none.</returns>
+    public ReadOnlySpan<byte> GetSideData(AVFrameSideDataType type)
+    {
+        unsafe
+        {
+            AVFrameSideData* found = av_frame_get_side_data(NativePointer, type);
+            return found is null ? default : new(found->data, checked((int)found->size));
+        }
+    }
+
+    /// <summary>Attaches a copy of a piece of data to the frame, replacing what it had of the kind.</summary>
+    /// <param name="type">The kind of data.</param>
+    /// <param name="data">The data, laid out as FFmpeg documents for the kind; empty removes it.</param>
+    public void SetSideData(AVFrameSideDataType type, ReadOnlySpan<byte> data)
+    {
+        AVFrame* frame = NativePointer;
+        unsafe
+        {
+            av_frame_remove_side_data(frame, type);
+            if (data.IsEmpty)
+            {
+                return;
+            }
+
+            AVFrameSideData* added = av_frame_new_side_data(frame, type, (nuint)data.Length);
+            if (added is null)
+            {
+                FFmpegError.ThrowOutOfMemory("av_frame_new_side_data");
+            }
+
+            data.CopyTo(new Span<byte>(added->data, data.Length));
+        }
     }
 
     /// <summary>Whether the frame holds picture or sample data.</summary>
@@ -658,4 +796,7 @@ public sealed class Frame : IDisposable
             return new Span<T>(frame->extended_data[plane], count);
         }
     }
+
+    private void SetFlag(int flag, bool value) =>
+        Native.flags = value ? Native.flags | flag : Native.flags & ~flag;
 }

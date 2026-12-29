@@ -82,6 +82,18 @@ public sealed record VideoEncoderOptions : EncoderOptions
     /// <summary>The matrix the encoded stream signals, and that an RGB-converting encoder applies.</summary>
     public ColorSpace? ColorSpace { get; init; }
 
+    /// <summary>Where the chroma samples sit, signalled in the stream.</summary>
+    public ChromaLocation? ChromaLocation { get; init; }
+
+    /// <summary>The pixel aspect ratio signalled in the stream.</summary>
+    public Rational? SampleAspectRatio { get; init; }
+
+    /// <summary>The display HDR content was mastered on, for encoders that write it into the stream.</summary>
+    public MasteringDisplay? MasteringDisplay { get; init; }
+
+    /// <summary>How bright HDR content gets, for encoders that write it into the stream.</summary>
+    public ContentLight? ContentLight { get; init; }
+
     /// <summary>The device, for hardware encoders that take a device rather than frames.</summary>
     public HardwareDevice? HardwareDevice { get; init; }
 }
@@ -257,6 +269,42 @@ public sealed class Encoder : CodecContext
                     context->colorspace = (AVColorSpace)space;
                 }
 
+                if (options.ChromaLocation is { } location)
+                {
+                    context->chroma_sample_location = (AVChromaLocation)location;
+                }
+
+                if (options.SampleAspectRatio is { } aspect)
+                {
+                    context->sample_aspect_ratio = aspect;
+                }
+
+                if (options.MasteringDisplay is { } display)
+                {
+                    nuint size = 0;
+                    LibAVUtil.av_free(LibAVUtil.av_mastering_display_metadata_alloc_size(&size));
+                    display.Write(
+                        ref *(AVMasteringDisplayMetadata*)AddSideData(
+                            context,
+                            AVFrameSideDataType.AV_FRAME_DATA_MASTERING_DISPLAY_METADATA,
+                            size
+                        )
+                    );
+                }
+
+                if (options.ContentLight is { } light)
+                {
+                    nuint size = 0;
+                    LibAVUtil.av_free(LibAVUtil.av_content_light_metadata_alloc(&size));
+                    light.Write(
+                        ref *(AVContentLightMetadata*)AddSideData(
+                            context,
+                            AVFrameSideDataType.AV_FRAME_DATA_CONTENT_LIGHT_LEVEL,
+                            size
+                        )
+                    );
+                }
+
                 if (options.HardwareFrames is { } pool)
                 {
                     context->hw_frames_ctx = pool.NewReference();
@@ -349,6 +397,34 @@ public sealed class Encoder : CodecContext
     {
         ArgumentNullException.ThrowIfNull(packet);
         return new(this, frame, packet);
+    }
+
+    // Data of the whole stream, which the encoder reads when it is opened. The struct sizes are libavutil's to
+    // say, so a caller asks for them.
+    /// <safety>The context is allocated and not open yet.</safety>
+    private static unsafe byte* AddSideData(
+        AVCodecContext* context,
+        AVFrameSideDataType type,
+        nuint size
+    )
+    {
+        unsafe
+        {
+            AVFrameSideData* added = LibAVUtil.av_frame_side_data_new(
+                &context->decoded_side_data,
+                &context->nb_decoded_side_data,
+                type,
+                size,
+                0
+            );
+            if (added is null)
+            {
+                FFmpegError.ThrowOutOfMemory("av_frame_side_data_new");
+            }
+
+            new Span<byte>(added->data, checked((int)size)).Clear();
+            return added->data;
+        }
     }
 
     private static Encoder Create(

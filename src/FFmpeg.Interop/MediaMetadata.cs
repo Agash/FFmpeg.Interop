@@ -15,9 +15,26 @@ public sealed record Chapter(
     ImmutableDictionary<string, string> Metadata
 )
 {
+    /// <summary>A chapter with a title, for a <see cref="MediaWriter"/>.</summary>
+    /// <param name="start">Where it starts.</param>
+    /// <param name="end">Where it ends.</param>
+    /// <param name="title">Its title.</param>
+    public Chapter(TimeSpan start, TimeSpan end, string title)
+        : this(start, end, ImmutableDictionary<string, string>.Empty.Add("title", title)) { }
+
     /// <summary>Its title, when it has one.</summary>
     public string? Title => Metadata.GetValueOrDefault("title");
 }
+
+/// <summary>A program of a <see cref="MediaReader"/>'s input: a broadcast's channel, or a playlist's variant.</summary>
+/// <param name="Id">The program's number in the input.</param>
+/// <param name="Streams">The streams that belong together in it.</param>
+/// <param name="Metadata">Its tags, such as <c>service_name</c> or <c>variant_bitrate</c>.</param>
+public sealed record MediaProgram(
+    int Id,
+    ImmutableArray<MediaStream> Streams,
+    ImmutableDictionary<string, string> Metadata
+);
 
 /// <summary>How a stream is meant to be used (<c>AV_DISPOSITION_*</c>).</summary>
 [Flags]

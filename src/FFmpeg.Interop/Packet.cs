@@ -159,6 +159,39 @@ public sealed class Packet : IDisposable
         }
     }
 
+    /// <summary>
+    /// A piece of data that travels with the packet (<see cref="AVPacketSideData"/>), such as the parameter
+    /// sets of a changed stream.
+    /// </summary>
+    /// <param name="type">The kind of data.</param>
+    /// <returns>The data, valid as long as the packet's own; empty when there is none.</returns>
+    public ReadOnlySpan<byte> GetSideData(AVPacketSideDataType type)
+    {
+        nuint size = 0;
+        unsafe
+        {
+            byte* data = av_packet_get_side_data(NativePointer, type, &size);
+            return data is null ? default : new(data, checked((int)size));
+        }
+    }
+
+    /// <summary>Attaches a copy of a piece of data to the packet, replacing what it had of the kind.</summary>
+    /// <param name="type">The kind of data.</param>
+    /// <param name="data">The data, laid out as FFmpeg documents for the kind.</param>
+    public void SetSideData(AVPacketSideDataType type, ReadOnlySpan<byte> data)
+    {
+        unsafe
+        {
+            byte* added = av_packet_new_side_data(NativePointer, type, (nuint)data.Length);
+            if (added is null)
+            {
+                FFmpegError.ThrowOutOfMemory("av_packet_new_side_data");
+            }
+
+            data.CopyTo(new Span<byte>(added, data.Length));
+        }
+    }
+
     /// <summary>Converts the timestamps and duration to another time base.</summary>
     /// <param name="destination">The time base to convert to.</param>
     public void RescaleTimestamps(Rational destination)

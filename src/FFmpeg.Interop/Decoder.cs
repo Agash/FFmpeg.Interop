@@ -100,6 +100,14 @@ public sealed class Decoder : CodecContext
             throw new ArgumentException($"{codec} is not a decoder.", nameof(codec));
         }
 
+        if (codec.MediaType is not (MediaType.Video or MediaType.Audio))
+        {
+            throw new ArgumentException(
+                $"{codec} gives no frames; subtitles have a {nameof(SubtitleDecoder)}.",
+                nameof(codec)
+            );
+        }
+
         options ??= new();
         Decoder decoder = new(codec);
         try

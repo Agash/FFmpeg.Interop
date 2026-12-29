@@ -8,7 +8,7 @@
   ClangSharp emits an "auto-generated" comment rather than GeneratedCodeAttribute, so the attribute
   rule matches nothing either. Both rules are kept for anything that does carry them.
 
-  Source-generator output (CsWin32's COM helpers and inline arrays) is written under obj/ and is not
+  Source-generator output (LoggerMessage, LibraryImport and Regex) is written under obj/ and is not
   hand-written either.
 -->
 <Configuration>

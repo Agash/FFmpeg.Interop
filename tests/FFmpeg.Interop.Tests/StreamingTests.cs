@@ -177,7 +177,8 @@ public sealed class StreamingTests(TestContext context)
     {
         using var reader = MediaReader.OpenDevice(
             "lavfi",
-            "testsrc2=size=64x48:rate=10:duration=1"
+            "testsrc2=size=64x48:rate=10:duration=1",
+            cancellationToken: context.CancellationToken
         );
         MediaStream video = Checks.Required(reader.FindBestStream(MediaType.Video));
         using Decoder decoder = video.CreateDecoder();
@@ -195,10 +196,16 @@ public sealed class StreamingTests(TestContext context)
 
         Assert.AreEqual(10, frames);
         _ = Assert.ThrowsExactly<ArgumentException>(() =>
-            MediaReader.OpenDevice("no-such-format", "x")
+            MediaReader.OpenDevice(
+                "no-such-format",
+                "x",
+                cancellationToken: context.CancellationToken
+            )
         );
         // ! The missing argument is what the test is about.
-        _ = Assert.ThrowsExactly<ArgumentNullException>(() => MediaReader.OpenDevice(null!, "x"));
+        _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
+            MediaReader.OpenDevice(null!, "x", cancellationToken: context.CancellationToken)
+        );
     }
 
     [TestMethod]
@@ -270,7 +277,8 @@ public sealed class StreamingTests(TestContext context)
             // av_dump_format writes each stream line in several calls: this checks the reassembly.
             using var reader = MediaReader.OpenDevice(
                 "lavfi",
-                "testsrc2=size=64x48:rate=10:duration=1"
+                "testsrc2=size=64x48:rate=10:duration=1",
+                cancellationToken: context.CancellationToken
             );
             using Utf8String name = new("lavfi");
             unsafe

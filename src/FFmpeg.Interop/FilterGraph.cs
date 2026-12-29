@@ -1,64 +1,50 @@
 using System.Collections.Immutable;
-using System.Globalization;
 using System.Runtime.InteropServices;
 using FFmpeg.Interop.Native;
 using static FFmpeg.Interop.Native.LibAVFilter;
 
 namespace FFmpeg.Interop;
 
-/// <summary>What frames a video filter graph input takes.</summary>
-/// <param name="Width">The picture width.</param>
-/// <param name="Height">The picture height.</param>
-/// <param name="PixelFormat">The pixel format.</param>
-/// <param name="TimeBase">The frames' time base.</param>
-public sealed record VideoFilterInput(
-    int Width,
-    int Height,
-    PixelFormat PixelFormat,
-    Rational TimeBase
-)
+/// <summary>Options for a <see cref="FilterGraph"/>.</summary>
+public sealed record FilterGraphOptions
 {
-    /// <summary>The pixel aspect ratio; square by default.</summary>
-    public Rational SampleAspectRatio { get; init; } = new(1, 1);
-}
+    /// <summary>
+    /// The device for the filters that need one of their own, such as <c>hwupload</c>. Filters between
+    /// hardware frames take the device from the frames.
+    /// </summary>
+    public HardwareDevice? HardwareDevice { get; init; }
 
-/// <summary>What frames an audio filter graph input takes.</summary>
-/// <param name="SampleRate">The sample rate.</param>
-/// <param name="SampleFormat">The sample format.</param>
-/// <param name="ChannelLayout">The channel layout.</param>
-public sealed record AudioFilterInput(
-    int SampleRate,
-    SampleFormat SampleFormat,
-    ChannelLayout ChannelLayout
-)
-{
-    /// <summary>The frames' time base; one sample by default.</summary>
-    public Rational? TimeBase { get; init; }
+    /// <summary>Threads the graph's filters may use; 0 lets FFmpeg choose.</summary>
+    public int ThreadCount { get; init; }
 }
 
 /// <summary>
-/// A libavfilter graph from FFmpeg's filter syntax, between buffer sources and a buffer sink: scale, crop,
-/// overlay, deinterlace, tone-map, aresample, amix and the rest. One input is labelled <c>[in]</c>,
-/// several <c>[in0]</c>, <c>[in1]</c> and so on, and the output <c>[out]</c>; as in FFmpeg's own graphs,
-/// <c>[in]</c> and <c>[out]</c> may be left out, as in <c>scale=1280:720,format=nv12</c>. Send frames to an input, then receive what comes out, as with
-/// a codec.
+/// A libavfilter graph from FFmpeg's filter syntax, between buffer sources and buffer sinks: scale, crop,
+/// overlay, deinterlace, tone-map, aresample, amix and the rest. Send frames to an input, then receive what
+/// comes out, as with a codec.
 /// </summary>
+/// <remarks>
+/// One input is labelled <c>[in]</c>, several <c>[in0]</c>, <c>[in1]</c> and so on; one output <c>[out]</c>,
+/// several <c>[out0]</c>, <c>[out1]</c>. Pads without a label take the inputs and outputs in order, so
+/// <c>scale=1280:720,format=nv12</c> is a whole graph. Not thread-safe.
+/// </remarks>
 public sealed class FilterGraph : IDisposable
 {
+    // SAFETY: the graph owns its filters, so the sources and sinks are valid until it is freed.
     private readonly ImmutableArray<nint> _sources;
-    private readonly nint _sink;
+    private readonly ImmutableArray<nint> _sinks;
     private AVFilterGraph* _graph;
 
     /// <safety>The graph is configured, the filters are its own, and this object becomes its owner.</safety>
-    private unsafe FilterGraph(
+    internal unsafe FilterGraph(
         AVFilterGraph* graph,
         ImmutableArray<nint> sources,
-        AVFilterContext* sink
+        ImmutableArray<nint> sinks
     )
     {
         _graph = graph;
         _sources = sources;
-        _sink = (nint)sink;
+        _sinks = sinks;
     }
 
     /// <summary>The native graph, owned by this instance and invalid after <see cref="Dispose"/>.</summary>
@@ -71,81 +57,84 @@ public sealed class FilterGraph : IDisposable
         }
     }
 
-    // SAFETY: the pointer is checked above, and this object owns what it points at.
-    internal ref AVFilterGraph Native => ref unsafe(*NativePointer);
-
     /// <summary>How many inputs the graph takes.</summary>
     public int InputCount => _sources.Length;
 
-    /// <summary>The time base of the frames that come out.</summary>
-    public Rational OutputTimeBase => unsafe(av_buffersink_get_time_base(Sink));
+    /// <summary>How many outputs the graph has.</summary>
+    public int OutputCount => _sinks.Length;
 
-    /// <summary>A video graph.</summary>
+    /// <summary>Whether this FFmpeg has a filter.</summary>
+    /// <param name="name">The filter's name, such as <c>scale_vulkan</c>.</param>
+    /// <returns>True when a graph can use it.</returns>
+    public static bool IsAvailable(string name)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        using Utf8String native = new(name);
+        return unsafe(avfilter_get_by_name(native)) is not null;
+    }
+
+    /// <summary>A video graph with one output.</summary>
     /// <param name="description">The graph, in FFmpeg's filter syntax.</param>
     /// <param name="inputs">What each input takes, in label order.</param>
     /// <param name="outputFormats">The pixel formats the output may come in, most preferred first; any when empty.</param>
+    /// <param name="options">Options, or null for the defaults.</param>
     /// <returns>The graph.</returns>
     public static FilterGraph Video(
         string description,
         ReadOnlySpan<VideoFilterInput> inputs,
-        ReadOnlySpan<PixelFormat> outputFormats = default
-    )
-    {
-        string[] arguments = new string[inputs.Length];
-        for (int i = 0; i < inputs.Length; i++)
-        {
-            VideoFilterInput input = inputs[i];
-            arguments[i] = string.Create(
-                CultureInfo.InvariantCulture,
-                $"video_size={input.Width}x{input.Height}:pix_fmt={(int)input.PixelFormat.Value}:time_base={input.TimeBase}:pixel_aspect={input.SampleAspectRatio}"
-            );
-        }
-
-        return unsafe(Create(
+        ReadOnlySpan<PixelFormat> outputFormats = default,
+        FilterGraphOptions? options = null
+    ) =>
+        Create(
             description,
-            "buffer",
-            arguments,
-            "buffersink",
-            "pixel_formats",
-            AVOptionType.AV_OPT_TYPE_PIXEL_FMT,
-            MemoryMarshal.Cast<PixelFormat, int>(outputFormats)
-        ));
-    }
+            ReadOnlySpan<FilterInput>.CastUp(inputs),
+            [new VideoFilterOutput { PixelFormats = [.. outputFormats] }],
+            options
+        );
 
-    /// <summary>An audio graph.</summary>
+    /// <summary>An audio graph with one output.</summary>
     /// <param name="description">The graph, in FFmpeg's filter syntax.</param>
     /// <param name="inputs">What each input takes, in label order.</param>
     /// <param name="outputFormats">The sample formats the output may come in; any when empty.</param>
+    /// <param name="options">Options, or null for the defaults.</param>
     /// <returns>The graph.</returns>
     public static FilterGraph Audio(
         string description,
         ReadOnlySpan<AudioFilterInput> inputs,
-        ReadOnlySpan<SampleFormat> outputFormats = default
+        ReadOnlySpan<SampleFormat> outputFormats = default,
+        FilterGraphOptions? options = null
+    ) =>
+        Create(
+            description,
+            ReadOnlySpan<FilterInput>.CastUp(inputs),
+            [new AudioFilterOutput { SampleFormats = [.. outputFormats] }],
+            options
+        );
+
+    /// <summary>
+    /// A graph of any shape: none, one or several inputs and outputs, video and audio together. Without
+    /// inputs the graph makes its own frames, as <c>testsrc2</c> and <c>sine</c> do.
+    /// </summary>
+    /// <param name="description">The graph, in FFmpeg's filter syntax.</param>
+    /// <param name="inputs">What each input takes, in label order.</param>
+    /// <param name="outputs">What each output gives, in label order.</param>
+    /// <param name="options">Options, or null for the defaults.</param>
+    /// <returns>The graph.</returns>
+    /// <exception cref="ArgumentException">The description's open pads and the inputs and outputs do not match.</exception>
+    public static FilterGraph Create(
+        string description,
+        ReadOnlySpan<FilterInput> inputs,
+        ReadOnlySpan<FilterOutput> outputs,
+        FilterGraphOptions? options = null
     )
     {
-        string[] arguments = new string[inputs.Length];
-        unsafe
+        ArgumentException.ThrowIfNullOrEmpty(description);
+        if (outputs.IsEmpty)
         {
-            for (int i = 0; i < inputs.Length; i++)
-            {
-                AudioFilterInput input = inputs[i];
-                Rational timeBase = input.TimeBase ?? new Rational(1, input.SampleRate);
-                arguments[i] = string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"time_base={timeBase}:sample_rate={input.SampleRate}:sample_fmt={input.SampleFormat.Name}:channel_layout={input.ChannelLayout}"
-                );
-            }
-
-            return Create(
-                description,
-                "abuffer",
-                arguments,
-                "abuffersink",
-                "sample_formats",
-                AVOptionType.AV_OPT_TYPE_SAMPLE_FMT,
-                MemoryMarshal.Cast<SampleFormat, int>(outputFormats)
-            );
+            throw new ArgumentException("A graph needs at least one output.", nameof(outputs));
         }
+
+        return FilterGraphBuilder.Build(description, inputs, outputs, options ?? new());
     }
 
     /// <summary>
@@ -160,7 +149,7 @@ public sealed class FilterGraph : IDisposable
         {
             FFmpegError.ThrowIfError(
                 av_buffersrc_add_frame_flags(
-                    Source(input),
+                    Filter(_sources, input),
                     frame.NativePointer,
                     AV_BUFFERSRC_FLAG_KEEP_REF
                 ),
@@ -176,22 +165,33 @@ public sealed class FilterGraph : IDisposable
         unsafe
         {
             FFmpegError.ThrowIfError(
-                av_buffersrc_add_frame_flags(Source(input), null, 0),
+                av_buffersrc_add_frame_flags(Filter(_sources, input), null, 0),
                 "av_buffersrc_add_frame_flags"
             );
         }
     }
 
-    /// <summary>Receives the next filtered frame, if there is one.</summary>
-    /// <param name="frame">The frame to fill, in <see cref="OutputTimeBase"/>; its previous content is released.</param>
+    /// <summary>Receives the next filtered frame of an output, if there is one.</summary>
+    /// <param name="frame">
+    /// The frame to fill, with its <see cref="Frame.TimeBase"/> set to the output's; its previous content is
+    /// released.
+    /// </param>
+    /// <param name="output">The output, in label order.</param>
     /// <returns>Whether a frame was produced, more input is needed, or the stream is finished.</returns>
-    public CodecStatus Receive(Frame frame)
+    public CodecStatus Receive(Frame frame, int output = 0)
     {
         ArgumentNullException.ThrowIfNull(frame);
+        AVFilterContext* sink = Filter(_sinks, output);
+        AVFrame* native = frame.NativePointer;
         unsafe
         {
-            LibAVUtil.av_frame_unref(frame.NativePointer);
-            int result = av_buffersink_get_frame(Sink, frame.NativePointer);
+            LibAVUtil.av_frame_unref(native);
+            int result = av_buffersink_get_frame(sink, native);
+            if (result >= 0)
+            {
+                native->time_base = av_buffersink_get_time_base(sink);
+            }
+
             return result switch
             {
                 >= 0 => CodecStatus.Available,
@@ -199,6 +199,53 @@ public sealed class FilterGraph : IDisposable
                 _ when result == LibAVUtil.AVERROR_EOF => CodecStatus.EndOfStream,
                 _ => throw FFmpegError.Create(result, "av_buffersink_get_frame"),
             };
+        }
+    }
+
+    /// <summary>The time base of the frames an output gives.</summary>
+    /// <param name="output">The output, in label order.</param>
+    /// <returns>The time base.</returns>
+    public Rational GetOutputTimeBase(int output = 0) =>
+        unsafe(av_buffersink_get_time_base(Filter(_sinks, output)));
+
+    /// <summary>
+    /// Changes a running filter, as <c>zmq</c> and <c>sendcmd</c> do: the volume, a text, a crop position.
+    /// FFmpeg's filter documentation lists the commands of each filter.
+    /// </summary>
+    /// <param name="target">The filter: its name, its instance name (<c>volume@mic</c>), or <c>all</c>.</param>
+    /// <param name="command">The command, for most filters the name of the option to change.</param>
+    /// <param name="argument">The value.</param>
+    /// <returns>What the filter answered; empty for most.</returns>
+    /// <exception cref="FFmpegException">No such filter, or it refused the command.</exception>
+    public string SendCommand(string target, string command, string argument)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(target);
+        ArgumentException.ThrowIfNullOrEmpty(command);
+        ArgumentNullException.ThrowIfNull(argument);
+        const int ResponseSize = 4096;
+        Span<byte> response = stackalloc byte[ResponseSize];
+        response[0] = 0;
+        using Utf8String nativeTarget = new(target);
+        using Utf8String nativeCommand = new(command);
+        using Utf8String nativeArgument = new(argument);
+        unsafe
+        {
+            fixed (byte* answer = response)
+            {
+                FFmpegError.ThrowIfError(
+                    avfilter_graph_send_command(
+                        NativePointer,
+                        nativeTarget,
+                        nativeCommand,
+                        nativeArgument,
+                        (sbyte*)answer,
+                        ResponseSize,
+                        0
+                    ),
+                    "avfilter_graph_send_command"
+                );
+                return Marshal.PtrToStringUTF8((nint)answer) ?? string.Empty;
+            }
         }
     }
 
@@ -216,183 +263,14 @@ public sealed class FilterGraph : IDisposable
         }
     }
 
-    private AVFilterContext* Sink
+    private AVFilterContext* Filter(ImmutableArray<nint> filters, int index)
     {
-        get
-        {
-            _ = NativePointer;
-            return (AVFilterContext*)_sink;
-        }
-    }
-
-    private AVFilterContext* Source(int input)
-    {
-        _ = NativePointer;
+        ObjectDisposedException.ThrowIf(_graph is null, this);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(
-            (uint)input,
-            (uint)_sources.Length,
-            nameof(input)
+            (uint)index,
+            (uint)filters.Length,
+            nameof(index)
         );
-        return (AVFilterContext*)_sources[input];
-    }
-
-    // The graph as filtering_video.c builds it: a buffer source per input and one buffer sink, the
-    // description parsed between them, then configured.
-    private static FilterGraph Create(
-        string description,
-        string sourceFilter,
-        string[] sourceArguments,
-        string sinkFilter,
-        string formatOption,
-        AVOptionType formatType,
-        ReadOnlySpan<int> formats
-    )
-    {
-        ArgumentException.ThrowIfNullOrEmpty(description);
-        if (sourceArguments.Length == 0)
-        {
-            throw new ArgumentException(
-                "A graph needs at least one input.",
-                nameof(sourceArguments)
-            );
-        }
-
-        AVFilterGraph* graph = avfilter_graph_alloc();
-        if (graph is null)
-        {
-            FFmpegError.ThrowOutOfMemory("avfilter_graph_alloc");
-        }
-
-        AVFilterInOut* outputs = null;
-        AVFilterInOut* inputs = null;
-        unsafe
-        {
-            try
-            {
-                ImmutableArray<nint>.Builder sources = ImmutableArray.CreateBuilder<nint>(
-                    sourceArguments.Length
-                );
-                AVFilter* source = Find(sourceFilter);
-                for (int i = 0; i < sourceArguments.Length; i++)
-                {
-                    AVFilterContext* context = null;
-                    using Utf8String name = new(sourceArguments.Length == 1 ? "in" : $"in{i}");
-                    using Utf8String arguments = new(sourceArguments[i]);
-                    FFmpegError.ThrowIfError(
-                        avfilter_graph_create_filter(
-                            &context,
-                            source,
-                            name,
-                            arguments,
-                            null,
-                            graph
-                        ),
-                        "avfilter_graph_create_filter"
-                    );
-                    sources.Add((nint)context);
-
-                    // The graph's open outputs are the sources. The parser links an unlabelled first input
-                    // to the one named "in" (graphparser.c), so a single source takes that name.
-                    AVFilterInOut* open = avfilter_inout_alloc();
-                    if (open is null)
-                    {
-                        FFmpegError.ThrowOutOfMemory("avfilter_inout_alloc");
-                    }
-
-                    open->name = LibAVUtil.av_strdup(name);
-                    open->filter_ctx = context;
-                    open->pad_idx = 0;
-                    open->next = null;
-                    AVFilterInOut** tail = &outputs;
-                    while (*tail is not null)
-                    {
-                        tail = &(*tail)->next;
-                    }
-
-                    *tail = open;
-                }
-
-                // The sink, its formats set before it is initialised, so the graph converts to one of them.
-                AVFilterContext* sink;
-                using (Utf8String sinkName = new("out"))
-                {
-                    sink = avfilter_graph_alloc_filter(graph, Find(sinkFilter), sinkName);
-                }
-
-                if (sink is null)
-                {
-                    FFmpegError.ThrowOutOfMemory("avfilter_graph_alloc_filter");
-                }
-
-                if (!formats.IsEmpty)
-                {
-                    using Utf8String option = new(formatOption);
-                    fixed (int* values = formats)
-                    {
-                        FFmpegError.ThrowIfError(
-                            LibAVUtil.av_opt_set_array(
-                                sink,
-                                option,
-                                LibAVUtil.AV_OPT_SEARCH_CHILDREN,
-                                0,
-                                (uint)formats.Length,
-                                formatType,
-                                values
-                            ),
-                            "av_opt_set_array"
-                        );
-                    }
-                }
-
-                FFmpegError.ThrowIfError(avfilter_init_str(sink, null), "avfilter_init_str");
-                inputs = avfilter_inout_alloc();
-                if (inputs is null)
-                {
-                    FFmpegError.ThrowOutOfMemory("avfilter_inout_alloc");
-                }
-
-                using (Utf8String outName = new("out"))
-                {
-                    inputs->name = LibAVUtil.av_strdup(outName);
-                }
-
-                inputs->filter_ctx = sink;
-                inputs->pad_idx = 0;
-                inputs->next = null;
-
-                using (Utf8String native = new(description))
-                {
-                    FFmpegError.ThrowIfError(
-                        avfilter_graph_parse_ptr(graph, native, &inputs, &outputs, null),
-                        "avfilter_graph_parse_ptr"
-                    );
-                }
-
-                FFmpegError.ThrowIfError(
-                    avfilter_graph_config(graph, null),
-                    "avfilter_graph_config"
-                );
-                return new FilterGraph(graph, sources.MoveToImmutable(), sink);
-            }
-            catch
-            {
-                avfilter_graph_free(&graph);
-                throw;
-            }
-            finally
-            {
-                avfilter_inout_free(&inputs);
-                avfilter_inout_free(&outputs);
-            }
-        }
-    }
-
-    private static AVFilter* Find(string name)
-    {
-        using Utf8String native = new(name);
-        AVFilter* filter = unsafe(avfilter_get_by_name(native));
-        return filter is not null
-            ? filter
-            : throw new InvalidOperationException($"FFmpeg has no {name} filter.");
+        return (AVFilterContext*)filters[index];
     }
 }
