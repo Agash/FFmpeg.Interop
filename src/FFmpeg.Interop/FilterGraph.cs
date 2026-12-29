@@ -46,7 +46,7 @@ public sealed class FilterGraph : IDisposable
         _graph = graph;
         _sources = sources;
         _sinks = sinks;
-        _loop = new(new(), TrySend, frame => Receive(frame));
+        _loop = new(new(), TrySend, frame => Receive(frame), static input => input.Clone());
     }
 
     /// <summary>The native graph, owned by this instance and invalid after <see cref="Dispose"/>.</summary>

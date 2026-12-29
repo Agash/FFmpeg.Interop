@@ -28,30 +28,71 @@ public sealed class OutputSequenceTests(TestContext context)
     }
 
     [TestMethod]
-    public void Decode_InputWaitsForAnUnreadLoop_ThrowsInsteadOfLosingIt()
+    public void Decode_LoopsNeverRead_LoseNothing()
     {
         TestNatives.Require();
         using Decoder decoder = PcmDecoder();
         using Packet packet = new();
-        packet.CopyFrom([1, 0]);
 
-        // Without anything received, FFmpeg stops taking input after a few packets.
-        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
+        // FFmpeg refuses packets after the first few, as nothing is received.
+        for (byte i = 0; i < 10; i++)
         {
-            for (int i = 0; i < 10; i++)
-            {
-                _ = decoder.Decode(packet);
-            }
-        });
-
-        decoder.Flush();
-        int frames = 0;
-        foreach (Frame _ in decoder.Decode(packet))
-        {
-            frames++;
+            packet.CopyFrom([i, 0]);
+            _ = decoder.Decode(packet);
         }
 
-        Assert.AreEqual(1, frames, "Flush starts over");
+        List<int> samples = [];
+        foreach (Frame frame in decoder.Drain())
+        {
+            samples.Add(frame.GetSamples<short>()[0]);
+        }
+
+        Assert.AreSequenceEqual(Enumerable.Range(0, 10), samples);
+    }
+
+    [TestMethod]
+    public void Flush_ForgetsWhatWaits()
+    {
+        TestNatives.Require();
+        using Decoder decoder = PcmDecoder();
+        using Packet packet = new();
+        for (byte i = 0; i < 10; i++)
+        {
+            packet.CopyFrom([i, 0]);
+            _ = decoder.Decode(packet);
+        }
+
+        decoder.Flush();
+        packet.CopyFrom([77, 0]);
+
+        List<int> samples = [];
+        foreach (Frame frame in decoder.Decode(packet))
+        {
+            samples.Add(frame.GetSamples<short>()[0]);
+        }
+
+        Assert.AreSequenceEqual([77], samples);
+    }
+
+    [TestMethod]
+    public void Encode_LoopsNeverRead_LoseNothing()
+    {
+        TestNatives.Require();
+        using Encoder encoder = PcmEncoder();
+        using var frame = Frame.CreateAudio(1, SampleFormat.S16, ChannelLayout.Mono, Rate);
+        for (short i = 0; i < 10; i++)
+        {
+            frame.GetWritableSamples<short>()[0] = i;
+            _ = encoder.Encode(frame);
+        }
+
+        List<int> samples = [];
+        foreach (Packet packet in encoder.Drain())
+        {
+            samples.Add(packet.Data[0]);
+        }
+
+        Assert.AreSequenceEqual(Enumerable.Range(0, 10), samples);
     }
 
     [TestMethod]
@@ -86,15 +127,7 @@ public sealed class OutputSequenceTests(TestContext context)
     public void SendEndOfStream_EncoderOutputWaits_Throws()
     {
         TestNatives.Require();
-        using var encoder = Encoder.Create(
-            Codec.FindEncoder("pcm_s16le"),
-            new AudioEncoderOptions
-            {
-                SampleRate = Rate,
-                ChannelLayout = ChannelLayout.Mono,
-                SampleFormat = SampleFormat.S16,
-            }
-        );
+        using Encoder encoder = PcmEncoder();
         using var frame = Frame.CreateAudio(960, SampleFormat.S16, ChannelLayout.Mono, Rate);
         bool taken;
         do
@@ -212,5 +245,16 @@ public sealed class OutputSequenceTests(TestContext context)
         Decoder.Create(
             Codec.FindDecoder("pcm_s16le"),
             new DecoderOptions { SampleRate = Rate, ChannelLayout = ChannelLayout.Mono }
+        );
+
+    private static Encoder PcmEncoder() =>
+        Encoder.Create(
+            Codec.FindEncoder("pcm_s16le"),
+            new AudioEncoderOptions
+            {
+                SampleRate = Rate,
+                ChannelLayout = ChannelLayout.Mono,
+                SampleFormat = SampleFormat.S16,
+            }
         );
 }

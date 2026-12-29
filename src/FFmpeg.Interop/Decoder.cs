@@ -84,7 +84,8 @@ public sealed class Decoder : CodecContext
         _loop = new(
             new(),
             packet => unsafe(Send(packet is null ? null : packet.NativePointer)),
-            Receive
+            Receive,
+            static input => input.Clone()
         );
 
     /// <summary>Opens a decoder.</summary>

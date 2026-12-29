@@ -20,7 +20,8 @@ public sealed class BitstreamFilter : IDisposable
         _loop = new(
             new(),
             packet => unsafe(Send(packet is null ? null : packet.NativePointer)),
-            Receive
+            Receive,
+            static input => input.Clone()
         );
     }
 

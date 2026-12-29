@@ -131,7 +131,8 @@ public sealed class Encoder : CodecContext
         _loop = new(
             new(),
             frame => unsafe(Send(frame is null ? null : frame.NativePointer)),
-            Receive
+            Receive,
+            static input => input.Clone()
         );
 
     /// <summary>
