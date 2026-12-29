@@ -39,6 +39,9 @@ native handle.
 
 ### Fixed
 
+- The Linux and macOS packages of `FFmpeg.Interop.Native` had each library three times, once for each of its names. A
+  macOS app loaded all three. They hold it once, under the name `FFmpegLibraries` loads (`libavutil.so.61`,
+  `libavutil.61.dylib`).
 - `MediaReader.Seek` went to the wrong place in inputs that do not start at zero, such as MPEG-TS.
 - `MediaReader.TryReadPacket` threw when a stream appeared while reading.
 - `VulkanDmaBufExporter` leaked pictures returned after the decoder changed its pool, lost track of a picture exported

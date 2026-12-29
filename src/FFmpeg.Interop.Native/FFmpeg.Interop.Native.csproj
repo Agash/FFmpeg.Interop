@@ -31,9 +31,21 @@
       >LGPL-2.1-or-later</PackageLicenseExpression>
   </PropertyGroup>
   <ItemGroup Condition="'$(NativeRuntime)' != ''">
-    <!-- The libraries only: lib/ on Linux and macOS, the DLLs in bin/ on Windows; the tools stay out. -->
+    <!--
+      The libraries only: lib/ on Linux and macOS, the DLLs in bin/ on Windows; the tools stay out. A package
+      holds no symbolic links, so of a library's names (libavutil.so, .so.61, .so.61.1.102) it has the one the
+      others are linked to by; each more would be a copy of the library, and a macOS app would load them all.
+    -->
     <None
-      Include="$(Native)lib/*"
+      Include="$(Native)lib/*.so.*"
+      Exclude="$(Native)lib/*.so.*.*"
+      Pack="true"
+      PackagePath="runtimes/$(NativeRuntime)/native/"
+      Visible="false"
+    />
+    <None
+      Include="$(Native)lib/*.*.dylib"
+      Exclude="$(Native)lib/*.*.*.dylib"
       Pack="true"
       PackagePath="runtimes/$(NativeRuntime)/native/"
       Visible="false"
