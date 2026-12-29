@@ -108,7 +108,7 @@ internal sealed class StreamIO : IDisposable
         {
             unsafe
             {
-                Of(opaque)._stream.Write(unsafe(new ReadOnlySpan<byte>(buffer, size)));
+                Of(opaque)._stream.Write(new ReadOnlySpan<byte>(buffer, size));
             }
 
             return size;

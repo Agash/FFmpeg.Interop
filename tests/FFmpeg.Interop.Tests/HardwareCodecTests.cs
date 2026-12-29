@@ -655,10 +655,7 @@ public sealed class HardwareCodecTests
             using Frame refused = new();
             _ = Assert.ThrowsExactly<ArgumentException>(() =>
             {
-                unsafe
-                {
-                    pool.WrapD3D11Texture(bigTexture.Texture, 0, refused);
-                }
+                pool.WrapD3D11Texture(bigTexture.Texture, 0, refused);
             });
         }
 
@@ -723,7 +720,7 @@ public sealed class HardwareCodecTests
             try
             {
                 Marshal.ThrowExceptionForHR(
-                    unsafe(((ID3D12CommandQueue*)queue)->Wait((ID3D12Fence*)gate.Handle, 1))
+                    ((ID3D12CommandQueue*)queue)->Wait((ID3D12Fence*)gate.Handle, 1)
                 );
                 using Frame wrapped = new();
                 pool.WrapD3D12Texture(texture.Resource, queue, wrapped);
@@ -1266,18 +1263,12 @@ public sealed class HardwareCodecTests
             using Frame refused = new();
             ArgumentException error = Assert.ThrowsExactly<ArgumentException>(() =>
             {
-                unsafe
-                {
-                    smaller.WrapIOSurface(surface, refused);
-                }
+                smaller.WrapIOSurface(surface, refused);
             });
             StringAssert.Contains(error.Message, "64x48 '420v'");
             _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
             {
-                unsafe
-                {
-                    pool.WrapIOSurface(0, refused);
-                }
+                pool.WrapIOSurface(0, refused);
             });
         }
     }

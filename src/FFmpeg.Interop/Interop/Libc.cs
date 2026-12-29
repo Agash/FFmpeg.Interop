@@ -17,12 +17,11 @@ internal static partial class Libc
     [LibraryImport("libc", EntryPoint = "close", SetLastError = true)]
     public static safe partial int Close(int fileDescriptor);
 
-    // Blocks until the descriptor has data, or a sync file has signaled.
-    public static void WaitForInput(int fileDescriptor)
-    {
-        PollRequest request = new() { FileDescriptor = fileDescriptor, Events = 1 };
-        _ = unsafe(Poll(ref request, 1, -1));
-    }
+    // Blocks until a sync file has signalled.
+    public static void WaitToRead(int fileDescriptor) => Wait(fileDescriptor, 1);
+
+    // Blocks until everyone using a DMA-BUF is done with it.
+    public static void WaitToWrite(int fileDescriptor) => Wait(fileDescriptor, 4);
 
     /// <safety>The argument is the struct the request documents.</safety>
     [LibraryImport("libc", EntryPoint = "ioctl", SetLastError = true)]
@@ -35,6 +34,16 @@ internal static partial class Libc
     /// <safety>The count is the number of requests behind the reference: one.</safety>
     [LibraryImport("libc", EntryPoint = "poll", SetLastError = true)]
     private static unsafe partial int Poll(ref PollRequest requests, nuint count, int timeout);
+
+    private static void Wait(int fileDescriptor, short events)
+    {
+        const int interrupted = 4;
+        PollRequest request = new() { FileDescriptor = fileDescriptor, Events = events };
+
+        // SAFETY: the count is the one request.
+        while (unsafe(Poll(ref request, 1, -1)) < 0 && Marshal.GetLastPInvokeError() == interrupted)
+        { }
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct PollRequest

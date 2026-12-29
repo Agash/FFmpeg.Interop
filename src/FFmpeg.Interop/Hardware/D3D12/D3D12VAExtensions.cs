@@ -139,10 +139,7 @@ public static class D3D12VAExtensions
                 }
 
                 AVBufferRef* buffer = D3D12.WrapResource(device, resource, producerQueue);
-                unsafe
-                {
-                    pool.Adopt(destination, buffer, 0, buffer->data);
-                }
+                pool.Adopt(destination, buffer, 0, buffer->data);
             }
         }
 
@@ -187,10 +184,7 @@ public static class D3D12VAExtensions
                     readyFence,
                     readyValue
                 );
-                unsafe
-                {
-                    pool.Adopt(destination, buffer, 0, buffer->data);
-                }
+                pool.Adopt(destination, buffer, 0, buffer->data);
             }
         }
 
@@ -249,43 +243,37 @@ public static class D3D12VAExtensions
                 }
 
                 D3D12_RESOURCE_DESC source = D3D12.GetDescription(resource);
-                unsafe
+                int format = ((AVD3D12VAFramesContext*)pool.Context->hwctx)->format;
+                if (
+                    source.Dimension != D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_TEXTURE2D
+                    || (int)source.Format != format
+                    || source.Width < (ulong)pool.Width
+                    || source.Height < (uint)pool.Height
+                    || subresource >= source.DepthOrArraySize
+                )
                 {
-                    int format = ((AVD3D12VAFramesContext*)pool.Context->hwctx)->format;
-                    if (
-                        source.Dimension
-                            != D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_TEXTURE2D
-                        || (int)source.Format != format
-                        || source.Width < (ulong)pool.Width
-                        || source.Height < (uint)pool.Height
-                        || subresource >= source.DepthOrArraySize
-                    )
-                    {
-                        throw new ArgumentException(
-                            $"The resource is a {source.Dimension} of {source.Width}x{source.Height}x{source.DepthOrArraySize} in DXGI format {(int)source.Format}; copying slice {subresource} needs a 2D texture of at least {pool.Width}x{pool.Height} in format {format} with that slice.",
-                            nameof(resource)
-                        );
-                    }
-
-                    pool.GetFrame(destination);
-                    AVD3D12VAFrame* target = (AVD3D12VAFrame*)destination.Native.data[0];
-                    D3D12_RESOURCE_DESC surface = D3D12.GetDescription((nint)target->texture);
-                    D3D12PoolWork work = pool.Attachment(static p => new D3D12PoolWork(
-                        DeviceOf(p)
-                    ));
-                    work.Copy(
-                        resource,
-                        subresource,
-                        source.DepthOrArraySize,
-                        readyFence,
-                        readyValue,
-                        target,
-                        surface.DepthOrArraySize,
-                        IsTwoPlane(source.Format) ? 2 : 1,
-                        pool.Width,
-                        pool.Height
+                    throw new ArgumentException(
+                        $"The resource is a {source.Dimension} of {source.Width}x{source.Height}x{source.DepthOrArraySize} in DXGI format {(int)source.Format}; copying slice {subresource} needs a 2D texture of at least {pool.Width}x{pool.Height} in format {format} with that slice.",
+                        nameof(resource)
                     );
                 }
+
+                pool.GetFrame(destination);
+                AVD3D12VAFrame* target = (AVD3D12VAFrame*)destination.Native.data[0];
+                D3D12_RESOURCE_DESC surface = D3D12.GetDescription((nint)target->texture);
+                D3D12PoolWork work = pool.Attachment(static p => new D3D12PoolWork(DeviceOf(p)));
+                work.Copy(
+                    resource,
+                    subresource,
+                    source.DepthOrArraySize,
+                    readyFence,
+                    readyValue,
+                    target,
+                    surface.DepthOrArraySize,
+                    IsTwoPlane(source.Format) ? 2 : 1,
+                    pool.Width,
+                    pool.Height
+                );
             }
         }
     }
@@ -325,7 +313,7 @@ public static class D3D12VAExtensions
             }
 
             D3D12_RESOURCE_DESC description = D3D12.GetDescription(resource);
-            int format = unsafe(((AVD3D12VAFramesContext*)pool.Context->hwctx)->format);
+            int format = ((AVD3D12VAFramesContext*)pool.Context->hwctx)->format;
             if (
                 description.Dimension != D3D12_RESOURCE_DIMENSION.D3D12_RESOURCE_DIMENSION_TEXTURE2D
                 || description.DepthOrArraySize != 1

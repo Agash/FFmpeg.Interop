@@ -30,7 +30,7 @@ public static class DrmExtensions
         /// <summary>
         /// A DRM PRIME frame over DMA-BUFs another component produced (a PipeWire screencast, a V4L2
         /// camera), for mapping into an encoder's surfaces with
-        /// <see cref="Frame.MapTo(HardwareFramePool, Frame, HardwareMapAccess)"/> without a copy. The frame
+        /// <see cref="HardwareFrameExtensions.MapTo(Frame, HardwareFramePool, Frame, HardwareMapAccess)"/> without a copy. The frame
         /// references the file descriptors and does not close them: keep them open until the frame and
         /// every mapping of it are released.
         /// </summary>

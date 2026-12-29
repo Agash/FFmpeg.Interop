@@ -525,68 +525,6 @@ public sealed class Frame : IDisposable
     }
 
     /// <summary>
-    /// Copies between a hardware frame and a system-memory frame: downloads when this frame is in
-    /// hardware, uploads when <paramref name="destination"/> is.
-    /// </summary>
-    /// <param name="destination">
-    /// The target. A system-memory target may be empty, which picks the surface's own format; a hardware
-    /// target must already have a surface from a <see cref="HardwareFramePool"/>.
-    /// </param>
-    public void TransferTo(Frame destination)
-    {
-        ArgumentNullException.ThrowIfNull(destination);
-        unsafe
-        {
-            FFmpegError.ThrowIfError(
-                av_hwframe_transfer_data(destination.NativePointer, NativePointer, 0)
-            );
-            FFmpegError.ThrowIfError(av_frame_copy_props(destination.NativePointer, NativePointer));
-        }
-    }
-
-    /// <summary>
-    /// Downloads this hardware frame into <paramref name="destination"/>, a picture from
-    /// <paramref name="pool"/> in the first format the surface transfers to, at the surface pool's size, as
-    /// <see cref="TransferTo"/> with an empty target allocates it, so that downloading every frame
-    /// allocates nothing once warm.
-    /// </summary>
-    /// <param name="destination">The system-memory target; any picture it held is released.</param>
-    /// <param name="pool">Where the picture comes from.</param>
-    public void DownloadTo(Frame destination, FramePool pool)
-    {
-        ArgumentNullException.ThrowIfNull(destination);
-        ArgumentNullException.ThrowIfNull(pool);
-        AVFrame* source = NativePointer;
-        unsafe
-        {
-            if (source->hw_frames_ctx is null)
-            {
-                throw new InvalidOperationException("Only a hardware frame is downloaded.");
-            }
-
-            var frames = (AVHWFramesContext*)source->hw_frames_ctx->data;
-            AVPixelFormat* formats = null;
-            FFmpegError.ThrowIfError(
-                av_hwframe_transfer_get_formats(
-                    source->hw_frames_ctx,
-                    AVHWFrameTransferDirection.AV_HWFRAME_TRANSFER_DIRECTION_FROM,
-                    &formats,
-                    0
-                )
-            );
-            AVPixelFormat format = formats[0];
-            av_freep(&formats);
-
-            pool.Allocate(destination, frames->width, frames->height, new PixelFormat(format));
-            AVFrame* target = destination.NativePointer;
-            FFmpegError.ThrowIfError(av_hwframe_transfer_data(target, source, 0));
-            FFmpegError.ThrowIfError(av_frame_copy_props(target, source));
-            target->width = source->width;
-            target->height = source->height;
-        }
-    }
-
-    /// <summary>
     /// Copies this frame's picture and properties into <paramref name="destination"/>, which already holds
     /// a picture of the same size and format: on the CPU for system-memory frames, on the GPU for two
     /// Vulkan frames of one device. A GPU copy has finished when this returns, so the source may be
@@ -597,7 +535,7 @@ public sealed class Frame : IDisposable
     /// </param>
     /// <exception cref="ArgumentException">The frames differ in size, format or device.</exception>
     /// <exception cref="NotSupportedException">Hardware frames other than Vulkan, or a hardware and a
-    /// system-memory frame (use <see cref="TransferTo"/>).</exception>
+    /// system-memory frame (use <see cref="HardwareFrameExtensions.TransferTo"/>).</exception>
     public void CopyTo(Frame destination)
     {
         ArgumentNullException.ThrowIfNull(destination);
@@ -611,7 +549,7 @@ public sealed class Frame : IDisposable
                 {
                     throw new NotSupportedException(
                         $"Copying {source} to {target} is not supported: hardware frames copy between Vulkan "
-                            + $"surfaces of one device; {nameof(TransferTo)} moves pictures to and from system memory."
+                            + $"surfaces of one device; {nameof(HardwareFrameExtensions.TransferTo)} moves pictures to and from system memory."
                     );
                 }
 
@@ -632,43 +570,6 @@ public sealed class Frame : IDisposable
             }
 
             FFmpegError.ThrowIfError(av_frame_copy_props(destination.NativePointer, NativePointer));
-        }
-    }
-
-    /// <summary>
-    /// Maps this hardware frame into another representation without copying, for example a VA-API
-    /// surface to DRM PRIME descriptors, or a hardware surface into system memory.
-    /// </summary>
-    /// <param name="destination">The target, with <see cref="PixelFormat"/> set to the format to map to.</param>
-    /// <param name="access">How the mapping will be used.</param>
-    public void MapTo(Frame destination, HardwareMapAccess access)
-    {
-        ArgumentNullException.ThrowIfNull(destination);
-        FFmpegError.ThrowIfError(
-            unsafe(av_hwframe_map(destination.NativePointer, NativePointer, (int)access))
-        );
-    }
-
-    /// <summary>
-    /// Maps this frame into a surface of <paramref name="pool"/>'s device without copying: a DMA-BUF
-    /// imported with <see cref="DrmExtensions.FromDrmPrime"/> into a VA-API or Vulkan surface an encoder takes, or a
-    /// D3D11 surface into QSV.
-    /// </summary>
-    /// <param name="pool">The pool whose device and format the mapping is for.</param>
-    /// <param name="destination">The frame to receive the mapping; its previous content is released.</param>
-    /// <param name="access">How the mapping will be used.</param>
-    public void MapTo(HardwareFramePool pool, Frame destination, HardwareMapAccess access)
-    {
-        ArgumentNullException.ThrowIfNull(pool);
-        ArgumentNullException.ThrowIfNull(destination);
-        AVFrame* target = destination.NativePointer;
-        unsafe
-        {
-            av_frame_unref(target);
-            target->format = (int)pool.Format.Value;
-            target->hw_frames_ctx = pool.NewReference();
-            FFmpegError.ThrowIfError(av_hwframe_map(target, NativePointer, (int)access));
-            FFmpegError.ThrowIfError(av_frame_copy_props(target, NativePointer));
         }
     }
 
@@ -694,7 +595,7 @@ public sealed class Frame : IDisposable
             if (format.IsHardware)
             {
                 throw new InvalidOperationException(
-                    $"The frame is a {format} hardware surface; {nameof(TransferTo)} a system-memory frame to read its pixels."
+                    $"The frame is a {format} hardware surface; {nameof(HardwareFrameExtensions.TransferTo)} a system-memory frame to read its pixels."
                 );
             }
 
@@ -756,21 +657,4 @@ public sealed class Frame : IDisposable
             return new Span<T>(frame->extended_data[plane], count);
         }
     }
-}
-
-/// <summary>How a mapped hardware frame will be accessed.</summary>
-[Flags]
-public enum HardwareMapAccess
-{
-    /// <summary>The mapping will be read.</summary>
-    Read = LibAVUtil.AV_HWFRAME_MAP_READ,
-
-    /// <summary>The mapping will be written.</summary>
-    Write = LibAVUtil.AV_HWFRAME_MAP_WRITE,
-
-    /// <summary>The previous contents will be overwritten entirely, so they need not be mapped.</summary>
-    Overwrite = LibAVUtil.AV_HWFRAME_MAP_OVERWRITE,
-
-    /// <summary>Fail rather than fall back to a copy.</summary>
-    Direct = LibAVUtil.AV_HWFRAME_MAP_DIRECT,
 }

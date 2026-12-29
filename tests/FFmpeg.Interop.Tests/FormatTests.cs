@@ -163,7 +163,7 @@ public sealed class FormatTests
             ambisonic->nb_channels = 4;
             nint pointer = (nint)ambisonic;
             _ = Assert.ThrowsExactly<NotSupportedException>(() =>
-                unsafe(ChannelLayout.FromNative((AVChannelLayout*)pointer))
+                ChannelLayout.FromNative((AVChannelLayout*)pointer)
             );
         }
     }

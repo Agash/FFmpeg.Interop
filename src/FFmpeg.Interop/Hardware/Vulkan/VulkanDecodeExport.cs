@@ -46,18 +46,28 @@ internal static class VulkanDecodeExport
 
             AVHWFramesContext* parameters = (AVHWFramesContext*)frames->data;
             AVVulkanFramesContext* vulkan = (AVVulkanFramesContext*)parameters->hwctx;
-            AVVulkanDeviceContext* device = (AVVulkanDeviceContext*)
-                ((AVHWDeviceContext*)context->hw_device_ctx->data)->hwctx;
             VkImageUsageFlagBits usage = vulkan->usage & KeptUsages;
 
             ExportChain* chain = ExportChain.Allocate(requested.Length);
             int count = 0;
             try
             {
-                VulkanFunctions vk = new(device);
+                VulkanDriver device = new((AVHWDeviceContext*)context->hw_device_ctx->data);
                 foreach (ulong modifier in requested)
                 {
-                    if (Exportable(vk, device, vulkan, usage, modifier))
+                    if (
+                        VulkanImages
+                            .DmaBufFeatures(
+                                device,
+                                (vulkan->format[0], (uint)usage, vulkan->img_flags),
+                                [],
+                                vulkan->create_pnext,
+                                modifier
+                            )
+                            .HasFlag(
+                                VkExternalMemoryFeatureFlagBits.VK_EXTERNAL_MEMORY_FEATURE_EXPORTABLE_BIT
+                            )
+                    )
                     {
                         chain->Modifiers[count++] = modifier;
                     }
@@ -103,62 +113,6 @@ internal static class VulkanDecodeExport
         }
 
         return true;
-    }
-
-    // Whether the driver can decode into an image with this modifier and export its memory.
-    private static unsafe bool Exportable(
-        VulkanFunctions vk,
-        AVVulkanDeviceContext* device,
-        AVVulkanFramesContext* vulkan,
-        VkImageUsageFlagBits usage,
-        ulong modifier
-    )
-    {
-        unsafe
-        {
-            VkPhysicalDeviceImageDrmFormatModifierInfoEXT drm = new()
-            {
-                sType =
-                    VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_DRM_FORMAT_MODIFIER_INFO_EXT,
-                pNext = vulkan->create_pnext,
-                drmFormatModifier = modifier,
-                sharingMode = VkSharingMode.VK_SHARING_MODE_EXCLUSIVE,
-            };
-            VkPhysicalDeviceExternalImageFormatInfo external = new()
-            {
-                sType =
-                    VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTERNAL_IMAGE_FORMAT_INFO,
-                pNext = &drm,
-                handleType =
-                    VkExternalMemoryHandleTypeFlagBits.VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT,
-            };
-            VkPhysicalDeviceImageFormatInfo2 info = new()
-            {
-                sType = VkStructureType.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_FORMAT_INFO_2,
-                pNext = &external,
-                format = vulkan->format[0],
-                type = VkImageType.VK_IMAGE_TYPE_2D,
-                tiling = VkImageTiling.VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT,
-                usage = (uint)usage,
-                flags = vulkan->img_flags,
-            };
-            VkExternalImageFormatProperties externalProperties = new()
-            {
-                sType = VkStructureType.VK_STRUCTURE_TYPE_EXTERNAL_IMAGE_FORMAT_PROPERTIES,
-            };
-            VkImageFormatProperties2 properties = new()
-            {
-                sType = VkStructureType.VK_STRUCTURE_TYPE_IMAGE_FORMAT_PROPERTIES_2,
-                pNext = &externalProperties,
-            };
-            return vk.GetPhysicalDeviceImageFormatProperties2(device->phys_dev, &info, &properties)
-                    == VkResult.VK_SUCCESS
-                && (
-                    externalProperties.externalMemoryProperties.externalMemoryFeatures
-                    & (uint)
-                        VkExternalMemoryFeatureFlagBits.VK_EXTERNAL_MEMORY_FEATURE_EXPORTABLE_BIT
-                ) != 0;
-        }
     }
 
     // The frames context's own free, then the chain the decoder's profile came after.

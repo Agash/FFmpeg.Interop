@@ -11,9 +11,7 @@ internal sealed class VulkanQueueWork : IDisposable
 {
     private const uint ResetCommandBufferBit = 0x2;
 
-    private readonly AVHWDeviceContext* _device;
-    private readonly AVVulkanDeviceContext* _context;
-    private readonly VulkanFunctions _vk;
+    private readonly VulkanDriver _device;
     private readonly void* _queue;
     private readonly void* _pool;
     private readonly void* _done;
@@ -22,50 +20,50 @@ internal sealed class VulkanQueueWork : IDisposable
     private ulong _submitted;
     private bool _disposed;
 
+    /// <safety>The context is a Vulkan device's, and outlives this object.</safety>
     public unsafe VulkanQueueWork(AVHWDeviceContext* device)
     {
-        _device = device;
+        // SAFETY: the caller's promise; the infos and results are on this stack.
         unsafe
         {
-            _context = (AVVulkanDeviceContext*)device->hwctx;
-            _vk = new VulkanFunctions(_context);
-            Family = TransferFamily(_context);
+            _device = new VulkanDriver(device);
+            Family = TransferFamily(in _device.Native);
 
             // Queues FFmpeg created internally synchronized are only found with the flags they were created
             // with.
             VkDeviceQueueInfo2 queueInfo = new()
             {
                 sType = VkStructureType.VK_STRUCTURE_TYPE_DEVICE_QUEUE_INFO_2,
-                flags = _context->queue_flags,
+                flags = _device.Native.queue_flags,
                 queueFamilyIndex = Family,
                 queueIndex = 0,
             };
             void* queue;
-            _vk.GetDeviceQueue2(_context->act_dev, &queueInfo, &queue);
+            Vk.GetDeviceQueue2(_device.Handle, &queueInfo, &queue);
             _queue = queue;
 
             VkCommandPoolCreateInfo poolInfo = new()
             {
                 sType = VkStructureType.VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
-                flags =
-                    (uint)VkCommandPoolCreateFlagBits.VK_COMMAND_POOL_CREATE_TRANSIENT_BIT
-                    | (uint)
-                        VkCommandPoolCreateFlagBits.VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT,
+                flags = (uint)(
+                    VkCommandPoolCreateFlagBits.VK_COMMAND_POOL_CREATE_TRANSIENT_BIT
+                    | VkCommandPoolCreateFlagBits.VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT
+                ),
                 queueFamilyIndex = Family,
             };
             void* pool;
             VulkanFunctions.Check(
-                _vk.CreateCommandPool(_context->act_dev, &poolInfo, _context->alloc, &pool),
+                Vk.CreateCommandPool(_device.Handle, &poolInfo, _device.Allocator, &pool),
                 "vkCreateCommandPool"
             );
             _pool = pool;
             try
             {
-                _done = Timeline(_vk, _context);
+                _done = _device.CreateTimeline();
             }
             catch
             {
-                _vk.DestroyCommandPool(_context->act_dev, _pool, _context->alloc);
+                Vk.DestroyCommandPool(_device.Handle, _pool, _device.Allocator);
                 throw;
             }
         }
@@ -74,37 +72,9 @@ internal sealed class VulkanQueueWork : IDisposable
     // The queue family the work runs on.
     public uint Family { get; }
 
-    public VulkanFunctions Functions => _vk;
+    public VulkanDriver Device => _device;
 
-    public AVVulkanDeviceContext* Context => _context;
-
-    // The device the work runs on.
-    public AVHWDeviceContext* Device => _device;
-
-    // A timeline semaphore starting at zero, on the device.
-    public static unsafe void* Timeline(VulkanFunctions vk, AVVulkanDeviceContext* context)
-    {
-        VkSemaphoreTypeCreateInfo type = new()
-        {
-            sType = VkStructureType.VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO,
-            semaphoreType = VkSemaphoreType.VK_SEMAPHORE_TYPE_TIMELINE,
-        };
-        VkSemaphoreCreateInfo info = new()
-        {
-            sType = VkStructureType.VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO,
-            pNext = &type,
-        };
-        void* semaphore;
-        unsafe
-        {
-            VulkanFunctions.Check(
-                vk.CreateSemaphore(context->act_dev, &info, context->alloc, &semaphore),
-                "vkCreateSemaphore"
-            );
-        }
-
-        return semaphore;
-    }
+    private ref readonly VulkanFunctions Vk => ref _device.Functions;
 
     // A command buffer to record into, begun for one submission.
     public void* Begin()
@@ -117,7 +87,7 @@ internal sealed class VulkanQueueWork : IDisposable
             if (_free.TryPop(out nint reused))
             {
                 commands = (void*)reused;
-                VulkanFunctions.Check(_vk.ResetCommandBuffer(commands, 0), "vkResetCommandBuffer");
+                VulkanFunctions.Check(Vk.ResetCommandBuffer(commands, 0), "vkResetCommandBuffer");
             }
             else
             {
@@ -129,7 +99,7 @@ internal sealed class VulkanQueueWork : IDisposable
                     commandBufferCount = 1,
                 };
                 VulkanFunctions.Check(
-                    _vk.AllocateCommandBuffers(_context->act_dev, &allocate, &commands),
+                    Vk.AllocateCommandBuffers(_device.Handle, &allocate, &commands),
                     "vkAllocateCommandBuffers"
                 );
             }
@@ -140,28 +110,28 @@ internal sealed class VulkanQueueWork : IDisposable
                 flags = (uint)
                     VkCommandBufferUsageFlagBits.VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,
             };
-            VulkanFunctions.Check(_vk.BeginCommandBuffer(commands, &begin), "vkBeginCommandBuffer");
+            VulkanFunctions.Check(Vk.BeginCommandBuffer(commands, &begin), "vkBeginCommandBuffer");
         }
 
         return commands;
     }
 
-    // Records image barriers into a begun command buffer.
+    // Records image barriers into a begun command buffer, between everything before and the given stages
+    // after.
     public unsafe void Barriers(
         void* commands,
         ReadOnlySpan<VkImageMemoryBarrier> barriers,
-        VkPipelineStageFlagBits sourceStages,
-        VkPipelineStageFlagBits destinationStages
+        VkPipelineStageFlagBits stages
     )
     {
         unsafe
         {
             fixed (VkImageMemoryBarrier* barrier = barriers)
             {
-                _vk.CmdPipelineBarrier(
+                Vk.CmdPipelineBarrier(
                     commands,
-                    (uint)sourceStages,
-                    (uint)destinationStages,
+                    (uint)VkPipelineStageFlagBits.VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
+                    (uint)stages,
                     0,
                     0,
                     null,
@@ -186,11 +156,11 @@ internal sealed class VulkanQueueWork : IDisposable
     {
         unsafe
         {
-            VulkanFunctions.Check(_vk.EndCommandBuffer(commands), "vkEndCommandBuffer");
+            VulkanFunctions.Check(Vk.EndCommandBuffer(commands), "vkEndCommandBuffer");
             int images = 0;
             foreach (nint frame in frames)
             {
-                images += Images((AVVkFrame*)frame);
+                images += VulkanImages.Count(in *(AVVkFrame*)frame);
             }
 
             int waited = images + after.Length;
@@ -204,7 +174,7 @@ internal sealed class VulkanQueueWork : IDisposable
             foreach (nint frame in frames)
             {
                 AVVkFrame* vkf = (AVVkFrame*)frame;
-                for (int i = 0; i < Images(vkf); i++, n++)
+                for (int i = 0; i < VulkanImages.Count(in *vkf); i++, n++)
                 {
                     semaphores[n] = vkf->sem[i];
                     waits[n] = vkf->sem_value[i];
@@ -261,14 +231,14 @@ internal sealed class VulkanQueueWork : IDisposable
 
             // FFmpeg 9 still locks every queue around its own submissions, so this does too.
 #pragma warning disable CS0612 // Deprecated for VK_KHR_internally_synchronized_queues, which FFmpeg 9 itself still pairs with these locks.
-            _context->lock_queue(_device, Family, 0);
+            _device.Native.lock_queue(_device.Context, Family, 0);
             try
             {
-                VulkanFunctions.Check(_vk.QueueSubmit(_queue, 1, &submit, null), "vkQueueSubmit");
+                VulkanFunctions.Check(Vk.QueueSubmit(_queue, 1, &submit, null), "vkQueueSubmit");
             }
             finally
             {
-                _context->unlock_queue(_device, Family, 0);
+                _device.Native.unlock_queue(_device.Context, Family, 0);
             }
 #pragma warning restore CS0612
 
@@ -286,7 +256,7 @@ internal sealed class VulkanQueueWork : IDisposable
             unsafe
             {
                 VulkanFunctions.Check(
-                    _vk.GetSemaphoreCounterValue(_context->act_dev, _done, &value),
+                    Vk.GetSemaphoreCounterValue(_device.Handle, _done, &value),
                     "vkGetSemaphoreCounterValue"
                 );
             }
@@ -296,38 +266,9 @@ internal sealed class VulkanQueueWork : IDisposable
     }
 
     // Blocks until the work that completes at a value of this object's timeline has run.
-    public void Wait(ulong value)
-    {
-        void* done = _done;
-        VkSemaphoreWaitInfo wait = new()
-        {
-            sType = VkStructureType.VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO,
-            semaphoreCount = 1,
-            pSemaphores = &done,
-            pValues = &value,
-        };
-        unsafe
-        {
-            VulkanFunctions.Check(
-                _vk.WaitSemaphores(_context->act_dev, &wait, ulong.MaxValue),
-                "vkWaitSemaphores"
-            );
-        }
-    }
-
-    public static unsafe int Images(AVVkFrame* frame)
-    {
-        int count = 0;
-        unsafe
-        {
-            while (count < 8 && frame->img[count] is not null)
-            {
-                count++;
-            }
-        }
-
-        return count;
-    }
+    public void Wait(ulong value) =>
+        // SAFETY: the semaphore is this object's timeline.
+        VulkanFunctions.Check(unsafe(_device.TryWait(_done, value)), "vkWaitSemaphores");
 
     public void Dispose()
     {
@@ -340,8 +281,8 @@ internal sealed class VulkanQueueWork : IDisposable
         Wait(_submitted);
         unsafe
         {
-            _vk.DestroyCommandPool(_context->act_dev, _pool, _context->alloc);
-            _vk.DestroySemaphore(_context->act_dev, _done, _context->alloc);
+            Vk.DestroyCommandPool(_device.Handle, _pool, _device.Allocator);
+            _device.DestroySemaphore(_done);
         }
     }
 
@@ -352,15 +293,7 @@ internal sealed class VulkanQueueWork : IDisposable
             return;
         }
 
-        ulong completed;
-        unsafe
-        {
-            VulkanFunctions.Check(
-                _vk.GetSemaphoreCounterValue(_context->act_dev, _done, &completed),
-                "vkGetSemaphoreCounterValue"
-            );
-        }
-
+        ulong completed = Completed;
         while (
             _pending.TryPeek(out (ulong Value, nint Commands) oldest) && oldest.Value <= completed
         )
@@ -371,21 +304,18 @@ internal sealed class VulkanQueueWork : IDisposable
     }
 
     // The first queue family FFmpeg opened that can transfer; graphics and compute queues always can.
-    private static unsafe uint TransferFamily(AVVulkanDeviceContext* context)
+    private static uint TransferFamily(ref readonly AVVulkanDeviceContext device)
     {
         const VkQueueFlagBits transfer =
             VkQueueFlagBits.VK_QUEUE_TRANSFER_BIT
             | VkQueueFlagBits.VK_QUEUE_COMPUTE_BIT
             | VkQueueFlagBits.VK_QUEUE_GRAPHICS_BIT;
-        unsafe
+        for (int i = 0; i < device.nb_qf; i++)
         {
-            for (int i = 0; i < context->nb_qf; i++)
+            ref readonly AVVulkanDeviceQueueFamily queues = ref device.qf[i];
+            if (queues.num > 0 && (queues.flags & transfer) != 0)
             {
-                AVVulkanDeviceQueueFamily queues = context->qf[i];
-                if (queues.num > 0 && (queues.flags & transfer) != 0)
-                {
-                    return (uint)queues.idx;
-                }
+                return (uint)queues.idx;
             }
         }
 

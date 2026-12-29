@@ -175,19 +175,14 @@ internal sealed class D3D12PoolWork(nint device) : IDisposable
                 _copyQueue = D3D12.CreateQueue(device, Copy);
                 Guid iid = typeof(ID3D12CommandAllocator).GUID;
                 void* created;
-                unsafe
-                {
-                    Marshal.ThrowExceptionForHR(
-                        d3d12->CreateCommandAllocator(Copy, &iid, &created)
-                    );
-                    _allocator = (ID3D12CommandAllocator*)created;
-                    iid = typeof(ID3D12GraphicsCommandList).GUID;
-                    Marshal.ThrowExceptionForHR(
-                        d3d12->CreateCommandList(0, Copy, _allocator, null, &iid, &created)
-                    );
-                    _list = (ID3D12GraphicsCommandList*)created;
-                    Marshal.ThrowExceptionForHR(_list->Close());
-                }
+                Marshal.ThrowExceptionForHR(d3d12->CreateCommandAllocator(Copy, &iid, &created));
+                _allocator = (ID3D12CommandAllocator*)created;
+                iid = typeof(ID3D12GraphicsCommandList).GUID;
+                Marshal.ThrowExceptionForHR(
+                    d3d12->CreateCommandList(0, Copy, _allocator, null, &iid, &created)
+                );
+                _list = (ID3D12GraphicsCommandList*)created;
+                Marshal.ThrowExceptionForHR(_list->Close());
 
                 _copied = D3D12.CreateFence(device);
             }

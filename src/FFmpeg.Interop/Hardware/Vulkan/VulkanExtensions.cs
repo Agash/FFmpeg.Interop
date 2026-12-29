@@ -37,32 +37,11 @@ public static class VulkanExtensions
         /// extension it wanted that the driver offers, so a missing one means the GPU or driver lacks it.
         /// Empty for other device types.
         /// </summary>
-        public ImmutableArray<string> VulkanDeviceExtensions
-        {
-            get
-            {
-                if (device.Type != HardwareDeviceType.Vulkan)
-                {
-                    return [];
-                }
-
-                unsafe
-                {
-                    AVVulkanDeviceContext* context = (AVVulkanDeviceContext*)device.Context->hwctx;
-                    ImmutableArray<string>.Builder names = ImmutableArray.CreateBuilder<string>(
-                        context->nb_enabled_dev_extensions
-                    );
-                    for (int i = 0; i < context->nb_enabled_dev_extensions; i++)
-                    {
-                        names.Add(
-                            NativeString.Read(context->enabled_dev_extensions[i]) ?? string.Empty
-                        );
-                    }
-
-                    return names.MoveToImmutable();
-                }
-            }
-        }
+        public ImmutableArray<string> VulkanDeviceExtensions =>
+            device.Type == HardwareDeviceType.Vulkan
+                // SAFETY: the device object keeps its context.
+                ? unsafe(new VulkanDriver(device.Context)).EnabledExtensions()
+                : [];
 
         /// <summary>
         /// Whether a <see cref="HardwareDeviceType.Vulkan"/> device can decode a codec with Vulkan Video,

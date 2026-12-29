@@ -45,7 +45,7 @@ public readonly record struct CodecId(AVCodecID Value)
     public MediaType MediaType => (MediaType)LibAVCodec.avcodec_get_type(Value);
 
     /// <inheritdoc/>
-    public override string ToString() => unsafe(unsafe(unsafe(unsafe(Name))));
+    public override string ToString() => unsafe(((Name)));
 
     /// <summary>Wraps a native identifier.</summary>
     /// <param name="value">The native identifier.</param>

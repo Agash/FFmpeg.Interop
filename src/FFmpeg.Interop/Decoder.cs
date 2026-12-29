@@ -11,7 +11,7 @@ public sealed record DecoderOptions
 {
     /// <summary>
     /// Decode on this device. The decoder outputs hardware frames in the device's format; use
-    /// <see cref="Frame.TransferTo"/> or <see cref="Frame.MapTo(Frame, HardwareMapAccess)"/> to get at the pixels.
+    /// <see cref="HardwareFrameExtensions.TransferTo"/> or <see cref="HardwareFrameExtensions.MapTo(Frame, Frame, HardwareMapAccess)"/> to get at the pixels.
     /// </summary>
     public HardwareDevice? HardwareDevice { get; init; }
 
@@ -57,7 +57,7 @@ public sealed record DecoderOptions
 
     /// <summary>
     /// On a <see cref="HardwareDeviceType.Vulkan"/> device (Linux), DRM format modifiers to decode into,
-    /// on memory that can be exported, so <see cref="Frame.MapTo(Frame, HardwareMapAccess)"/> to
+    /// on memory that can be exported, so <see cref="HardwareFrameExtensions.MapTo(Frame, Frame, HardwareMapAccess)"/> to
     /// <see cref="PixelFormat.DrmPrime"/> shares each picture as a DMA-BUF without a copy. The driver picks
     /// among those of them it can decode into, and a stream none of them suits fails to decode. Empty
     /// keeps FFmpeg's own surfaces, which stay on the device.

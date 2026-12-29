@@ -177,34 +177,25 @@ public sealed class SurfaceViewTests
                 Assert.IsTrue(
                     Throws(() =>
                     {
-                        unsafe
-                        {
-                            _ = new DrmFrameDescriptor((AVDRMFrameDescriptor*)address).GetObject(1);
-                        }
+                        _ = new DrmFrameDescriptor((AVDRMFrameDescriptor*)address).GetObject(1);
                     })
                 );
                 Assert.IsTrue(
                     Throws(() =>
                     {
-                        unsafe
-                        {
-                            _ = new DrmFrameDescriptor((AVDRMFrameDescriptor*)address).GetPlane(
+                        _ = new DrmFrameDescriptor((AVDRMFrameDescriptor*)address).GetPlane(
                                 1,
                                 0
                             );
-                        }
                     })
                 );
                 Assert.IsTrue(
                     Throws(() =>
                     {
-                        unsafe
-                        {
-                            _ = new DrmFrameDescriptor((AVDRMFrameDescriptor*)address).GetPlane(
+                        _ = new DrmFrameDescriptor((AVDRMFrameDescriptor*)address).GetPlane(
                                 0,
                                 2
                             );
-                        }
                     })
                 );
             }
@@ -249,10 +240,7 @@ public sealed class SurfaceViewTests
                 Assert.IsTrue(
                     Throws(() =>
                     {
-                        unsafe
-                        {
-                            _ = new VulkanFrame((AVVkFrame*)address).GetImage(2);
-                        }
+                        _ = new VulkanFrame((AVVkFrame*)address).GetImage(2);
                     })
                 );
             }

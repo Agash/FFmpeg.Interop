@@ -54,7 +54,7 @@ internal static partial class Dxgi
                 DXGI_ADAPTER_DESC1 description;
 
                 // SAFETY: the adapter is the one the factory just returned.
-                Marshal.ThrowExceptionForHR(unsafe(adapter->GetDesc1(&description)));
+                Marshal.ThrowExceptionForHR(adapter->GetDesc1(&description));
                 ReadOnlySpan<char> name = MemoryMarshal.Cast<ushort, char>(description.Description);
                 int end = name.IndexOf('\0');
                 return new GpuAdapter

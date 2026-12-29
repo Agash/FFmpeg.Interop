@@ -99,25 +99,9 @@ internal readonly struct VulkanFunctions
         VkResult> GetMemoryFdProperties;
     public readonly delegate* unmanaged[Stdcall]<
         void*,
-        VkMemoryGetFdInfoKHR*,
-        int*,
-        VkResult> GetMemoryFd;
-    public readonly delegate* unmanaged[Stdcall]<
-        void*,
         VkSemaphoreGetFdInfoKHR*,
         int*,
         VkResult> GetSemaphoreFd;
-    public readonly delegate* unmanaged[Stdcall]<
-        void*,
-        void*,
-        VkImageDrmFormatModifierPropertiesEXT*,
-        VkResult> GetImageDrmFormatModifierProperties;
-    public readonly delegate* unmanaged[Stdcall]<
-        void*,
-        void*,
-        VkImageSubresource*,
-        VkSubresourceLayout*,
-        void> GetImageSubresourceLayout;
     public readonly delegate* unmanaged[Stdcall]<
         void*,
         VkMemoryAllocateInfo*,
@@ -150,7 +134,7 @@ internal readonly struct VulkanFunctions
                 context,
                 "vkGetDeviceProcAddr"
             );
-            void* Device(string name) => unsafe(Load(getDeviceProcAddr, context->act_dev, name));
+            void* Device(string name) => Load(getDeviceProcAddr, context->act_dev, name);
 
             CreateCommandPool = (delegate* unmanaged[Stdcall]<
                 void*,
@@ -227,67 +211,40 @@ internal readonly struct VulkanFunctions
             DestroySemaphore = (delegate* unmanaged[Stdcall]<void*, void*, void*, void>)Device(
                 "vkDestroySemaphore"
             );
-            unsafe
-            {
-                ImportSemaphoreFd = (delegate* unmanaged[Stdcall]<
-                    void*,
-                    VkImportSemaphoreFdInfoKHR*,
-                    VkResult>)Optional(
-                    getDeviceProcAddr,
-                    context->act_dev,
-                    "vkImportSemaphoreFdKHR"
-                );
-                CreateImage = (delegate* unmanaged[Stdcall]<
-                    void*,
-                    VkImageCreateInfo*,
-                    void*,
-                    void**,
-                    VkResult>)Device("vkCreateImage");
-                DestroyImage = (delegate* unmanaged[Stdcall]<void*, void*, void*, void>)Device(
-                    "vkDestroyImage"
-                );
-                GetImageMemoryRequirements2 = (delegate* unmanaged[Stdcall]<
-                    void*,
-                    VkImageMemoryRequirementsInfo2*,
-                    VkMemoryRequirements2*,
-                    void>)Device("vkGetImageMemoryRequirements2");
-                GetMemoryFdProperties = (delegate* unmanaged[Stdcall]<
-                    void*,
-                    VkExternalMemoryHandleTypeFlagBits,
-                    int,
-                    VkMemoryFdPropertiesKHR*,
-                    VkResult>)Optional(
-                    getDeviceProcAddr,
-                    context->act_dev,
-                    "vkGetMemoryFdPropertiesKHR"
-                );
-                GetMemoryFd = (delegate* unmanaged[Stdcall]<
-                    void*,
-                    VkMemoryGetFdInfoKHR*,
-                    int*,
-                    VkResult>)Optional(getDeviceProcAddr, context->act_dev, "vkGetMemoryFdKHR");
-                GetSemaphoreFd = (delegate* unmanaged[Stdcall]<
-                    void*,
-                    VkSemaphoreGetFdInfoKHR*,
-                    int*,
-                    VkResult>)Optional(getDeviceProcAddr, context->act_dev, "vkGetSemaphoreFdKHR");
-                GetImageDrmFormatModifierProperties = (delegate* unmanaged[Stdcall]<
-                    void*,
-                    void*,
-                    VkImageDrmFormatModifierPropertiesEXT*,
-                    VkResult>)Optional(
-                    getDeviceProcAddr,
-                    context->act_dev,
-                    "vkGetImageDrmFormatModifierPropertiesEXT"
-                );
-            }
+            ImportSemaphoreFd = (delegate* unmanaged[Stdcall]<
+                void*,
+                VkImportSemaphoreFdInfoKHR*,
+                VkResult>)Optional(getDeviceProcAddr, context->act_dev, "vkImportSemaphoreFdKHR");
+            CreateImage = (delegate* unmanaged[Stdcall]<
+                void*,
+                VkImageCreateInfo*,
+                void*,
+                void**,
+                VkResult>)Device("vkCreateImage");
+            DestroyImage = (delegate* unmanaged[Stdcall]<void*, void*, void*, void>)Device(
+                "vkDestroyImage"
+            );
+            GetImageMemoryRequirements2 = (delegate* unmanaged[Stdcall]<
+                void*,
+                VkImageMemoryRequirementsInfo2*,
+                VkMemoryRequirements2*,
+                void>)Device("vkGetImageMemoryRequirements2");
+            GetMemoryFdProperties = (delegate* unmanaged[Stdcall]<
+                void*,
+                VkExternalMemoryHandleTypeFlagBits,
+                int,
+                VkMemoryFdPropertiesKHR*,
+                VkResult>)Optional(
+                getDeviceProcAddr,
+                context->act_dev,
+                "vkGetMemoryFdPropertiesKHR"
+            );
+            GetSemaphoreFd = (delegate* unmanaged[Stdcall]<
+                void*,
+                VkSemaphoreGetFdInfoKHR*,
+                int*,
+                VkResult>)Optional(getDeviceProcAddr, context->act_dev, "vkGetSemaphoreFdKHR");
 
-            GetImageSubresourceLayout = (delegate* unmanaged[Stdcall]<
-                void*,
-                void*,
-                VkImageSubresource*,
-                VkSubresourceLayout*,
-                void>)Device("vkGetImageSubresourceLayout");
             AllocateMemory = (delegate* unmanaged[Stdcall]<
                 void*,
                 VkMemoryAllocateInfo*,
