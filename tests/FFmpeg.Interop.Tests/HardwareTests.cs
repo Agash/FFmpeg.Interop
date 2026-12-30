@@ -1,3 +1,4 @@
+#pragma warning disable IDE0380 // The modifier makes the callers vouch for what they pass (see the safety notes); the rule only looks at the body.
 namespace FFmpeg.Interop.Tests;
 
 /// <summary>
@@ -277,7 +278,7 @@ public sealed class HardwareTests(TestContext context)
 
     // A D3D11 texture array with no bind flags cannot be created for NV12; decoder output is the use
     // FFmpeg's own D3D11 pools are made for.
-    internal static unsafe void UseAsDecoderTarget(HardwareFramePool pool)
+    internal static void UseAsDecoderTarget(HardwareFramePool pool)
     {
         const uint D3D11BindDecoder = 0x200;
         // SAFETY: a D3D11 pool's hwctx is this structure, and the pool is not initialised yet.

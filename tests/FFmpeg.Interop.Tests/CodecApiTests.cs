@@ -258,7 +258,7 @@ public sealed class CodecApiTests(TestContext context)
     }
 
     [TestMethod]
-    public unsafe void NativeMemoryLease_Pin_UnpinsOnDispose()
+    public void NativeMemoryLease_Pin_UnpinsOnDispose()
     {
         using Packet packet = new();
         packet.CopyFrom([1, 2, 3]);

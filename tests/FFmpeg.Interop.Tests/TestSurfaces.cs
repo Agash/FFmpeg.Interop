@@ -12,7 +12,7 @@ internal static class TestSurfaces
     // The list a DMA-BUF producer's pool allocates from: linear, which every importer reads. Lives as long
     // as the process, as the pools that point at it allocate lazily.
     // SAFETY: made once and never freed, so every pool may point to it.
-    private static readonly unsafe VkImageDrmFormatModifierListCreateInfoEXT* _linearOnly =
+    private static readonly VkImageDrmFormatModifierListCreateInfoEXT* _linearOnly =
         unsafe(Linear());
 
     // A pool that hands its pictures out as DMA-BUFs, the way a producer allocates them: linear images
@@ -128,7 +128,7 @@ internal static class TestSurfaces
         return pixels;
     }
 
-    private static unsafe VkImageDrmFormatModifierListCreateInfoEXT* Linear()
+    private static VkImageDrmFormatModifierListCreateInfoEXT* Linear()
     {
         ulong* modifiers = (ulong*)
             System.Runtime.InteropServices.NativeMemory.AllocZeroed(sizeof(ulong));

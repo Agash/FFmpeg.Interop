@@ -94,7 +94,7 @@ public sealed class CodecTests
     }
 
     [TestMethod]
-    public unsafe void Default_HasNoCodec()
+    public void Default_HasNoCodec()
     {
         Codec none = default;
 

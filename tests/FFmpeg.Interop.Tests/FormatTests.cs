@@ -11,7 +11,7 @@ public sealed class FormatTests
     // Codec exposes FFmpeg's configuration tables in place as spans of these types, which is only sound
     // while each has exactly the layout of the native element.
     [TestMethod]
-    public unsafe void ManagedValueTypes_HaveTheNativeLayout()
+    public void ManagedValueTypes_HaveTheNativeLayout()
     {
         Assert.AreEqual(sizeof(AVPixelFormat), sizeof(PixelFormat));
         Assert.AreEqual(sizeof(AVSampleFormat), sizeof(SampleFormat));
@@ -24,7 +24,7 @@ public sealed class FormatTests
     }
 
     [TestMethod]
-    public unsafe void PixelFormat_ReportsFFmpegsDescriptor()
+    public void PixelFormat_ReportsFFmpegsDescriptor()
     {
         Assert.AreEqual("yuv420p", PixelFormat.Yuv420P.Name);
         Assert.AreEqual("yuv420p", PixelFormat.Yuv420P.ToString());
@@ -151,7 +151,7 @@ public sealed class FormatTests
     }
 
     [TestMethod]
-    public unsafe void ChannelLayout_OtherOrders_AreHandled()
+    public void ChannelLayout_OtherOrders_AreHandled()
     {
         AVChannelLayout unspecified = new()
         {

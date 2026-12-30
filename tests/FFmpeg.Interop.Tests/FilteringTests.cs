@@ -310,7 +310,7 @@ public sealed class FilteringTests
     }
 
     [TestMethod]
-    public unsafe void BitstreamFilter_PassesPacketsThroughInOrder()
+    public void BitstreamFilter_PassesPacketsThroughInOrder()
     {
         AVCodecParameters* parameters = LibAVCodec.avcodec_parameters_alloc();
         // SAFETY: the parameters are freed once, at the end of this block.
@@ -347,7 +347,7 @@ public sealed class FilteringTests
     }
 
     [TestMethod]
-    public unsafe void BitstreamFilter_UnknownName_Throws() =>
+    public void BitstreamFilter_UnknownName_Throws() =>
         // SAFETY: the name is refused before the parameters are read.
         _ = Assert.ThrowsExactly<FFmpegException>(() =>
             unsafe(BitstreamFilter.Create("no_such_bsf", parameters: null, new Rational(1, 30)))

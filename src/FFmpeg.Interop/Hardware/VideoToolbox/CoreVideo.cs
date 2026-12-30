@@ -1,3 +1,4 @@
+#pragma warning disable IDE0380 // The modifier makes the callers vouch for what they pass (see the safety notes); the rule only looks at the body.
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
@@ -18,8 +19,7 @@ internal static partial class CoreVideo
         "/System/Library/Frameworks/IOSurface.framework/IOSurface";
 
     // The FFmpeg format of a CoreVideo pixel format (a four-character code), in video or full range.
-    public static PixelFormat PixelFormatOf(uint format) =>
-        new(av_map_videotoolbox_format_to_pixfmt(format));
+    public static PixelFormat PixelFormatOf(uint format) => new(MapPixelFormat(format));
 
     // A +1 CVPixelBuffer over the surface, sharing its memory.
 
@@ -62,8 +62,8 @@ internal static partial class CoreVideo
         unsafe(CVPixelBufferGetIOSurface(pixelBuffer));
 
     /// <safety>The function takes no pointer.</safety>
-    [LibraryImport("avutil")]
-    private static safe partial AVPixelFormat av_map_videotoolbox_format_to_pixfmt(uint format);
+    [LibraryImport("avutil", EntryPoint = "av_map_videotoolbox_format_to_pixfmt")]
+    private static safe partial AVPixelFormat MapPixelFormat(uint format);
 
     /// <safety>Every argument is a live object of the type the function takes.</safety>
     [LibraryImport(CoreVideoLibrary)]

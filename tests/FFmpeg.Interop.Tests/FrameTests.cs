@@ -447,7 +447,7 @@ public sealed class FrameTests
     }
 
     [TestMethod]
-    public unsafe void Dispose_ThenUse_ThrowsObjectDisposed()
+    public void Dispose_ThenUse_ThrowsObjectDisposed()
     {
         Frame frame = new();
         frame.Dispose();

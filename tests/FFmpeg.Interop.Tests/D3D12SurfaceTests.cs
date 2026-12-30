@@ -174,7 +174,7 @@ public sealed class D3D12SurfaceTests(TestContext context)
     [TestCategory("RequiresNvidia")]
     [System.Runtime.Versioning.SupportedOSPlatform("windows10.0.10240")]
     [OSCondition(OperatingSystems.Windows)]
-    public unsafe void WrapD3D12Texture_IsReadyWhenTheProducersQueueGetsThere()
+    public void WrapD3D12Texture_IsReadyWhenTheProducersQueueGetsThere()
     {
         using var device = HardwareDevice.CreateForAdapter(
             HardwareDeviceType.D3D12VA,
@@ -253,7 +253,7 @@ public sealed class D3D12SurfaceTests(TestContext context)
     [TestCategory("RequiresNvidia")]
     [System.Runtime.Versioning.SupportedOSPlatform("windows10.0.10240")]
     [OSCondition(OperatingSystems.Windows)]
-    public unsafe void WrapD3D12Texture_WithAReadyFence_FollowsItWithoutAdvancingIt()
+    public void WrapD3D12Texture_WithAReadyFence_FollowsItWithoutAdvancingIt()
     {
         using var device = HardwareDevice.CreateForAdapter(
             HardwareDeviceType.D3D12VA,
@@ -321,7 +321,7 @@ public sealed class D3D12SurfaceTests(TestContext context)
     [TestCategory("RequiresNvidia")]
     [System.Runtime.Versioning.SupportedOSPlatform("windows10.0.10240")]
     [OSCondition(OperatingSystems.Windows)]
-    public unsafe void CopyFromD3D12Texture_TakesTheTopLeftOfALargerTexture()
+    public void CopyFromD3D12Texture_TakesTheTopLeftOfALargerTexture()
     {
         using var device = HardwareDevice.CreateForAdapter(
             HardwareDeviceType.D3D12VA,

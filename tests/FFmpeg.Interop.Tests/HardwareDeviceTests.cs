@@ -6,7 +6,7 @@ namespace FFmpeg.Interop.Tests;
 public sealed class HardwareDeviceTests
 {
     [TestMethod]
-    public unsafe void Share_KeepsTheDeviceOpen_AfterTheOriginalIsDisposed()
+    public void Share_KeepsTheDeviceOpen_AfterTheOriginalIsDisposed()
     {
         HardwareDeviceType[] types =
         [

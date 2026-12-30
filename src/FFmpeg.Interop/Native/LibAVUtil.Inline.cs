@@ -1,7 +1,9 @@
+#pragma warning disable IDE0380 // The modifier makes the callers vouch for what they pass (see the safety notes); the rule only looks at the body.
 using System.Runtime.InteropServices;
 
 // This file mirrors FFmpeg's static inline functions and function-like macros under their native
 // names, like the generated bindings beside it, so FFmpeg's documentation applies unchanged.
+#pragma warning disable SA1300 // They keep FFmpeg's own names.
 #pragma warning disable CA1707 // Identifiers should not contain underscores
 #pragma warning disable IDE1006 // Naming rule violation
 

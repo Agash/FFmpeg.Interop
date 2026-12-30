@@ -1,3 +1,4 @@
+#pragma warning disable IDE0380 // The modifier makes the callers vouch for what they pass (see the safety notes); the rule only looks at the body.
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
@@ -26,8 +27,8 @@ internal sealed partial class DrmTimeline : IDisposable
             );
         }
 
-        Check(drmSyncobjCreate(_drm, 0, out _handle), "drmSyncobjCreate");
-        Check(drmSyncobjHandleToFD(_drm, _handle, out int fd), "drmSyncobjHandleToFD");
+        Check(Create(_drm, 0, out _handle), "drmSyncobjCreate");
+        Check(HandleToFD(_drm, _handle, out int fd), "drmSyncobjHandleToFD");
         Fd = fd;
     }
 
@@ -39,17 +40,14 @@ internal sealed partial class DrmTimeline : IDisposable
         // SAFETY: both arrays are the one variable each, as the count says.
         unsafe
         {
-            Check(
-                drmSyncobjTimelineSignal(_drm, ref handle, ref point, 1),
-                "drmSyncobjTimelineSignal"
-            );
+            Check(TimelineSignal(_drm, ref handle, ref point, 1), "drmSyncobjTimelineSignal");
         }
     }
 
     public void Dispose()
     {
         _ = Close(Fd);
-        _ = drmSyncobjDestroy(_drm, _handle);
+        _ = Destroy(_drm, _handle);
         _ = Close(_drm);
     }
 
@@ -77,16 +75,16 @@ internal sealed partial class DrmTimeline : IDisposable
     private static safe partial int Close(int fd);
 
     /// <safety>It takes no pointer from the caller.</safety>
-    [LibraryImport("libdrm.so.2")]
-    private static safe partial int drmSyncobjCreate(int fd, uint flags, out uint handle);
+    [LibraryImport("libdrm.so.2", EntryPoint = "drmSyncobjCreate")]
+    private static safe partial int Create(int fd, uint flags, out uint handle);
 
     /// <safety>It takes no pointer from the caller.</safety>
-    [LibraryImport("libdrm.so.2")]
-    private static safe partial int drmSyncobjHandleToFD(int fd, uint handle, out int objectFd);
+    [LibraryImport("libdrm.so.2", EntryPoint = "drmSyncobjHandleToFD")]
+    private static safe partial int HandleToFD(int fd, uint handle, out int objectFd);
 
     /// <safety>The count is the length of both arrays.</safety>
-    [LibraryImport("libdrm.so.2")]
-    private static unsafe partial int drmSyncobjTimelineSignal(
+    [LibraryImport("libdrm.so.2", EntryPoint = "drmSyncobjTimelineSignal")]
+    private static unsafe partial int TimelineSignal(
         int fd,
         ref uint handles,
         ref ulong points,
@@ -94,6 +92,6 @@ internal sealed partial class DrmTimeline : IDisposable
     );
 
     /// <safety>It takes no pointer from the caller.</safety>
-    [LibraryImport("libdrm.so.2")]
-    private static safe partial int drmSyncobjDestroy(int fd, uint handle);
+    [LibraryImport("libdrm.so.2", EntryPoint = "drmSyncobjDestroy")]
+    private static safe partial int Destroy(int fd, uint handle);
 }

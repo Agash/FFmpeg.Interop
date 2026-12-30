@@ -88,7 +88,7 @@ public sealed class ErrorAndRationalTests
         Assert.AreEqual(Errno.EINVAL, AVUNERROR(AVERROR(Errno.EINVAL)));
 
     [TestMethod]
-    public unsafe void AvXIfNull_PrefersTheFirstPointer()
+    public void AvXIfNull_PrefersTheFirstPointer()
     {
         int a = 1;
         int b = 2;
@@ -102,7 +102,7 @@ public sealed class ErrorAndRationalTests
     }
 
     [TestMethod]
-    public unsafe void AvMakeErrorString_WritesTheDescriptionIntoTheBuffer()
+    public void AvMakeErrorString_WritesTheDescriptionIntoTheBuffer()
     {
         TestNatives.Require();
         sbyte* buffer = stackalloc sbyte[AV_ERROR_MAX_STRING_SIZE];
@@ -190,7 +190,7 @@ public sealed class ErrorAndRationalTests
     // one generated struct whose size depends on the OS. Expected values were measured with the platform
     // C compilers against the FFmpeg 9.0.2 headers.
     [TestMethod]
-    public unsafe void AVIOContext_Layout_MatchesTheNativeAbiOfThisOs()
+    public void AVIOContext_Layout_MatchesTheNativeAbiOfThisOs()
     {
         bool windows = OperatingSystem.IsWindows();
         AVIOContext context = default;

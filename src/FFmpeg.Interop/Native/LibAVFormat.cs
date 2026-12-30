@@ -1,5 +1,7 @@
+#pragma warning disable IDE0380 // The modifier makes the callers vouch for what they pass (see the safety notes); the rule only looks at the body.
 // An explicit static constructor makes the runtime run it before the first call to any member of the class, so the
 // library resolver is in place before the first P/Invoke binds.
+#pragma warning disable SA1300 // They keep FFmpeg's own names.
 #pragma warning disable CA1707 // Identifiers should not contain underscores
 #pragma warning disable IDE1006 // Naming rule violation
 

@@ -90,7 +90,7 @@ public sealed class StreamingTests(TestContext context)
     }
 
     [TestMethod]
-    public unsafe void RateControlOptions_ReachTheCodecContext()
+    public void RateControlOptions_ReachTheCodecContext()
     {
         using var encoder = Encoder.Create(
             Codec.FindEncoder(Media.FirstEncoder(Media.H264Encoders)),
@@ -262,7 +262,7 @@ public sealed class StreamingTests(TestContext context)
         Assert.IsFalse(string.IsNullOrWhiteSpace(FFmpegLibraries.VersionInfo));
 
     [TestMethod]
-    public unsafe void Logging_RoutesFFmpegsLogToILoggerWithStructuredComponent()
+    public void Logging_RoutesFFmpegsLogToILoggerWithStructuredComponent()
     {
         using CapturingLoggerFactory factory = new();
         FFmpegLogLevel previous = FFmpegLogging.Level;
@@ -314,7 +314,7 @@ public sealed class StreamingTests(TestContext context)
     }
 
     [TestMethod]
-    public unsafe void Logging_BelowTheLoggersLevel_AllocatesNothing()
+    public void Logging_BelowTheLoggersLevel_AllocatesNothing()
     {
         // FFmpeg passes the message on; the logger does not want it. Decoders log every frame at such
         // levels, so turning one away must cost no string.

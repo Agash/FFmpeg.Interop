@@ -264,7 +264,7 @@ public sealed class CodingTests(TestContext context)
     }
 
     [TestMethod]
-    public unsafe void Decoder_LowDelay_SetsTheLowDelayFlag()
+    public void Decoder_LowDelay_SetsTheLowDelayFlag()
     {
         TestNatives.Require();
 
