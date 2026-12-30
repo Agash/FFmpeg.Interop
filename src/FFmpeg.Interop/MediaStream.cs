@@ -52,11 +52,11 @@ public sealed class MediaStream
     public TimeSpan? Duration =>
         Native.duration == LibAVUtil.AV_NOPTS_VALUE ? null : TimeBase.ToTimeSpan(Native.duration);
 
-    /// <summary>How many frames the container says the stream has, or 0 when it does not say.</summary>
-    public long FrameCount => Native.nb_frames;
+    /// <summary>How many frames the container says the stream has, or null when it does not say.</summary>
+    public long? FrameCount => Native.nb_frames > 0 ? Native.nb_frames : null;
 
-    /// <summary>The bit rate in bits per second, or 0 when unknown.</summary>
-    public long BitRate => unsafe(Native.codecpar->bit_rate);
+    /// <summary>The bit rate in bits per second, or null when unknown.</summary>
+    public long? BitRate => unsafe(Native.codecpar->bit_rate) is > 0 and long rate ? rate : null;
 
     /// <summary>The codec profile's name, such as <c>High</c> or <c>Main 10</c>, when known.</summary>
     public string? Profile =>
@@ -67,8 +67,9 @@ public sealed class MediaStream
             )
         ));
 
-    /// <summary>The average frame rate, for video.</summary>
-    public Rational FrameRate => Native.avg_frame_rate;
+    /// <summary>The average frame rate, for video, when known.</summary>
+    public Rational? FrameRate =>
+        Native.avg_frame_rate is { num: > 0, den: > 0 } rate ? rate : null;
 
     /// <summary>The picture width, for video.</summary>
     public int Width => unsafe(Native.codecpar->width);

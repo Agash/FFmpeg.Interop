@@ -120,8 +120,8 @@ public sealed class MediaReader : IDisposable
             ? null
             : Rational.Microseconds.ToTimeSpan(Native.start_time);
 
-    /// <summary>The bit rate of the whole input in bits per second, or 0 when unknown.</summary>
-    public long BitRate => Native.bit_rate;
+    /// <summary>The bit rate of the whole input in bits per second, or null when unknown.</summary>
+    public long? BitRate => Native.bit_rate > 0 ? Native.bit_rate : null;
 
     /// <summary>The duration of the input, when known.</summary>
     public TimeSpan? Duration =>

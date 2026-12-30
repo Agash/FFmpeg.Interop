@@ -73,6 +73,15 @@ public readonly record struct HardwareDeviceType(AVHWDeviceType Value)
         return type != None;
     }
 
+    /// <summary>Finds a type by FFmpeg's name for it, for example <c>vaapi</c>.</summary>
+    /// <param name="name">The name.</param>
+    /// <returns>The type.</returns>
+    /// <exception cref="ArgumentException">FFmpeg has no type of that name.</exception>
+    public static HardwareDeviceType Parse(string name) =>
+        TryParse(name, out HardwareDeviceType type)
+            ? type
+            : throw new ArgumentException($"Unknown device type '{name}'.", nameof(name));
+
     /// <inheritdoc/>
     public override string ToString() => Name ?? Value.ToString();
 

@@ -66,6 +66,15 @@ public readonly record struct SampleFormat(AVSampleFormat Value)
         return format != None;
     }
 
+    /// <summary>Finds a format by FFmpeg's name for it, for example <c>s16</c>.</summary>
+    /// <param name="name">The name.</param>
+    /// <returns>The format.</returns>
+    /// <exception cref="ArgumentException">FFmpeg has no format of that name.</exception>
+    public static SampleFormat Parse(string name) =>
+        TryParse(name, out SampleFormat format)
+            ? format
+            : throw new ArgumentException($"Unknown sample format '{name}'.", nameof(name));
+
     /// <inheritdoc/>
     public override string ToString() => Name ?? Value.ToString();
 

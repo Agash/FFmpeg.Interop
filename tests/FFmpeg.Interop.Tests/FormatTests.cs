@@ -87,6 +87,10 @@ public sealed class FormatTests
         Assert.IsTrue(SampleFormat.TryParse("dbl", out SampleFormat parsed));
         Assert.AreEqual(SampleFormat.Double, parsed);
         Assert.IsFalse(SampleFormat.TryParse("nope", out _));
+        Assert.AreEqual(SampleFormat.S16, SampleFormat.Parse("s16"));
+        _ = Assert.ThrowsExactly<ArgumentException>(() => SampleFormat.Parse("nope"));
+        Assert.AreEqual(HardwareDeviceType.Vaapi, HardwareDeviceType.Parse("vaapi"));
+        _ = Assert.ThrowsExactly<ArgumentException>(() => HardwareDeviceType.Parse("nope"));
         AVSampleFormat native = SampleFormat.S16;
         Assert.AreEqual(SampleFormat.S16, (SampleFormat)native);
     }

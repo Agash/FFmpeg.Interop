@@ -80,6 +80,7 @@ public sealed class PacketTests
     {
         using Packet packet = new();
 
+        Assert.IsNull(packet.Duration);
         packet.PresentationTimestamp = 3;
         packet.DecodeTimestamp = 2;
         packet.Duration = 1;

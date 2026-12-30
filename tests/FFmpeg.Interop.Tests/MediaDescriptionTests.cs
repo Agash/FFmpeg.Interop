@@ -60,7 +60,7 @@ public sealed class MediaDescriptionTests(TestContext context) : IDisposable
                 CultureInfo.InvariantCulture
             );
         static double Of(TimeSpan? time) => Checks.Required(time).TotalSeconds;
-        static string Text(long value) => value.ToString(CultureInfo.InvariantCulture);
+        static string? Text(long? value) => value?.ToString(CultureInfo.InvariantCulture);
     }
 
     [TestMethod]

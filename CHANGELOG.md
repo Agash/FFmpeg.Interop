@@ -15,6 +15,7 @@
 | `FilterGraph.OutputTimeBase` | `Frame.TimeBase` of what `Receive` gives, or `GetOutputTimeBase()` |
 | `MediaReader.Seek` with the container's start time added by hand | `Seek(position)`, counted from the start of the input |
 | `Frame.MapTo`, `TransferTo` and `DownloadTo` as members | The same calls as extensions, for files that have `using FFmpeg.Interop;` or `using static FFmpeg.Interop.HardwareFrameExtensions;` |
+| 0 for a `Duration` of `Frame` or `Packet` nobody stated, and 0/0 for an unknown `MediaStream.FrameRate` | null |
 | FFmpeg 9.0 libraries | FFmpeg 9.1, which `FFmpeg.Interop.Native` has |
 
 A project that turns on C# 15's memory safety rules sees which members are `unsafe`: the ones that take or give a raw
@@ -25,6 +26,7 @@ native handle.
 - `MediaReader.ReadPackets`, `FilterGraph.Filter`, `BitstreamFilter.Filter` and `PacketParser.Parse` are read with
   `foreach`, and `Drain` gives what is left at the end.
 - `Frame.CreateVideo` and `Frame.CreateAudio`.
+- `SampleFormat.Parse` and `HardwareDeviceType.Parse`, as `PixelFormat` has it.
 - `Frame.WrapPlanes` lends FFmpeg a picture whose planes have any stride, in one block of memory or several.
 - `FFmpeg.Interop.Native` changes the bit rate of NVENC, Direct3D 12, Vulkan, VA-API, AMF, Quick Sync, VideoToolbox
   and OpenH264 encoders while they run. Its packages hold the licences of the libraries linked in and the source

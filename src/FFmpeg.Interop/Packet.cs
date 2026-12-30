@@ -63,11 +63,11 @@ public sealed class Packet : IDisposable
         set => Native.dts = value ?? AV_NOPTS_VALUE;
     }
 
-    /// <summary>The duration in <see cref="TimeBase"/> units, or 0 when unknown.</summary>
-    public long Duration
+    /// <summary>The duration in <see cref="TimeBase"/> units, or null when unknown.</summary>
+    public long? Duration
     {
-        get => Native.duration;
-        set => Native.duration = value;
+        get => Native.duration == 0 ? null : Native.duration;
+        set => Native.duration = value ?? 0;
     }
 
     /// <summary>The time base of the timestamps and duration.</summary>

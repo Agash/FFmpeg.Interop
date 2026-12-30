@@ -309,7 +309,9 @@ public sealed class FrameTests
         other.CopyPropertiesFrom(frame);
         frame.IsKeyFrame = false;
         frame.PresentationTimestamp = null;
+        frame.Duration = null;
 
+        Assert.IsNull(frame.Duration);
         Assert.IsNull(frame.PresentationTimestamp);
         Assert.IsFalse(frame.IsKeyFrame);
         Assert.AreEqual(90, other.PresentationTimestamp);
