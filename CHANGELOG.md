@@ -25,6 +25,7 @@ native handle.
 - `MediaReader.ReadPackets`, `FilterGraph.Filter`, `BitstreamFilter.Filter` and `PacketParser.Parse` are read with
   `foreach`, and `Drain` gives what is left at the end.
 - `Frame.CreateVideo` and `Frame.CreateAudio`.
+- `Frame.WrapPlanes` lends FFmpeg a picture whose planes have any stride, in one block of memory or several.
 - `FFmpeg.Interop.Native` changes the bit rate of NVENC, Direct3D 12, Vulkan, VA-API, AMF, Quick Sync, VideoToolbox
   and OpenH264 encoders while they run. Its packages hold the licences of the libraries linked in and the source
   record of the build.

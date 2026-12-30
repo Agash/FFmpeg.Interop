@@ -514,6 +514,86 @@ public sealed class Frame : IDisposable
         }
     }
 
+    /// <summary>
+    /// Makes this frame a picture in memory the caller lends, without copying it: planes at any stride, in one
+    /// block or several, such as a camera driver's buffer. Its previous content is released. The frame is
+    /// read-only; <see cref="MakeWritable"/> copies it.
+    /// </summary>
+    /// <param name="width">The width in pixels.</param>
+    /// <param name="height">The height in pixels.</param>
+    /// <param name="format">The pixel format.</param>
+    /// <param name="planes">The format's planes, in order.</param>
+    /// <param name="owner">
+    /// What keeps the memory. It is disposed when FFmpeg drops its last reference to the picture, on whichever
+    /// thread does so, which may be after this frame is disposed: an encoder can hold frames it is still
+    /// encoding. It stays the caller's when this throws.
+    /// </param>
+    /// <remarks>
+    /// Encoders and uploads read the picture's own bytes. <see cref="Scaler"/> can read some bytes past a row's end,
+    /// so give it lent memory only where those are readable too.
+    /// </remarks>
+    /// <safety>Each plane is readable for its length until the owner is disposed.</safety>
+    public unsafe void WrapPlanes(
+        int width,
+        int height,
+        PixelFormat format,
+        ReadOnlySpan<LentPlane> planes,
+        IDisposable owner
+    )
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+        ArgumentNullException.ThrowIfNull(owner);
+        if (planes.Length != format.PlaneCount)
+        {
+            throw new ArgumentException(
+                $"{format} has {format.PlaneCount} planes, and {planes.Length} were given.",
+                nameof(planes)
+            );
+        }
+
+        for (int i = 0; i < planes.Length; i++)
+        {
+            int row = FFmpegError.ThrowIfError(
+                unsafe(LibAVUtil.av_image_get_linesize(format, width, i))
+            );
+            ArgumentOutOfRangeException.ThrowIfLessThan(planes[i].Stride, row, nameof(planes));
+            ArgumentOutOfRangeException.ThrowIfLessThan(
+                planes[i].Length,
+                ((format.PlaneHeight(i, height) - 1L) * planes[i].Stride) + row,
+                nameof(planes)
+            );
+        }
+
+        Reset();
+        LentPicture picture = new(owner);
+        AVFrame* frame = NativePointer;
+        try
+        {
+            unsafe
+            {
+                for (int i = 0; i < planes.Length; i++)
+                {
+                    frame->buf[i] = picture.Lend(planes[i]);
+                    frame->data[i] = (byte*)planes[i].Address;
+                    frame->linesize[i] = planes[i].Stride;
+                }
+
+                frame->width = width;
+                frame->height = height;
+                frame->format = (int)format.Value;
+            }
+        }
+        catch
+        {
+            picture.Refuse();
+            Reset();
+            throw;
+        }
+
+        picture.Lent();
+    }
+
     /// <summary>Releases the frame's data and clears its properties, keeping the instance for reuse.</summary>
     public void Reset()
     {

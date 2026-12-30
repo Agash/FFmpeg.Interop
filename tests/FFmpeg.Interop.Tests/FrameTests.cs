@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
 
 namespace FFmpeg.Interop.Tests;
 
@@ -183,6 +184,70 @@ public sealed class FrameTests
             image[0],
             "Writing makes a private copy; the wrapped memory is never written."
         );
+    }
+
+    [TestMethod]
+    public void WrapPlanes_StridedPlanes_AreReadInPlace_AndLetGoOnceWithTheLastReference()
+    {
+        // 4x4 NV12 with 6-byte rows, its planes in the wrong order in memory; the last rows end with the picture.
+        byte[] memory = GC.AllocateArray<byte>(64, pinned: true);
+        for (int i = 0; i < memory.Length; i++)
+        {
+            memory[i] = (byte)i;
+        }
+
+        using Owner owner = new();
+        using Frame keeper = new();
+        using (Frame frame = new())
+        {
+            // SAFETY: the array is pinned for good, and both planes are inside it.
+            unsafe
+            {
+                nint start = Marshal.UnsafeAddrOfPinnedArrayElement(memory, 0);
+                frame.WrapPlanes(
+                    4,
+                    4,
+                    PixelFormat.Nv12,
+                    [new(start + 20, 22, 6), new(start, 10, 6)],
+                    owner
+                );
+            }
+
+            Assert.AreSequenceEqual(
+                (byte[])[38, 39, 40, 41],
+                frame.GetPlane(0).GetRow(3).ToArray()
+            );
+            Assert.AreSequenceEqual((byte[])[6, 7, 8, 9], frame.GetPlane(1).GetRow(1).ToArray());
+            memory[20] = 99;
+            Assert.AreEqual(99, frame.GetPlane(0).GetRow(0)[0], "The frame reads a copy.");
+            Assert.IsFalse(frame.IsWritable);
+            keeper.Reference(frame);
+        }
+
+        Assert.AreEqual(
+            0,
+            owner.Disposals,
+            "The memory was let go while a reference still read it."
+        );
+        keeper.Reset();
+        Assert.AreEqual(1, owner.Disposals);
+    }
+
+    [TestMethod]
+    public void WrapPlanes_PlaneTooShort_Throws_AndLeavesTheOwnerToTheCaller()
+    {
+        using Owner owner = new();
+        using Frame frame = new();
+
+        // SAFETY: refused before the memory is read.
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
+        {
+            unsafe
+            {
+                frame.WrapPlanes(4, 4, PixelFormat.Nv12, [new(1, 21, 6), new(1, 10, 6)], owner);
+            }
+        });
+        Assert.AreEqual(0, owner.Disposals);
     }
 
     [TestMethod]
@@ -409,5 +474,12 @@ public sealed class FrameTests
         _ = Assert.ThrowsExactly<ArgumentNullException>(() =>
             frame.MapTo(PixelFormat.DrmPrime, null!, HardwareMapAccess.Read)
         );
+    }
+
+    private sealed class Owner : IDisposable
+    {
+        public int Disposals { get; private set; }
+
+        public void Dispose() => Disposals++;
     }
 }
