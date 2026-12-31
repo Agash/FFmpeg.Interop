@@ -228,10 +228,10 @@ What a sender needs from an encoder is there without dropping to the native laye
 
 ```bash
 dotnet tool restore --disable-parallel
-./eng/fetch-ffmpeg.ps1          # this repository's FFmpeg build for this machine into native/<rid>
+dotnet run eng/FetchFFmpeg.cs   # this repository's FFmpeg build for this machine into native/<rid>
 dotnet build FFmpeg.Interop.slnx
 dotnet test --solution FFmpeg.Interop.slnx --filter "TestCategory!=RequiresGpu"
-./eng/test-machine.ps1          # everything this machine's GPUs can run, with coverage
+dotnet run eng/TestMachine.cs   # everything this machine's GPUs can run, with coverage
 ```
 
 `generate/Generate.cs` regenerates the bindings from the pinned headers in `generate/inputs.json`;

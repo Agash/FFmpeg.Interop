@@ -5,17 +5,17 @@ starting anything large, so we can agree on the shape before you spend time on i
 
 ## Getting set up
 
-You need the .NET SDK pinned in [`global.json`](global.json) and PowerShell 7.
+You need the .NET SDK pinned in [`global.json`](global.json).
 
 ```bash
 dotnet tool restore --disable-parallel
-./eng/fetch-ffmpeg.ps1
+dotnet run eng/FetchFFmpeg.cs
 dotnet build FFmpeg.Interop.slnx
 dotnet test --solution FFmpeg.Interop.slnx --filter "TestCategory!=RequiresGpu"
 ```
 
-`fetch-ffmpeg.ps1` puts this repository's FFmpeg into `native/<rid>`, from the newest CI build of `main`
-(it needs the GitHub CLI, signed in) or from a local `eng/build-ffmpeg.sh` with `-Build artifacts/native`.
+`eng/FetchFFmpeg.cs` puts this repository's FFmpeg into `native/<rid>`, from the newest CI build of `main`
+(it needs the GitHub CLI, signed in) or from a local `eng/build-ffmpeg.sh` with `-- --build artifacts/native`.
 The tests load it and use its `ffmpeg` and `ffprobe` tools as the reference.
 
 ## Tests
@@ -28,16 +28,17 @@ well against the source with the `psnr` filter.
 - `TestCategory("RequiresVulkan")` needs a Vulkan driver; CI installs Mesa's software one on Linux.
 - `TestCategory("RequiresGpu")` needs a real GPU and never runs in CI. The vendor suites inside it
   are `RequiresNvidia` and `RequiresAmf` (Windows), `RequiresVaapi` (Linux) and
-  `RequiresVideoToolbox` (macOS). Run `./eng/test-machine.ps1`, which picks the suites for the GPUs
+  `RequiresVideoToolbox` (macOS). Run `dotnet run eng/TestMachine.cs`, which picks the suites for the GPUs
   present. A suite that is picked fails when its device does not open; it does not skip.
 
 Coverage is measured on the hand-written code; the generated bindings are excluded. The target is 90%
 of lines and 80% of branches over everything that runs: CI's legs merged with the GPU machines'
-reports from `./eng/test-machine.ps1`, combined by `./eng/merge-coverage.ps1` (which normalises each
-machine's source paths, so the platforms combine instead of being counted side by side). CI holds its
-own merged legs to the same target over the code a runner can reach, which leaves out the Direct3D 11,
-Direct3D 12 and Vulkan interop (`-Exclude` on the merge); a change to a GPU path comes with a
-`test-machine.ps1` run on the hardware it touches.
+reports from `eng/TestMachine.cs`. Put them all in one folder and run
+`dotnet run eng/MergeCoverage.cs -- <folder> merged.cobertura.xml`, which normalises each machine's source
+paths, so the platforms combine instead of being counted side by side. CI holds its own merged legs to
+the same target over the code a runner can reach, which leaves out the Direct3D 11, Direct3D 12 and
+Vulkan interop (`--exclude` on the merge); a change to a GPU path comes with an `eng/TestMachine.cs` run
+on the hardware it touches.
 
 `TestCategory("RequiresHardwareDecoder")` marks the bit-exact hardware decode comparisons. Every GPU
 machine runs them; CI's macOS runner does not, because its virtualized VideoToolbox decoder does not
