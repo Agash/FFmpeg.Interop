@@ -4,7 +4,7 @@ using FFmpeg.Interop.Native;
 namespace FFmpeg.Interop.Tests;
 
 /// <summary>
-/// Points the bindings at the FFmpeg 9 build that <c>eng/fetch-ffmpeg.ps1</c> puts in
+/// Points the bindings at the FFmpeg 9 build that <c>eng/FetchFFmpeg.cs</c> puts in
 /// <c>native/&lt;rid&gt;</c>, and locates the ffmpeg and ffprobe tools that came with it.
 /// </summary>
 [TestClass]
@@ -90,7 +90,7 @@ public static class TestNatives
         if (Root is null)
         {
             Assert.Fail(
-                $"No FFmpeg build under native/{RuntimeInformation.RuntimeIdentifier}. Run ./eng/fetch-ffmpeg.ps1 first."
+                $"No FFmpeg build under native/{RuntimeInformation.RuntimeIdentifier}. Run dotnet run eng/FetchFFmpeg.cs first."
             );
         }
 
